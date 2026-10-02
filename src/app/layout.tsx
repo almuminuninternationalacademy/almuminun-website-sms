@@ -14,12 +14,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Al-Muminin School",
-    template: "%s | Al-Muminin School",
+    default: "Al-Muminun School",
+    template: "%s | Al-Muminun School",
   },
   description:
-    "Al-Muminin School — Excellence in Islamic and academic education. Admissions, programmes, news, and parent portal.",
-  keywords: ["Al-Muminin", "Islamic school", "education", "admissions"],
+    "Al-Muminun School — Excellence in Islamic and academic education. Admissions, programmes, news, and parent portal.",
+  keywords: ["Al-Muminun", "Islamic school", "education", "admissions"],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
