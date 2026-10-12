@@ -1,0 +1,168 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { signOutAction } from "@/lib/auth/actions";
+import type { Profile } from "@/lib/auth/session";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  LogOut,
+  User,
+  Shield,
+  BookOpen,
+  Calendar,
+  Layers,
+} from "lucide-react";
+
+interface PortalHeaderProps {
+  profile: Profile;
+  userEmail: string;
+}
+
+export function PortalHeader({ profile, userEmail }: PortalHeaderProps) {
+  const [isSigningOut, startSignOut] = React.useTransition();
+
+  const handleSignOut = () => {
+    startSignOut(async () => {
+      await signOutAction();
+    });
+  };
+
+  const roleLabel =
+    profile.role === "admin"
+      ? profile.job_title || "Administrator"
+      : profile.role === "teacher"
+      ? "Teacher / Form Master"
+      : "Parent";
+
+  const scopeLabel =
+    profile.section_scope === "primary"
+      ? "Primary Section"
+      : profile.section_scope === "secondary"
+      ? "Secondary Section"
+      : "Full Access (All Sections)";
+
+  return (
+    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-xs">
+      <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
+        {/* Brand & School Logo */}
+        <div className="flex items-center gap-3">
+          <Link
+            href={profile.role === "admin" ? "/portal/admin" : "/portal/teacher"}
+            className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 border border-border/60 shadow-xs p-1">
+              <Image
+                src="/brand-logo.png"
+                alt="Al-Muminun School Logo"
+                width={36}
+                height={36}
+                className="h-7 w-7 object-contain"
+                priority
+              />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-sm font-bold tracking-tight text-foreground leading-none">
+                Al-Mu&apos;minun
+              </span>
+              <span className="text-[11px] text-muted-foreground font-medium mt-0.5">
+                School Management System
+              </span>
+            </div>
+          </Link>
+
+          {/* Academic Context Badges (Desktop) */}
+          <div className="hidden md:flex items-center gap-2 ml-4 pl-4 border-l border-border/60">
+            <Badge
+              variant="outline"
+              className="text-xs font-medium bg-blue-500/5 text-blue-700 dark:text-blue-400 border-blue-500/20 flex items-center gap-1.5 py-0.5"
+            >
+              <Calendar className="h-3 w-3" />
+              <span>2026/2027 Session</span>
+            </Badge>
+
+            {profile.role === "admin" && (
+              <Badge
+                variant="outline"
+                className="text-xs font-medium bg-slate-500/5 text-slate-700 dark:text-slate-300 border-border/80 flex items-center gap-1.5 py-0.5"
+              >
+                <Layers className="h-3 w-3" />
+                <span>{scopeLabel}</span>
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        {/* User Profile & Actions */}
+        <div className="flex items-center gap-3">
+          {/* Role badge */}
+          <div className="hidden sm:flex flex-col items-end text-right">
+            <span className="text-xs font-semibold text-foreground leading-tight">
+              {profile.full_name}
+            </span>
+            <span className="text-[11px] text-muted-foreground capitalize flex items-center gap-1">
+              {profile.role === "admin" ? (
+                <Shield className="h-2.5 w-2.5 text-blue-600" />
+              ) : (
+                <BookOpen className="h-2.5 w-2.5 text-emerald-600" />
+              )}
+              {roleLabel}
+            </span>
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger className="relative h-9 w-9 rounded-full bg-blue-600/10 text-blue-700 dark:text-blue-400 hover:bg-blue-600/20 font-bold text-xs ring-1 ring-blue-600/20 flex items-center justify-center cursor-pointer transition-colors outline-none">
+              {profile.full_name.charAt(0).toUpperCase()}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 mt-1">
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-semibold leading-none">{profile.full_name}</p>
+                  <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
+                  <div className="pt-1.5 flex items-center gap-1.5">
+                    <Badge variant="secondary" className="text-[10px] uppercase font-semibold">
+                      {profile.role}
+                    </Badge>
+                    {profile.job_title && (
+                      <span className="text-[11px] text-muted-foreground">
+                        {profile.job_title}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <Link
+                  href={profile.role === "admin" ? "/portal/admin" : "/portal/teacher"}
+                  className="cursor-pointer flex items-center gap-2 w-full"
+                >
+                  <User className="h-4 w-4" />
+                  <span>Dashboard</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleSignOut}
+                disabled={isSigningOut}
+                className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/30 flex items-center gap-2"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{isSigningOut ? "Signing out..." : "Sign Out"}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </header>
+  );
+}

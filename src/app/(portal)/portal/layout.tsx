@@ -1,0 +1,39 @@
+import * as React from "react";
+import { requireAuth } from "@/lib/auth/session";
+import { PortalHeader } from "@/components/portal/portal-header";
+import { PortalSidebar } from "@/components/portal/portal-sidebar";
+
+export default async function PortalLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { user, profile } = await requireAuth();
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50/50 dark:bg-zinc-950 text-foreground">
+      <PortalHeader profile={profile} userEmail={user.email ?? ""} />
+
+      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+        <PortalSidebar profile={profile} />
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 overflow-y-auto">
+          {children}
+        </main>
+      </div>
+
+      <footer className="border-t border-border/40 py-3 px-4 sm:px-8 text-center text-[11px] text-muted-foreground/80 bg-background/50">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>Al-Mu’minun International Academy SMS</span>
+          <span>
+            Powered by{" "}
+            <span className="font-semibold text-foreground/80">Edgetechnical Solutions Limited</span> • Helpdesk:{" "}
+            <a href="tel:08102301860" className="text-blue-600 dark:text-blue-400 hover:underline">
+              08102301860
+            </a>
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}

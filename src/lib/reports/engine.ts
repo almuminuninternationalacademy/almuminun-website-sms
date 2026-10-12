@@ -1,0 +1,333 @@
+/**
+ * Al-Muminun International Academy - Report Card Calculation & Translation Engine
+ *
+ * Implements Nigerian standard grading, dynamic obtainable marks calculation,
+ * percentage-based ranking (strictly average/percentage, never raw total),
+ * and Arabic bilingual translations.
+ */
+
+export interface GradeInfo {
+  grade: "A" | "B" | "C" | "D" | "E" | "F";
+  remark: "EXCELLENT" | "V.GOOD" | "GOOD" | "FAIR" | "POOR";
+  remarkArabic: string;
+}
+
+/**
+ * Nigerian Standard Secondary / Primary Grading Scale
+ * 70 - 100%: A (Excellent / ممتاز)
+ * 60 - 69%: B (Very Good / جيد جداً)
+ * 50 - 59%: C (Good / جيد)
+ * 45 - 49%: D (Fair / مقبول)
+ * 40 - 44%: E (Pass / ضعيف)
+ * 0 - 39%: F (Fail / راسب)
+ */
+export function getGradeAndRemark(scoreOrPercentage: number): GradeInfo {
+  const score = Math.round(scoreOrPercentage * 100) / 100;
+
+  if (score >= 70) {
+    return {
+      grade: "A",
+      remark: "EXCELLENT",
+      remarkArabic: "ممتاز",
+    };
+  }
+  if (score >= 60) {
+    return {
+      grade: "B",
+      remark: "V.GOOD",
+      remarkArabic: "جيد جداً",
+    };
+  }
+  if (score >= 50) {
+    return {
+      grade: "C",
+      remark: "GOOD",
+      remarkArabic: "جيد",
+    };
+  }
+  if (score >= 45) {
+    return {
+      grade: "D",
+      remark: "FAIR",
+      remarkArabic: "مقبول",
+    };
+  }
+  if (score >= 40) {
+    return {
+      grade: "E",
+      remark: "POOR", // Physical report sheet uses POOR for lower brackets
+      remarkArabic: "ضعيف",
+    };
+  }
+  return {
+    grade: "F",
+    remark: "POOR",
+    remarkArabic: "راسب",
+  };
+}
+
+/**
+ * Converts Western digits (0-9) to Eastern Arabic-Indic numerals (٠-٩)
+ */
+export function toArabicNumerals(val: number | string | null | undefined): string {
+  if (val === null || val === undefined || val === "") return "";
+  const str = String(val);
+  const arabicDigits = ["\u0660", "\u0661", "\u0662", "\u0663", "\u0664", "\u0665", "\u0666", "\u0667", "\u0668", "\u0669"];
+  return str.replace(/[0-9]/g, (w) => arabicDigits[Number(w)] || w);
+}
+
+/**
+ * Returns ordinal string for class rank (1st, 2nd, 3rd, 4th, etc.)
+ */
+export function formatOrdinalRank(rank: number): string {
+  if (rank <= 0) return "-";
+  const j = rank % 10;
+  const k = rank % 100;
+  if (j === 1 && k !== 11) return `${rank}st`;
+  if (j === 2 && k !== 12) return `${rank}nd`;
+  if (j === 3 && k !== 13) return `${rank}rd`;
+  return `${rank}th`;
+}
+
+/**
+ * Official Arabic subject translations locked from physical Al-Muminun report sheets
+ */
+export const OFFICIAL_SUBJECT_ARABIC: Record<string, string> = {
+  // Primary (20 subjects)
+  QUR: "القرآن والتجويد",
+  HAD: "الحديث",
+  TWD: "التوحيد",
+  ADD: "العدد",
+  ARB: "اللغة العربية",
+  AZK: "الأذكار",
+  KHT: "الخط",
+  QIR: "القراءة",
+  ENG: "اللغة الإنجليزية",
+  MTH: "الرياضيات",
+  VRB: "علم المنطق اللفظي",
+  QTR: "علم المنطق الكمي",
+  CIV: "التربية المدنية",
+  LIT: "علم محو الأمية",
+  POE: "أناشيد",
+  COM: "علم الكمبيوتر",
+  TAH: "التعبير",
+  ISL: "الدراسات الإسلامية",
+  DRW: "الرسم",
+  SOC: "العلوم الاجتماعية",
+
+  // Secondary additions (25 subjects)
+  MAH: "المحفوظة",
+  FIQ: "الفقه",
+  IML: "الإملاء",
+  TAF: "التفسير",
+  TAB: "التعبير",
+  NAH: "النحو",
+  BSC: "العلوم الأساسية",
+  BTC: "التكنولوجيا الأساسية",
+  ULQ: "علوم القرآن",
+  CCA: "الفنون الإبداعية والثقافية",
+  AGR: "علم الزراعة",
+  BUS: "علم التجارة",
+  RDG: "المطالعة",
+};
+
+/**
+ * Looks up Arabic subject name by catalog abbreviation or subject code (e.g. PRIMARY-MTH -> MTH)
+ */
+export function getArabicSubjectName(subjectAbbrOrCode: string, fallbackName?: string): string {
+  // Strip section prefix if present (e.g. "PRIMARY-MTH" -> "MTH", "JSS-ENG" -> "ENG")
+  const parts = subjectAbbrOrCode.split("-");
+  const abbr = (parts.length > 1 ? parts[parts.length - 1] : parts[0]).toUpperCase();
+
+  if (OFFICIAL_SUBJECT_ARABIC[abbr]) {
+    return OFFICIAL_SUBJECT_ARABIC[abbr];
+  }
+
+  // Common aliases
+  const normalized = abbr.trim();
+  if (OFFICIAL_SUBJECT_ARABIC[normalized]) {
+    return OFFICIAL_SUBJECT_ARABIC[normalized];
+  }
+
+  return fallbackName || subjectAbbrOrCode;
+}
+
+export interface StudentSubjectScoreRecord {
+  sectionSubjectId: string;
+  subjectCode: string;
+  subjectAbbreviation: string;
+  subjectName: string;
+  ca1: number | null;
+  ca2: number | null;
+  exam: number | null;
+  total: number | null;
+  remark: string | null;
+  isActiveEnrollment: boolean;
+}
+
+export interface StudentReportCalculation {
+  studentId: string;
+  admissionNumber: string;
+  fullName: string;
+  enrolledSubjectCount: number;
+  totalObtainable: number;
+  totalObtained: number;
+  percentage: number;
+  grade: GradeInfo;
+  rank: number;
+  positionOrdinal: string;
+  attendancePresent: number;
+  attendanceTotalDays: number;
+  formTeacherRemark: string | null;
+  adminComment: string | null;
+  subjects: {
+    sectionSubjectId: string;
+    subjectCode: string;
+    subjectAbbreviation: string;
+    subjectName: string;
+    arabicName: string;
+    ca1: number | null;
+    ca2: number | null;
+    caTotal: number | null;
+    exam: number | null;
+    obtainable: number;
+    obtained: number | null;
+    gradeInfo: GradeInfo | null;
+    remark: string | null;
+  }[];
+}
+
+export interface ClassReportCardsCalculation {
+  classId: string;
+  className: string;
+  academicSection: "primary" | "jss" | "sss";
+  termId: string;
+  termName: string;
+  sessionLabel: string;
+  totalStudentsInClass: number;
+  nextTermBegins: string | null;
+  students: StudentReportCalculation[];
+}
+
+export interface RawStudentInput {
+  studentId: string;
+  admissionNumber: string;
+  fullName: string;
+  formTeacherRemark: string | null;
+  adminComment: string | null;
+  attendancePresent: number;
+  attendanceTotalDays: number;
+  subjects: StudentSubjectScoreRecord[];
+}
+
+/**
+ * Computes class report cards:
+ * 1. Filters only active enrollments for each student.
+ * 2. Computes total obtainable dynamically: enrolledSubjectCount * 100.
+ * 3. Computes total obtained and student percentage (average).
+ * 4. Strictly sorts and assigns class rankings based on percentage/average (never raw total).
+ * 5. Formats bilingual subject lines and Arabic numerals.
+ */
+export function computeClassReportCards(
+  classInfo: {
+    classId: string;
+    className: string;
+    academicSection: "primary" | "jss" | "sss";
+    termId: string;
+    termName: string;
+    sessionLabel: string;
+    nextTermBegins: string | null;
+  },
+  rawStudents: RawStudentInput[]
+): ClassReportCardsCalculation {
+  // First pass: Calculate individual student totals & percentages
+  const intermediate = rawStudents.map((raw) => {
+    // Only include active enrollments
+    const activeSubjects = raw.subjects.filter((s) => s.isActiveEnrollment);
+    const enrolledSubjectCount = activeSubjects.length;
+    const totalObtainable = enrolledSubjectCount * 100;
+
+    let totalObtained = 0;
+    const processedSubjects = activeSubjects.map((sub) => {
+      const ca1 = sub.ca1 ?? null;
+      const ca2 = sub.ca2 ?? null;
+      const caTotal = ca1 !== null || ca2 !== null ? (ca1 ?? 0) + (ca2 ?? 0) : null;
+      const exam = sub.exam ?? null;
+
+      // Subject total
+      const obtained = sub.total !== null ? sub.total : caTotal !== null || exam !== null ? (caTotal ?? 0) + (exam ?? 0) : null;
+
+      if (obtained !== null) {
+        totalObtained += obtained;
+      }
+
+      const gradeInfo = obtained !== null ? getGradeAndRemark(obtained) : null;
+      const arabicName = getArabicSubjectName(sub.subjectAbbreviation || sub.subjectCode, sub.subjectName);
+
+      return {
+        sectionSubjectId: sub.sectionSubjectId,
+        subjectCode: sub.subjectCode,
+        subjectAbbreviation: sub.subjectAbbreviation,
+        subjectName: sub.subjectName,
+        arabicName,
+        ca1,
+        ca2,
+        caTotal,
+        exam,
+        obtainable: 100,
+        obtained,
+        gradeInfo,
+        remark: sub.remark || gradeInfo?.remark || null,
+      };
+    });
+
+    const percentage = totalObtainable > 0 ? Math.round((totalObtained / totalObtainable) * 10000) / 100 : 0;
+    const overallGrade = getGradeAndRemark(percentage);
+
+    return {
+      studentId: raw.studentId,
+      admissionNumber: raw.admissionNumber,
+      fullName: raw.fullName,
+      enrolledSubjectCount,
+      totalObtainable,
+      totalObtained,
+      percentage,
+      grade: overallGrade,
+      attendancePresent: raw.attendancePresent,
+      attendanceTotalDays: raw.attendanceTotalDays,
+      formTeacherRemark: raw.formTeacherRemark,
+      adminComment: raw.adminComment,
+      subjects: processedSubjects,
+    };
+  });
+
+  // Second pass: Class Ranking strictly by percentage / average descending
+  // Ties receive the same rank (e.g. 1st, 2nd, 2nd, 4th)
+  const sorted = [...intermediate].sort((a, b) => b.percentage - a.percentage);
+
+  let currentRank = 1;
+  const rankedStudents: StudentReportCalculation[] = sorted.map((student, index) => {
+    if (index > 0 && student.percentage < sorted[index - 1].percentage) {
+      currentRank = index + 1;
+    }
+    return {
+      ...student,
+      rank: currentRank,
+      positionOrdinal: formatOrdinalRank(currentRank),
+    };
+  });
+
+  // Re-sort students alphabetically by full name for clean roster viewing if desired,
+  // while preserving their calculated rank and position
+  return {
+    classId: classInfo.classId,
+    className: classInfo.className,
+    academicSection: classInfo.academicSection,
+    termId: classInfo.termId,
+    termName: classInfo.termName,
+    sessionLabel: classInfo.sessionLabel,
+    totalStudentsInClass: rawStudents.length,
+    nextTermBegins: classInfo.nextTermBegins,
+    students: rankedStudents,
+  };
+}

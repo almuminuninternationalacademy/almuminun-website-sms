@@ -1,0 +1,89 @@
+import { z } from "zod";
+
+export const sessionSchema = z.object({
+  label: z
+    .string()
+    .min(4, "Session label must be at least 4 characters")
+    .regex(/^\d{4}\/\d{4}$/, "Session must follow YYYY/YYYY format (e.g. 2026/2027)"),
+  makeCurrent: z.boolean(),
+  activeTerm: z.enum(["first", "second", "third"]),
+});
+
+export type SessionInput = z.infer<typeof sessionSchema>;
+
+export const classSchema = z.object({
+  name: z.string().min(2, "Class name must be at least 2 characters"),
+  academicSection: z.enum(["primary", "jss", "sss"]),
+  sessionId: z.string().uuid("Invalid session ID"),
+});
+
+export type ClassInput = z.infer<typeof classSchema>;
+
+export const subjectSchema = z.object({
+  name: z.string().min(2, "Subject name must be at least 2 characters"),
+  abbreviation: z
+    .string()
+    .min(2, "Abbreviation must be at least 2 characters")
+    .max(6, "Abbreviation must be at most 6 characters")
+    .toUpperCase(),
+});
+
+export type SubjectInput = z.infer<typeof subjectSchema>;
+
+export const sectionOfferingSchema = z.object({
+  academicSection: z.enum(["primary", "jss", "sss"]),
+  subjectId: z.string().uuid("Invalid subject ID"),
+});
+
+export type SectionOfferingInput = z.infer<typeof sectionOfferingSchema>;
+
+export const teacherProvisionSchema = z.object({
+  fullName: z.string().min(3, "Full name must be at least 3 characters"),
+  email: z.string().email("Valid email address required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  phone: z.string().optional(),
+  role: z.enum(["teacher", "admin"]),
+  jobTitle: z.string().optional(),
+  sectionScope: z.enum(["all", "primary", "secondary"]).optional(),
+});
+
+export type TeacherProvisionInput = z.infer<typeof teacherProvisionSchema>;
+export const staffProvisionSchema = teacherProvisionSchema;
+export type StaffProvisionInput = TeacherProvisionInput;
+
+export const formMasterAssignmentSchema = z.object({
+  teacherId: z.string().uuid("Invalid teacher ID"),
+  classId: z.string().uuid("Invalid class ID"),
+  termId: z.string().uuid("Invalid term ID"),
+});
+
+export type FormMasterAssignmentInput = z.infer<typeof formMasterAssignmentSchema>;
+
+export const subjectTeacherAssignmentSchema = z.object({
+  teacherId: z.string().uuid("Invalid teacher ID"),
+  sectionSubjectId: z.string().uuid("Invalid section subject ID"),
+  classId: z.string().uuid("Invalid class ID"),
+  termId: z.string().uuid("Invalid term ID"),
+});
+
+export type SubjectTeacherAssignmentInput = z.infer<typeof subjectTeacherAssignmentSchema>;
+
+export const studentOnboardingSchema = z.object({
+  fullName: z.string().min(3, "Full name must be at least 3 characters"),
+  classId: z.string().uuid("Please select a class"),
+  enrollmentYear: z
+    .number()
+    .int("Must be an integer year")
+    .min(2015, "Enrollment year must be 2015 or later")
+    .max(new Date().getFullYear() + 1, "Enrollment year cannot be in the distant future"),
+});
+
+export type StudentOnboardingInput = z.infer<typeof studentOnboardingSchema>;
+
+export const bulkStudentRowSchema = z.object({
+  fullName: z.string().min(2, "Full name required"),
+  className: z.string().min(1, "Class name required"),
+  enrollmentYear: z.number().int().min(2015),
+});
+
+export type BulkStudentRow = z.infer<typeof bulkStudentRowSchema>;

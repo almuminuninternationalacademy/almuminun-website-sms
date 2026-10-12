@@ -1,0 +1,460 @@
+"use client";
+
+import * as React from "react";
+import Image from "next/image";
+import {
+  type StudentReportCalculation,
+  toArabicNumerals,
+} from "@/lib/reports/engine";
+
+export interface ReportCardSheetProps {
+  classInfo: {
+    classId: string;
+    className: string;
+    academicSection: "primary" | "jss" | "sss";
+    termId: string;
+    termName: string;
+    sessionLabel: string;
+    totalStudentsInClass: number;
+    nextTermBegins: string | null;
+  };
+  student: StudentReportCalculation;
+  pageBreakAfter?: boolean;
+}
+
+export function ReportCardSheet({
+  classInfo,
+  student,
+  pageBreakAfter = false,
+}: ReportCardSheetProps) {
+  const isPrimary = classInfo.academicSection === "primary";
+
+  // Title selection
+  const titleArabic = "كشف الدرجات";
+  let titleEnglish = "PRIMARY/NURSERY REPORT SHEET";
+  if (classInfo.academicSection === "jss") {
+    titleEnglish = "JUNIOR SECONDARY SCHOOL REPORT SHEET";
+  } else if (classInfo.academicSection === "sss") {
+    titleEnglish = "SENIOR SECONDARY SCHOOL REPORT SHEET";
+  }
+
+  // Term Title
+  const termLabel =
+    classInfo.termName === "first"
+      ? "FIRST TERM"
+      : classInfo.termName === "second"
+      ? "SECOND TERM"
+      : "THIRD TERM";
+  const examTitle = `${termLabel} EXAMINATION ${classInfo.sessionLabel}`;
+
+  // Contact details
+  const phoneNumbers = isPrimary
+    ? "08062613710, 07031625392, 08057762675"
+    : "07066650238, 08035553148, 08057762675";
+  const schoolEmail = isPrimary
+    ? "almuminuminternationalacademy@gmail.com"
+    : "almuminuminternational@gmail.com";
+
+  return (
+    <div
+      className={`relative mx-auto bg-white text-slate-900 border border-slate-300 p-6 md:p-8 max-w-[210mm] min-h-[297mm] flex flex-col justify-between font-sans print:border-none print:p-0 print:m-0 print:max-w-none print:w-full print:min-h-0 ${
+        pageBreakAfter ? "break-after-page print:break-after-page" : ""
+      }`}
+      style={{
+        boxSizing: "border-box",
+      }}
+    >
+      {/* Background Watermark Crest */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.05] z-0 overflow-hidden">
+        <div className="relative w-[340px] h-[340px]">
+          <Image
+            src="/brand-logo.png"
+            alt="School Crest Watermark"
+            fill
+            className="object-contain"
+            priority
+          />
+        </div>
+      </div>
+
+      <div className="relative z-10 flex flex-col h-full justify-between">
+        {/* HEADER SECTION */}
+        <header className="border-b-2 border-slate-900 pb-3">
+          <div className="flex items-center justify-between gap-3">
+            {/* Left Crest */}
+            <div className="shrink-0">
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20">
+                <Image
+                  src="/brand-logo.png"
+                  alt="Al-Muminun Logo"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
+            </div>
+
+            {/* School Header Text */}
+            <div className="text-center flex-1 px-1">
+              <p
+                dir="rtl"
+                className="text-base sm:text-lg font-bold text-blue-900 leading-tight font-serif"
+              >
+                مدرسة المؤمنين العالمية الأكاديمية
+              </p>
+              <h1 className="text-sm sm:text-base md:text-lg font-black tracking-tight text-blue-950 uppercase leading-snug">
+                AL-MU’MINUN INTERNATIONAL ACADEMY
+              </h1>
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                NURSERY, PRIMARY AND SECONDARY SCHOOL
+              </p>
+              <p className="text-[9px] sm:text-[10px] text-slate-600 font-medium mt-0.5">
+                Angwan Gwari New Site Kwamba, Suleja, Niger State.
+              </p>
+              <p className="text-[8.5px] sm:text-[9.5px] text-slate-600 font-medium">
+                Tel: {phoneNumbers} • Email: {schoolEmail}
+              </p>
+            </div>
+
+            {/* Right Crest */}
+            <div className="shrink-0">
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20">
+                <Image
+                  src="/brand-logo.png"
+                  alt="Al-Muminun Logo"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Title Banner */}
+          <div className="mt-3 text-center border-t border-red-600 pt-1.5">
+            <h2
+              dir="rtl"
+              className="text-lg sm:text-xl font-extrabold text-red-600 font-serif leading-none tracking-wide"
+            >
+              {titleArabic}
+            </h2>
+            <h3 className="text-xs sm:text-sm font-black text-red-700 tracking-wider uppercase mt-0.5">
+              {titleEnglish}
+            </h3>
+          </div>
+
+          {/* Demographic Metadata Bar */}
+          <div className="mt-3 border border-slate-900 rounded-xs text-[10px] sm:text-[11px] font-semibold divide-y divide-slate-800 bg-slate-50/50">
+            <div className="grid grid-cols-12 divide-x divide-slate-800">
+              <div className="col-span-12 sm:col-span-7 px-2.5 py-1 flex items-center gap-1.5">
+                <span className="text-slate-600 uppercase font-bold text-[9.5px]">EXAMINATION:</span>
+                <span className="font-extrabold text-blue-950">{examTitle}</span>
+              </div>
+              <div className="col-span-12 sm:col-span-5 px-2.5 py-1 flex items-center justify-between">
+                <span className="text-slate-600 uppercase font-bold text-[9.5px]">
+                  {isPrimary ? "CLASS:" : "GRADE:"}
+                </span>
+                <span className="font-extrabold text-blue-950 uppercase">{classInfo.className}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-12 divide-x divide-slate-800">
+              <div className="col-span-12 sm:col-span-6 px-2.5 py-1 flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-600 uppercase font-bold text-[9.5px]">
+                    {isPrimary ? "PUPIL'S NAME:" : "STUDENT'S NAME:"}
+                  </span>
+                  <span className="font-black text-blue-950 uppercase text-[11px] sm:text-[12px]">
+                    {student.fullName}
+                  </span>
+                </div>
+                <span dir="rtl" className="text-slate-500 text-[10px] font-serif shrink-0">
+                  إسم الطالب
+                </span>
+              </div>
+
+              <div className="col-span-6 sm:col-span-3 px-2 py-1 flex items-center justify-between">
+                <span className="text-slate-600 uppercase font-bold text-[9px]">NO. IN CLASS:</span>
+                <span className="font-extrabold text-blue-950">{classInfo.totalStudentsInClass}</span>
+              </div>
+
+              <div className="col-span-6 sm:col-span-3 px-2 py-1 flex items-center justify-between bg-blue-50/60">
+                <span className="text-blue-900 uppercase font-extrabold text-[9px]">POSITION:</span>
+                <span className="font-black text-blue-950 text-xs">{student.positionOrdinal}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-12 divide-x divide-slate-800 bg-slate-100/50">
+              <div className="col-span-6 px-2.5 py-1 flex items-center gap-1.5">
+                <span className="text-slate-600 uppercase font-bold text-[9px]">ADMISSION NO:</span>
+                <span className="font-mono font-bold text-slate-800">{student.admissionNumber}</span>
+              </div>
+              <div className="col-span-6 px-2.5 py-1 flex items-center justify-between">
+                <span className="text-slate-600 uppercase font-bold text-[9px]">ATTENDANCE:</span>
+                <span className="font-bold text-slate-800">
+                  {student.attendancePresent} / {student.attendanceTotalDays || "-"} Days
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* 10-COLUMN MIRRORED BILINGUAL SCORE TABLE */}
+        <main className="my-2.5 flex-1 overflow-x-auto">
+          <table className="w-full border-collapse border border-slate-900 text-[9.5px] sm:text-[10.5px]">
+            <thead>
+              <tr className="bg-blue-950 text-white font-bold text-center border-b border-slate-900 divide-x divide-slate-700 leading-tight">
+                {/* English Columns */}
+                <th className="py-1 px-1.5 text-left w-[22%] uppercase font-extrabold">SUBJECT</th>
+                <th className="py-1 px-1 text-center w-[10%]">
+                  C.A TEST
+                  <span className="block text-[7.5px] font-normal opacity-90">40 (20+20)</span>
+                </th>
+                <th className="py-1 px-1 text-center w-[7%]">
+                  EXAM
+                  <span className="block text-[7.5px] font-normal opacity-90">60</span>
+                </th>
+                <th className="py-1 px-1 text-center w-[7%]">
+                  OBT.
+                  <span className="block text-[7.5px] font-normal opacity-90">100</span>
+                </th>
+                <th className="py-1 px-1 text-center w-[7%] font-extrabold bg-blue-900">MARKS</th>
+
+                {/* Center Remarks Column */}
+                <th className="py-1 px-1 text-center w-[12%] bg-slate-900">
+                  REMARKS
+                  <span dir="rtl" className="block text-[8px] font-serif opacity-90">
+                    ملاحظات
+                  </span>
+                </th>
+
+                {/* Arabic Columns */}
+                <th className="py-1 px-1 text-center w-[7%] font-extrabold bg-blue-900 font-serif">
+                  المحصلة
+                  <span className="block text-[7.5px] font-sans opacity-90">۱۰۰</span>
+                </th>
+                <th className="py-1 px-1 text-center w-[7%] font-serif">
+                  الإمتحان
+                  <span className="block text-[7.5px] font-sans opacity-90">٦٠</span>
+                </th>
+                <th className="py-1 px-1 text-center w-[10%] font-serif">
+                  التمرين
+                  <span className="block text-[7.5px] font-sans opacity-90">٤٠ (۲۰+۲۰)</span>
+                </th>
+                <th dir="rtl" className="py-1 px-1.5 text-right w-[18%] font-serif uppercase font-extrabold">
+                  المواد الدراسية
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-300">
+              {student.subjects.map((sub, idx) => {
+                const isEven = idx % 2 === 0;
+                const hasScore = sub.obtained !== null;
+
+                return (
+                  <tr
+                    key={sub.sectionSubjectId}
+                    className={`divide-x divide-slate-300 hover:bg-blue-50/30 transition-colors ${
+                      isEven ? "bg-white" : "bg-slate-50/60"
+                    }`}
+                  >
+                    {/* 1. English Subject */}
+                    <td className="py-1 px-1.5 font-semibold text-slate-900 uppercase">
+                      {sub.subjectName}
+                    </td>
+
+                    {/* 2. CA Total */}
+                    <td className="py-1 px-1 text-center font-mono font-medium text-slate-800">
+                      {sub.caTotal !== null ? sub.caTotal : "-"}
+                    </td>
+
+                    {/* 3. Exam */}
+                    <td className="py-1 px-1 text-center font-mono font-medium text-slate-800">
+                      {sub.exam !== null ? sub.exam : "-"}
+                    </td>
+
+                    {/* 4. Obtainable */}
+                    <td className="py-1 px-1 text-center font-mono text-slate-500">100</td>
+
+                    {/* 5. Total Obtained */}
+                    <td className="py-1 px-1 text-center font-mono font-black text-blue-950 bg-blue-50/40">
+                      {sub.obtained !== null ? sub.obtained : "-"}
+                    </td>
+
+                    {/* 6. Remarks */}
+                    <td className="py-1 px-1 text-center font-bold text-[9px] text-slate-800">
+                      {hasScore ? (
+                        <span>
+                          {sub.remark || sub.gradeInfo?.remark || "-"}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 font-normal">-</span>
+                      )}
+                    </td>
+
+                    {/* 7. Arabic Total Obtained */}
+                    <td className="py-1 px-1 text-center font-serif font-bold text-blue-950 bg-blue-50/40">
+                      {sub.obtained !== null ? toArabicNumerals(sub.obtained) : "-"}
+                    </td>
+
+                    {/* 8. Arabic Exam */}
+                    <td className="py-1 px-1 text-center font-serif text-slate-800">
+                      {sub.exam !== null ? toArabicNumerals(sub.exam) : "-"}
+                    </td>
+
+                    {/* 9. Arabic CA */}
+                    <td className="py-1 px-1 text-center font-serif text-slate-800">
+                      {sub.caTotal !== null ? toArabicNumerals(sub.caTotal) : "-"}
+                    </td>
+
+                    {/* 10. Arabic Subject Name */}
+                    <td dir="rtl" className="py-1 px-1.5 font-serif font-bold text-slate-900 text-right">
+                      {sub.arabicName}
+                    </td>
+                  </tr>
+                );
+              })}
+
+              {/* TOTAL ROW */}
+              <tr className="bg-slate-200/90 font-black border-t-2 border-slate-900 divide-x divide-slate-400 text-slate-950">
+                <td className="py-1.5 px-2 text-left tracking-wider uppercase font-black">TOTAL</td>
+                <td colSpan={2} className="py-1.5 text-center text-slate-600 font-medium text-[9px]">
+                  {student.enrolledSubjectCount} SUBJECTS
+                </td>
+                <td className="py-1.5 px-1 text-center font-mono font-extrabold">
+                  {student.totalObtainable}
+                </td>
+                <td className="py-1.5 px-1 text-center font-mono text-xs font-black text-blue-950 bg-blue-100/70">
+                  {student.totalObtained}
+                </td>
+                <td className="py-1.5 px-1 text-center text-[10px] font-black text-blue-900">
+                  {student.grade.remark}
+                </td>
+                <td className="py-1.5 px-1 text-center font-serif text-xs font-black text-blue-950 bg-blue-100/70">
+                  {toArabicNumerals(student.totalObtained)}
+                </td>
+                <td className="py-1.5 px-1 text-center font-serif font-bold text-slate-800">
+                  {toArabicNumerals(student.totalObtainable)}
+                </td>
+                <td colSpan={2} dir="rtl" className="py-1.5 px-2 text-right font-serif text-xs font-black">
+                  المجموع: {toArabicNumerals(student.totalObtainable)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </main>
+
+        {/* FOOTER & OFFICIAL COMMENTS SECTION */}
+        <footer className="border-t-2 border-slate-900 pt-2 space-y-2.5">
+          {/* Key Metrics Bar */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] sm:text-[11px] font-bold border border-slate-800 p-2 rounded-xs bg-slate-50">
+            <div>
+              <span className="text-slate-600 text-[9px] block">TOTAL SUBJECTS:</span>
+              <span className="text-blue-950 text-xs font-black">{student.enrolledSubjectCount}</span>
+            </div>
+            <div>
+              <span className="text-slate-600 text-[9px] block">TOTAL SCORE / OBTAINABLE:</span>
+              <span className="text-blue-950 text-xs font-black">
+                {student.totalObtained} / {student.totalObtainable}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-600 text-[9px] block">PERCENTAGE & GRADE:</span>
+              <span className="text-blue-950 text-xs font-black">
+                {student.percentage}% ({student.grade.grade})
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-600 text-[9px] block">NEXT TERM BEGINS:</span>
+              <span className="text-blue-950 text-xs font-black">
+                {classInfo.nextTermBegins || "To Be Announced"}
+              </span>
+            </div>
+          </div>
+
+          {/* Teacher and Administrative Endorsements */}
+          <div className="space-y-1.5 text-[10px] sm:text-[10.5px]">
+            {/* Form Master Comment */}
+            <div className="border border-slate-300 p-1.5 rounded-xs bg-white">
+              <span className="font-extrabold text-blue-950 uppercase text-[9px] block">
+                CLASS TEACHER&apos;S COMMENT:
+              </span>
+              <p className="italic text-slate-800 min-h-[1.2rem] pt-0.5">
+                {student.formTeacherRemark || "No remark provided yet."}
+              </p>
+            </div>
+
+            {/* Section Head Comment (Headmaster or Principal) */}
+            <div className="border border-slate-300 p-1.5 rounded-xs bg-white">
+              <span className="font-extrabold text-blue-950 uppercase text-[9px] block">
+                {isPrimary ? "HEADMASTER / HEADMISTRESS'S COMMENT:" : "PRINCIPAL'S COMMENT:"}
+              </span>
+              <p className="italic text-slate-800 min-h-[1.2rem] pt-0.5">
+                {student.adminComment || "Satisfactory academic performance. Keep striving for excellence."}
+              </p>
+            </div>
+
+            {/* Primary Promotion Field (if applicable) */}
+            {isPrimary && (
+              <div className="flex items-center gap-2 pt-0.5 text-[10px]">
+                <span className="font-bold text-slate-700">PROMOTED TO:</span>
+                <span className="border-b border-dotted border-slate-600 flex-1 h-4"></span>
+              </div>
+            )}
+          </div>
+
+          {/* Signatures & Official Stamp Grid */}
+          <div className="pt-2 border-t border-slate-300 grid grid-cols-3 gap-3 items-end text-[9px] sm:text-[10px]">
+            {/* Class Teacher Signature */}
+            <div className="text-center space-y-1">
+              <div className="border-b border-slate-800 h-7 mx-auto w-4/5"></div>
+              <p className="font-bold uppercase text-slate-800">
+                TEACHER&apos;S SIGNATURE
+              </p>
+              <p dir="rtl" className="text-slate-500 font-serif text-[8.5px]">
+                توقيع المدرس
+              </p>
+            </div>
+
+            {/* Date / Center Block */}
+            <div className="text-center space-y-1">
+              <div className="border-b border-slate-800 h-7 mx-auto w-4/5 flex items-end justify-center pb-0.5">
+                <span className="text-[9px] font-mono text-slate-700">
+                  {new Date().toLocaleDateString("en-GB")}
+                </span>
+              </div>
+              <p className="font-bold uppercase text-slate-800">DATE</p>
+              <p dir="rtl" className="text-slate-500 font-serif text-[8.5px]">
+                التاريخ
+              </p>
+            </div>
+
+            {/* Principal / Headmaster Signature + Stamp Box */}
+            <div className="text-center space-y-1">
+              <div className="border-b border-slate-800 h-7 mx-auto w-4/5"></div>
+              <p className="font-bold uppercase text-slate-800">
+                {isPrimary ? "HM'S SIGNATURE" : "PRINCIPAL'S SIGNATURE"}
+              </p>
+              <p dir="rtl" className="text-slate-500 font-serif text-[8.5px]">
+                توقيع العميد
+              </p>
+            </div>
+          </div>
+
+          {/* Stamp Placeholder Box (Secondary only or bottom right) */}
+          <div className="flex justify-between items-center pt-1 text-[8px] text-slate-500">
+            <div>
+              <p>Official Academic Record • Al-Mu&apos;minun International Academy</p>
+              <p className="text-[7px] text-slate-400 font-mono">
+                System Engineered by Edgetechnical Solutions Limited • Tel: 08102301860
+              </p>
+            </div>
+            <div className="w-[120px] h-[35px] border border-dashed border-slate-400 rounded-xs flex items-center justify-center text-[7.5px] font-mono uppercase text-slate-400">
+              Official School Stamp
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+}

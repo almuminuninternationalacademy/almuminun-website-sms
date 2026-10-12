@@ -1,0 +1,146 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { getStudentReportCardData } from "@/lib/reports/actions";
+import { generateReportCardHtml } from "@/lib/pdf/templates";
+import { renderHtmlToPdf } from "@/lib/pdf/render";
+import { getCachedPdf, storeCachedPdf } from "@/lib/pdf/storage";
+
+interface RouteParams {
+  params: Promise<{
+    studentId: string;
+    termId: string;
+  }>;
+}
+
+export async function GET(request: NextRequest, { params }: RouteParams) {
+  const { studentId, termId } = await params;
+  const supabase = await createClient();
+
+  // 1. Verify authenticated user
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // 2. Fetch user profile
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, role")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile) {
+    return NextResponse.json({ error: "Profile not found" }, { status: 403 });
+  }
+
+  // 3. Fetch student and class record
+  const { data: student } = await supabase
+    .from("students")
+    .select("id, class_id, full_name, admission_number")
+    .eq("id", studentId)
+    .single();
+
+  if (!student) {
+    return NextResponse.json({ error: "Student not found" }, { status: 404 });
+  }
+
+  if (!student.class_id) {
+    return NextResponse.json({ error: "Student is not assigned to a class" }, { status: 400 });
+  }
+
+  // 4. Role Authorization Checks
+  if (profile.role === "parent") {
+    // Check linkage in parent_students
+    const { data: link } = await supabase
+      .from("parent_students")
+      .select("id")
+      .eq("parent_id", user.id)
+      .eq("student_id", studentId)
+      .single();
+
+    if (!link) {
+      return NextResponse.json(
+        { error: "Forbidden: You are not authorized to view this student's records." },
+        { status: 403 }
+      );
+    }
+
+    // Check publication gate: must be published
+    const { data: statusRow } = await supabase
+      .from("class_term_status")
+      .select("status")
+      .eq("class_id", student.class_id)
+      .eq("term_id", termId)
+      .single();
+
+    if (!statusRow || statusRow.status !== "published") {
+      return NextResponse.json(
+        { error: "Results for this term have not yet been published by the administration." },
+        { status: 403 }
+      );
+    }
+  } else if (profile.role !== "admin" && profile.role !== "teacher") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // 5. Check cached PDF first
+  const cacheKey = `${studentId}_${termId}.pdf`;
+  const cached = await getCachedPdf("report-cards", cacheKey);
+  const safeFilename = `AlMuminun_Report_${student.admission_number.replace(/[\/\\]/g, "_")}.pdf`;
+
+  if (cached) {
+    return new NextResponse(new Uint8Array(cached), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${safeFilename}"`,
+        "X-PDF-Source": "cache",
+      },
+    });
+  }
+
+  // 6. Gather calculation data for student
+  const reportData = await getStudentReportCardData(studentId, student.class_id, termId);
+  if (!reportData) {
+    return NextResponse.json({ error: "Report card data unavailable" }, { status: 404 });
+  }
+
+  // 7. Generate HTML & render headless PDF
+  try {
+    const html = generateReportCardHtml({
+      classInfo: reportData.classInfo,
+      student: reportData.student,
+    });
+
+    const pdfBuffer = await renderHtmlToPdf(html, {
+      format: "A4",
+      margin: {
+        top: "8mm",
+        bottom: "8mm",
+        left: "8mm",
+        right: "8mm",
+      },
+    });
+
+    // Store in storage cache asynchronously
+    void storeCachedPdf("report-cards", cacheKey, pdfBuffer);
+
+    return new NextResponse(new Uint8Array(pdfBuffer), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${safeFilename}"`,
+        "X-PDF-Source": "generated",
+      },
+    });
+  } catch (renderError) {
+    console.error("PDF rendering failed:", renderError);
+    return NextResponse.json(
+      { error: "Failed to render PDF document. Please try again or contact support." },
+      { status: 500 }
+    );
+  }
+}

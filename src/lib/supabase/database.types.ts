@@ -29,6 +29,86 @@ export type Database = {
         }
         Relationships: []
       }
+      application_counters: {
+        Row: {
+          application_year: number
+          last_sequence: number
+        }
+        Insert: {
+          application_year: number
+          last_sequence?: number
+        }
+        Update: {
+          application_year?: number
+          last_sequence?: number
+        }
+        Relationships: []
+      }
+      applications: {
+        Row: {
+          admin_notes: string | null
+          applying_for_grade: string
+          applying_for_section: Database["public"]["Enums"]["academic_section"]
+          converted_student_id: string | null
+          created_at: string
+          date_of_birth: string
+          gender: string
+          id: string
+          parent_email: string | null
+          parent_full_name: string
+          parent_phone: string
+          previous_school: string | null
+          reference_number: string
+          residential_address: string
+          status: string
+          student_full_name: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          applying_for_grade: string
+          applying_for_section: Database["public"]["Enums"]["academic_section"]
+          converted_student_id?: string | null
+          created_at?: string
+          date_of_birth: string
+          gender: string
+          id?: string
+          parent_email?: string | null
+          parent_full_name: string
+          parent_phone: string
+          previous_school?: string | null
+          reference_number: string
+          residential_address: string
+          status?: string
+          student_full_name: string
+        }
+        Update: {
+          admin_notes?: string | null
+          applying_for_grade?: string
+          applying_for_section?: Database["public"]["Enums"]["academic_section"]
+          converted_student_id?: string | null
+          created_at?: string
+          date_of_birth?: string
+          gender?: string
+          id?: string
+          parent_email?: string | null
+          parent_full_name?: string
+          parent_phone?: string
+          previous_school?: string | null
+          reference_number?: string
+          residential_address?: string
+          status?: string
+          student_full_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_converted_student_id_fkey"
+            columns: ["converted_student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance: {
         Row: {
           class_id: string
@@ -184,6 +264,7 @@ export type Database = {
         Row: {
           class_id: string
           id: string
+          next_term_begins: string | null
           published_at: string | null
           published_by: string | null
           status: Database["public"]["Enums"]["term_status"]
@@ -192,6 +273,7 @@ export type Database = {
         Insert: {
           class_id: string
           id?: string
+          next_term_begins?: string | null
           published_at?: string | null
           published_by?: string | null
           status?: Database["public"]["Enums"]["term_status"]
@@ -200,6 +282,7 @@ export type Database = {
         Update: {
           class_id?: string
           id?: string
+          next_term_begins?: string | null
           published_at?: string | null
           published_by?: string | null
           status?: Database["public"]["Enums"]["term_status"]
@@ -257,6 +340,95 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parent_students: {
+        Row: {
+          created_at: string
+          id: string
+          parent_id: string
+          relationship: string | null
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          parent_id: string
+          relationship?: string | null
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parent_id?: string
+          relationship?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_students_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parent_students_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          author_id: string | null
+          category: string
+          content: string
+          cover_image: string | null
+          created_at: string
+          id: string
+          is_published: boolean
+          published_at: string
+          slug: string
+          summary: string
+          title: string
+        }
+        Insert: {
+          author_id?: string | null
+          category?: string
+          content: string
+          cover_image?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          published_at?: string
+          slug: string
+          summary: string
+          title: string
+        }
+        Update: {
+          author_id?: string | null
+          category?: string
+          content?: string
+          cover_image?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          published_at?: string
+          slug?: string
+          summary?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -561,21 +733,30 @@ export type Database = {
         Row: {
           class_id: string
           id: string
+          is_submitted: boolean
           section_subject_id: string
+          submitted_at: string | null
+          submitted_by: string | null
           teacher_id: string
           term_id: string
         }
         Insert: {
           class_id: string
           id?: string
+          is_submitted?: boolean
           section_subject_id: string
+          submitted_at?: string | null
+          submitted_by?: string | null
           teacher_id: string
           term_id: string
         }
         Update: {
           class_id?: string
           id?: string
+          is_submitted?: boolean
           section_subject_id?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
           teacher_id?: string
           term_id?: string
         }
@@ -592,6 +773,13 @@ export type Database = {
             columns: ["section_subject_id"]
             isOneToOne: false
             referencedRelation: "section_subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teacher_subject_assignments_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -614,6 +802,7 @@ export type Database = {
         Row: {
           ends_on: string | null
           id: string
+          is_current: boolean
           name: Database["public"]["Enums"]["term_name"]
           session_id: string
           starts_on: string | null
@@ -621,6 +810,7 @@ export type Database = {
         Insert: {
           ends_on?: string | null
           id?: string
+          is_current?: boolean
           name: Database["public"]["Enums"]["term_name"]
           session_id: string
           starts_on?: string | null
@@ -628,6 +818,7 @@ export type Database = {
         Update: {
           ends_on?: string | null
           id?: string
+          is_current?: boolean
           name?: Database["public"]["Enums"]["term_name"]
           session_id?: string
           starts_on?: string | null
@@ -661,8 +852,46 @@ export type Database = {
             }
             Returns: boolean
           }
+      bulk_enroll_students: {
+        Args: { p_students: Json }
+        Returns: Json
+      }
       generate_admission_number: { Args: { p_year: number }; Returns: string }
+      generate_application_reference: {
+        Args: { p_year: number }
+        Returns: string
+      }
+      get_application_status: {
+        Args: { p_parent_phone: string; p_reference_number: string }
+        Returns: Json
+      }
       is_admin: { Args: never; Returns: boolean }
+      is_initial_setup_required: { Args: never; Returns: boolean }
+      publish_class_term_results: {
+        Args: {
+          p_class_id: string
+          p_next_term_begins?: string
+          p_term_id: string
+        }
+        Returns: undefined
+      }
+      reopen_subject_assignment: {
+        Args: { p_assignment_id: string }
+        Returns: undefined
+      }
+      seed_default_catalog_and_offerings: { Args: never; Returns: Json }
+      set_active_session_and_term: {
+        Args: { p_session_id: string; p_term_id: string }
+        Returns: undefined
+      }
+      submit_subject_scores: {
+        Args: { p_assignment_id: string }
+        Returns: undefined
+      }
+      unpublish_class_term_results: {
+        Args: { p_class_id: string; p_term_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       academic_section: "primary" | "jss" | "sss"

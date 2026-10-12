@@ -1,0 +1,488 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import {
+  Lock,
+  Save,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Send,
+  BookOpen,
+  School,
+} from "lucide-react";
+import { saveScoresDraftAction, submitScoresAction } from "@/lib/teacher/actions";
+
+export interface EnrolledStudentScore {
+  student_id: string;
+  admission_number: string;
+  full_name: string;
+  ca1: number | null;
+  ca2: number | null;
+  exam: number | null;
+  total: number | null;
+  remark: string | null;
+}
+
+export interface AssignmentOption {
+  id: string;
+  class_id: string;
+  class_name: string;
+  academic_section: "primary" | "jss" | "sss";
+  section_subject_id: string;
+  subject_code: string;
+  subject_name: string;
+  is_submitted: boolean;
+  submitted_at: string | null;
+  term_id: string;
+  term_name: string;
+  session_label: string;
+  students: EnrolledStudentScore[];
+  is_published: boolean;
+}
+
+interface ScoreSheetManagerProps {
+  assignments: AssignmentOption[];
+  currentAssignmentId?: string;
+}
+
+export function ScoreSheetManager({
+  assignments,
+  currentAssignmentId,
+}: ScoreSheetManagerProps) {
+  const router = useRouter();
+
+  // Selected assignment
+  const activeAssignment =
+    assignments.find((a) => a.id === currentAssignmentId) || assignments[0] || null;
+
+  if (!activeAssignment) {
+    return (
+      <Card className="border-border/70 p-8 text-center text-xs text-muted-foreground">
+        No active subject teaching assignments found for this term.
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Assignment Switcher */}
+      {assignments.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {assignments.map((a) => {
+            const isSelected = a.id === activeAssignment.id;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => router.push(`?assignment=${a.id}`)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all border flex items-center gap-1.5 cursor-pointer ${
+                  isSelected
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-card hover:bg-muted text-muted-foreground border-border/70"
+                }`}
+              >
+                <span>{a.class_name} • {a.subject_code}</span>
+                {a.is_submitted && <Lock className="h-3 w-3" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Render Keyed Table Form */}
+      <ScoreSheetForm key={activeAssignment.id} activeAssignment={activeAssignment} />
+    </div>
+  );
+}
+
+function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOption }) {
+  const router = useRouter();
+  const isLocked = activeAssignment.is_submitted || activeAssignment.is_published;
+
+  // Local state initialized per assignment
+  const [scoresState, setScoresState] = React.useState<
+    Record<
+      string,
+      {
+        ca1: number | null;
+        ca2: number | null;
+        exam: number | null;
+        remark: string;
+      }
+    >
+  >(() => {
+    const initialMap: Record<
+      string,
+      {
+        ca1: number | null;
+        ca2: number | null;
+        exam: number | null;
+        remark: string;
+      }
+    > = {};
+    activeAssignment.students.forEach((s) => {
+      initialMap[s.student_id] = {
+        ca1: s.ca1,
+        ca2: s.ca2,
+        exam: s.exam,
+        remark: s.remark ?? "",
+      };
+    });
+    return initialMap;
+  });
+
+  const [isSavingDraft, setIsSavingDraft] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const handleScoreChange = (
+    studentId: string,
+    field: "ca1" | "ca2" | "exam",
+    value: string
+  ) => {
+    if (isLocked) return;
+    const num = value === "" ? null : Number(value);
+    setScoresState((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...prev[studentId],
+        [field]: num,
+      },
+    }));
+  };
+
+  const handleRemarkChange = (studentId: string, value: string) => {
+    if (isLocked) return;
+    setScoresState((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...prev[studentId],
+        remark: value,
+      },
+    }));
+  };
+
+  // Helper to compute total & grade
+  const computeTotal = (ca1: number | null, ca2: number | null, exam: number | null) => {
+    if (ca1 === null && ca2 === null && exam === null) return null;
+    return (ca1 ?? 0) + (ca2 ?? 0) + (exam ?? 0);
+  };
+
+  const getGrade = (total: number | null) => {
+    if (total === null) return { grade: "-", variant: "outline" as const };
+    if (total >= 75) return { grade: "A", variant: "default" as const, color: "text-emerald-600 bg-emerald-500/10 border-emerald-500/30" };
+    if (total >= 65) return { grade: "B", variant: "default" as const, color: "text-blue-600 bg-blue-500/10 border-blue-500/30" };
+    if (total >= 50) return { grade: "C", variant: "default" as const, color: "text-amber-600 bg-amber-500/10 border-amber-500/30" };
+    if (total >= 40) return { grade: "D", variant: "default" as const, color: "text-orange-600 bg-orange-500/10 border-orange-500/30" };
+    return { grade: "F", variant: "default" as const, color: "text-red-600 bg-red-500/10 border-red-500/30" };
+  };
+
+  const handleSaveDraft = async () => {
+    setIsSavingDraft(true);
+    setFeedback(null);
+
+    const payload = activeAssignment.students.map((s) => {
+      const state = scoresState[s.student_id] ?? { ca1: null, ca2: null, exam: null, remark: "" };
+      return {
+        studentId: s.student_id,
+        ca1: state.ca1,
+        ca2: state.ca2,
+        exam: state.exam,
+        remark: state.remark || null,
+      };
+    });
+
+    const res = await saveScoresDraftAction({
+      assignmentId: activeAssignment.id,
+      scores: payload,
+    });
+
+    setIsSavingDraft(false);
+    if (res.success) {
+      setFeedback({ type: "success", text: "Draft scores saved successfully." });
+      router.refresh();
+    } else {
+      setFeedback({ type: "error", text: res.error ?? "Failed to save draft scores." });
+    }
+  };
+
+  const handleSubmitScores = async () => {
+    setFeedback(null);
+
+    // Pre-flight client validation: check for incomplete student scores
+    const missing: string[] = [];
+    activeAssignment.students.forEach((s) => {
+      const state = scoresState[s.student_id];
+      if (!state || state.ca1 === null || state.ca2 === null || state.exam === null) {
+        missing.push(s.full_name);
+      }
+    });
+
+    if (missing.length > 0) {
+      setFeedback({
+        type: "error",
+        text: `Cannot submit scores. All enrolled students must have complete scores (CA1, CA2, and Exam). Missing students: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ` and ${missing.length - 5} more` : ""}.`,
+      });
+      return;
+    }
+
+    if (!confirm("Are you sure you want to submit scores for this subject? Once submitted, the scores will be locked and cannot be edited without administrator approval.")) {
+      return;
+    }
+
+    // Save current draft first to ensure DB matches state
+    setIsSubmitting(true);
+    const saveRes = await saveScoresDraftAction({
+      assignmentId: activeAssignment.id,
+      scores: activeAssignment.students.map((s) => {
+        const state = scoresState[s.student_id] ?? { ca1: null, ca2: null, exam: null, remark: "" };
+        return {
+          studentId: s.student_id,
+          ca1: state.ca1,
+          ca2: state.ca2,
+          exam: state.exam,
+          remark: state.remark || null,
+        };
+      }),
+    });
+
+    if (!saveRes.success) {
+      setIsSubmitting(false);
+      setFeedback({ type: "error", text: saveRes.error ?? "Failed to sync scores before submission." });
+      return;
+    }
+
+    // Call submit_subject_scores RPC
+    const submitRes = await submitScoresAction({
+      assignmentId: activeAssignment.id,
+    });
+
+    setIsSubmitting(false);
+    if (submitRes.success) {
+      setFeedback({
+        type: "success",
+        text: "Scores successfully submitted! Assignment is now locked for final report generation.",
+      });
+      router.refresh();
+    } else {
+      setFeedback({
+        type: "error",
+        text: submitRes.error ?? "Submission failed.",
+      });
+    }
+  };
+
+  return (
+    <Card className="border-border/70 shadow-xs">
+      <CardHeader className="pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <CardTitle className="text-lg font-bold flex items-center gap-1.5">
+                <BookOpen className="h-5 w-5 text-blue-600" />
+                <span>{activeAssignment.subject_name} ({activeAssignment.subject_code})</span>
+              </CardTitle>
+              <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-500/5">
+                <School className="h-3 w-3 mr-1" />
+                {activeAssignment.class_name}
+              </Badge>
+              {activeAssignment.is_submitted ? (
+                <Badge className="text-[10px] uppercase font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
+                  <Lock className="h-3 w-3 mr-1" /> Submitted & Locked
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-[10px] uppercase font-bold text-emerald-600 border-emerald-500/30 bg-emerald-500/5">
+                  Draft Mode (Editable)
+                </Badge>
+              )}
+            </div>
+            <CardDescription className="text-xs mt-1">
+              {activeAssignment.session_label} • {activeAssignment.term_name.toUpperCase()} TERM • Max Obtainable: 100 (CA1: 20, CA2: 20, Exam: 60)
+            </CardDescription>
+          </div>
+
+          {/* Action Buttons */}
+          {!isLocked && (
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSaveDraft}
+                disabled={isSavingDraft || isSubmitting}
+                className="h-8 text-xs font-semibold cursor-pointer"
+              >
+                {isSavingDraft ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Save className="h-3.5 w-3.5 mr-1" />}
+                Save Draft
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSubmitScores}
+                disabled={isSavingDraft || isSubmitting}
+                className="h-8 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+              >
+                {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Send className="h-3.5 w-3.5 mr-1" />}
+                Submit Scores
+              </Button>
+            </div>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="pt-0 space-y-4">
+        {/* Lock Banner */}
+        {activeAssignment.is_submitted && (
+          <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+            <Lock className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+            <div>
+              <p className="font-semibold">Scores Finalized & Locked</p>
+              <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                This score sheet was officially submitted {activeAssignment.submitted_at ? `on ${new Date(activeAssignment.submitted_at).toLocaleDateString()}` : ""}. Editing is restricted. If a score correction is needed, request an Administrator to reopen this assignment.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Feedback Banner */}
+        {feedback && (
+          <div
+            className={`p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${
+              feedback.type === "success"
+                ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20"
+                : "bg-red-500/10 text-red-800 dark:text-red-300 border border-red-500/20"
+            }`}
+          >
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+        )}
+
+        {/* Table */}
+        {activeAssignment.students.length === 0 ? (
+          <div className="p-8 text-center text-xs text-muted-foreground">
+            No students are actively enrolled in this subject offering.
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-border/70">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border/70 bg-muted/30">
+                  <th className="py-2.5 px-3 font-semibold text-muted-foreground w-10 text-center">#</th>
+                  <th className="py-2.5 px-3 font-semibold text-muted-foreground w-32">Admission No</th>
+                  <th className="py-2.5 px-3 font-semibold text-muted-foreground min-w-[160px]">Student Name</th>
+                  <th className="py-2.5 px-2 font-semibold text-muted-foreground text-center w-20">CA 1 (20)</th>
+                  <th className="py-2.5 px-2 font-semibold text-muted-foreground text-center w-20">CA 2 (20)</th>
+                  <th className="py-2.5 px-2 font-semibold text-muted-foreground text-center w-20">Exam (60)</th>
+                  <th className="py-2.5 px-2 font-semibold text-muted-foreground text-center w-16">Total</th>
+                  <th className="py-2.5 px-2 font-semibold text-muted-foreground text-center w-14">Grade</th>
+                  <th className="py-2.5 px-3 font-semibold text-muted-foreground min-w-[140px]">Remark</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {activeAssignment.students.map((student, idx) => {
+                  const state = scoresState[student.student_id] ?? {
+                    ca1: student.ca1,
+                    ca2: student.ca2,
+                    exam: student.exam,
+                    remark: student.remark ?? "",
+                  };
+                  const total = computeTotal(state.ca1, state.ca2, state.exam);
+                  const gradeInfo = getGrade(total);
+
+                  return (
+                    <tr key={student.student_id} className="hover:bg-muted/20 transition-colors">
+                      <td className="py-2 px-3 text-center text-muted-foreground font-medium">{idx + 1}</td>
+                      <td className="py-2 px-3 font-mono font-medium text-blue-700 dark:text-blue-300">
+                        {student.admission_number}
+                      </td>
+                      <td className="py-2 px-3 font-semibold">{student.full_name}</td>
+
+                      {/* CA1 */}
+                      <td className="py-2 px-2 text-center">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="20"
+                          step="0.5"
+                          disabled={isLocked}
+                          value={state.ca1 ?? ""}
+                          onChange={(e) => handleScoreChange(student.student_id, "ca1", e.target.value)}
+                          className="h-7 w-16 text-center text-xs font-semibold mx-auto p-1"
+                        />
+                      </td>
+
+                      {/* CA2 */}
+                      <td className="py-2 px-2 text-center">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="20"
+                          step="0.5"
+                          disabled={isLocked}
+                          value={state.ca2 ?? ""}
+                          onChange={(e) => handleScoreChange(student.student_id, "ca2", e.target.value)}
+                          className="h-7 w-16 text-center text-xs font-semibold mx-auto p-1"
+                        />
+                      </td>
+
+                      {/* Exam */}
+                      <td className="py-2 px-2 text-center">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="60"
+                          step="0.5"
+                          disabled={isLocked}
+                          value={state.exam ?? ""}
+                          onChange={(e) => handleScoreChange(student.student_id, "exam", e.target.value)}
+                          className="h-7 w-16 text-center text-xs font-semibold mx-auto p-1"
+                        />
+                      </td>
+
+                      {/* Total */}
+                      <td className="py-2 px-2 text-center font-bold text-xs">
+                        {total !== null ? total : <span className="text-muted-foreground font-normal">-</span>}
+                      </td>
+
+                      {/* Grade */}
+                      <td className="py-2 px-2 text-center">
+                        <span
+                          className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${gradeInfo.color || "text-muted-foreground border-transparent"}`}
+                        >
+                          {gradeInfo.grade}
+                        </span>
+                      </td>
+
+                      {/* Remark */}
+                      <td className="py-2 px-3">
+                        <Input
+                          type="text"
+                          placeholder="e.g. Good"
+                          disabled={isLocked}
+                          value={state.remark}
+                          onChange={(e) => handleRemarkChange(student.student_id, e.target.value)}
+                          className="h-7 text-xs p-1.5"
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

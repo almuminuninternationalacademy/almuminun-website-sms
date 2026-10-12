@@ -128,3 +128,39 @@
     @apply font-sans;
   }
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body:has(#admission-voucher-print-area) header,
+  body:has(#admission-voucher-print-area) footer,
+  body:has(#admission-voucher-print-area) nav,
+  body:has(#admission-voucher-print-area) section:not(:has(#admission-voucher-print-area)) {
+    display: none !important;
+  }
+
+  #admission-voucher-print-area {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}

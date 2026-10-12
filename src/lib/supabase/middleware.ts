@@ -10,7 +10,6 @@ export async function updateSession(request: NextRequest) {
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-
     {
       cookies: {
         getAll() {
@@ -31,12 +30,72 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // IMPORTANT: Avoid writing any logic between createServerClient and
-  // supabase.auth.getUser(). A simple mistake could make it very hard to debug
-  // issues with users being randomly logged out.
+  // IMPORTANT: Refresh auth token by reading the user
+  let user = null;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) {
+      // If the session token is invalid/stale (e.g. user deleted in a data wipe),
+      // purge the dead cookies so the browser stops sending them.
+      if (error.code === "refresh_token_not_found" || error.status === 400) {
+        request.cookies.getAll().forEach((cookie) => {
+          if (cookie.name.startsWith("sb-")) {
+            supabaseResponse.cookies.delete(cookie.name);
+          }
+        });
+      }
+    } else {
+      user = data.user;
+    }
+  } catch {
+    user = null;
+  }
 
-  // Refresh auth token by reading the user
-  await supabase.auth.getUser();
+  const path = request.nextUrl.pathname;
+
+  // Helper to carry cookies over on redirect
+  const createRedirectResponse = (url: URL) => {
+    const redirectResponse = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie.name, cookie.value, cookie);
+    });
+    return redirectResponse;
+  };
+
+  // 1. Guard protected portal routes: redirect unauthenticated users to /login
+  if (path.startsWith("/portal") && !user) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.searchParams.set("next", path);
+    return createRedirectResponse(url);
+  }
+
+  // 2. If authenticated user visits /login, redirect to their dashboard
+  if (path === "/login" && user) {
+    const role = user.app_metadata?.role as string | undefined;
+    const url = request.nextUrl.clone();
+    url.searchParams.delete("next");
+    if (role === "admin") {
+      url.pathname = "/portal/admin";
+    } else if (role === "teacher") {
+      url.pathname = "/portal/teacher";
+    } else if (role === "parent") {
+      url.pathname = "/portal/parent";
+    } else {
+      url.pathname = "/portal";
+    }
+    return createRedirectResponse(url);
+  }
+
+  // 3. Role-based guard: prevent non-admins from accessing /portal/admin
+  if (user && path.startsWith("/portal/admin")) {
+    const role = user.app_metadata?.role as string | undefined;
+    if (role && role !== "admin") {
+      const url = request.nextUrl.clone();
+      url.pathname = role === "teacher" ? "/portal/teacher" : role === "parent" ? "/portal/parent" : "/portal";
+      return createRedirectResponse(url);
+    }
+  }
 
   return supabaseResponse;
 }

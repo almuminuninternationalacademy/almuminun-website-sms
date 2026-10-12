@@ -1,0 +1,901 @@
+import fs from "fs";
+import path from "path";
+import { type StudentReportCalculation, toArabicNumerals } from "@/lib/reports/engine";
+
+function getLogoBase64(): string {
+  try {
+    const candidates = [
+      path.join(process.cwd(), "public", "brand-logo.png"),
+      path.join(process.cwd(), "public", "logo.png"),
+    ];
+    for (const p of candidates) {
+      if (fs.existsSync(/*turbopackIgnore: true*/ p)) {
+        const buffer = fs.readFileSync(/*turbopackIgnore: true*/ p);
+        return `data:image/png;base64,${buffer.toString("base64")}`;
+      }
+    }
+  } catch {
+    // Fallback empty data uri if read fails
+  }
+  return "";
+}
+
+export interface ReportCardTemplateProps {
+  classInfo: {
+    classId: string;
+    className: string;
+    academicSection: "primary" | "jss" | "sss";
+    termId: string;
+    termName: string;
+    sessionLabel: string;
+    totalStudentsInClass: number;
+    nextTermBegins: string | null;
+  };
+  student: StudentReportCalculation;
+}
+
+/**
+ * Generate standalone, vector-sharp printable HTML for Al-Mu'minun Student Report Cards.
+ */
+export function generateReportCardHtml({ classInfo, student }: ReportCardTemplateProps): string {
+  const logoDataUri = getLogoBase64();
+  const isPrimary = classInfo.academicSection === "primary";
+
+  // Title selection
+  const titleArabic = "كشف الدرجات";
+  let titleEnglish = "PRIMARY/NURSERY REPORT SHEET";
+  if (classInfo.academicSection === "jss") {
+    titleEnglish = "JUNIOR SECONDARY SCHOOL REPORT SHEET";
+  } else if (classInfo.academicSection === "sss") {
+    titleEnglish = "SENIOR SECONDARY SCHOOL REPORT SHEET";
+  }
+
+  const termLabel =
+    classInfo.termName === "first"
+      ? "FIRST TERM"
+      : classInfo.termName === "second"
+      ? "SECOND TERM"
+      : "THIRD TERM";
+  const examTitle = `${termLabel} EXAMINATION ${classInfo.sessionLabel}`;
+
+  const phoneNumbers = isPrimary
+    ? "08062613710, 07031625392, 08057762675"
+    : "07066650238, 08035553148, 08057762675";
+  const schoolEmail = isPrimary
+    ? "almuminuminternationalacademy@gmail.com"
+    : "almuminuminternational@gmail.com";
+
+  const rowsHtml = student.subjects
+    .map((sub, idx) => {
+      const isEven = idx % 2 === 0;
+      const bg = isEven ? "#ffffff" : "#f8fafc";
+      const caText = sub.caTotal !== null ? String(sub.caTotal) : "-";
+      const examText = sub.exam !== null ? String(sub.exam) : "-";
+      const totalText = sub.obtained !== null ? String(sub.obtained) : "-";
+      const remarkText = sub.obtained !== null ? (sub.remark || sub.gradeInfo?.remark || "-") : "-";
+      const arTotal = sub.obtained !== null ? toArabicNumerals(sub.obtained) : "-";
+      const arExam = sub.exam !== null ? toArabicNumerals(sub.exam) : "-";
+      const arCa = sub.caTotal !== null ? toArabicNumerals(sub.caTotal) : "-";
+
+      return `
+        <tr style="background-color: ${bg};">
+          <td style="padding: 3px 5px; font-weight: 700; text-align: left; text-transform: uppercase; border: 1px solid #94a3b8;">${sub.subjectName}</td>
+          <td style="padding: 3px 4px; text-align: center; font-family: monospace; border: 1px solid #94a3b8;">${caText}</td>
+          <td style="padding: 3px 4px; text-align: center; font-family: monospace; border: 1px solid #94a3b8;">${examText}</td>
+          <td style="padding: 3px 4px; text-align: center; font-family: monospace; color: #64748b; border: 1px solid #94a3b8;">100</td>
+          <td style="padding: 3px 4px; text-align: center; font-family: monospace; font-weight: 900; color: #1e3a8a; background-color: #eff6ff; border: 1px solid #94a3b8;">${totalText}</td>
+          <td style="padding: 3px 4px; text-align: center; font-weight: 700; font-size: 8.5px; border: 1px solid #94a3b8;">${remarkText}</td>
+          <td style="padding: 3px 4px; text-align: center; font-family: 'Amiri', serif; font-weight: 700; color: #1e3a8a; background-color: #eff6ff; border: 1px solid #94a3b8;">${arTotal}</td>
+          <td style="padding: 3px 4px; text-align: center; font-family: 'Amiri', serif; border: 1px solid #94a3b8;">${arExam}</td>
+          <td style="padding: 3px 4px; text-align: center; font-family: 'Amiri', serif; border: 1px solid #94a3b8;">${arCa}</td>
+          <td dir="rtl" style="padding: 3px 5px; text-align: right; font-family: 'Amiri', serif; font-weight: 700; border: 1px solid #94a3b8;">${sub.arabicName}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Official Report Card - ${student.fullName} (${student.admissionNumber})</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 10px;
+      line-height: 1.25;
+    }
+    .sheet {
+      position: relative;
+      width: 100%;
+      min-height: 275mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .watermark {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 320px;
+      height: 320px;
+      opacity: 0.05;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .content {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      justify-content: space-between;
+    }
+    .header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 6px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .logo {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+    }
+    .header-center {
+      text-align: center;
+      flex: 1;
+    }
+    .arabic-title {
+      font-family: 'Amiri', serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #1e3a8a;
+      line-height: 1.1;
+    }
+    .eng-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #0f172a;
+      letter-spacing: -0.2px;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+    .sub-title {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #334155;
+      text-transform: uppercase;
+    }
+    .address {
+      font-size: 8.5px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .contacts {
+      font-size: 8px;
+      color: #475569;
+    }
+    .title-banner {
+      margin-top: 6px;
+      text-align: center;
+      border-top: 1.5px solid #dc2626;
+      padding-top: 4px;
+    }
+    .title-banner h2 {
+      font-family: 'Amiri', serif;
+      font-size: 17px;
+      font-weight: 800;
+      color: #dc2626;
+      line-height: 1;
+    }
+    .title-banner h3 {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #b91c1c;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+    .meta-box {
+      margin-top: 6px;
+      border: 1px solid #0f172a;
+      background: #f8fafc;
+      font-size: 9.5px;
+      font-weight: 600;
+    }
+    .meta-row {
+      display: flex;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+    .meta-col {
+      padding: 3px 6px;
+      border-right: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .meta-col:last-child {
+      border-right: none;
+    }
+    .meta-label {
+      color: #475569;
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+    .meta-val {
+      color: #0f172a;
+      font-weight: 800;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 9px;
+    }
+    th {
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 4px;
+      border: 1px solid #0f172a;
+      text-align: center;
+      font-weight: 700;
+    }
+    .total-row td {
+      background-color: #e2e8f0;
+      font-weight: 900;
+      border: 1px solid #64748b;
+      padding: 4px;
+    }
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      border: 1px solid #0f172a;
+      padding: 4px 6px;
+      background: #f8fafc;
+      margin-top: 4px;
+      font-size: 8.5px;
+    }
+    .comments-box {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .comment-card {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      background: #ffffff;
+    }
+    .comment-title {
+      font-weight: 800;
+      color: #1e3a8a;
+      font-size: 8px;
+      text-transform: uppercase;
+      margin-bottom: 1px;
+    }
+    .comment-text {
+      font-style: italic;
+      color: #1e293b;
+      font-size: 9px;
+    }
+    .sig-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 4px;
+      border-top: 1px solid #cbd5e1;
+      text-align: center;
+    }
+    .sig-line {
+      border-bottom: 1px solid #0f172a;
+      height: 24px;
+      margin-bottom: 3px;
+    }
+    .sig-title {
+      font-weight: 800;
+      font-size: 8.5px;
+      text-transform: uppercase;
+    }
+    .sig-ar {
+      font-family: 'Amiri', serif;
+      color: #64748b;
+      font-size: 8px;
+    }
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 4px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 7.5px;
+      color: #64748b;
+    }
+    .stamp-box {
+      width: 100px;
+      height: 30px;
+      border: 1px dashed #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-size: 7px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    ${logoDataUri ? `<img src="${logoDataUri}" class="watermark" alt="Watermark" />` : ""}
+    <div class="content">
+      <div class="header">
+        <div class="header-top">
+          ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : `<div style="width: 68px;"></div>`}
+          <div class="header-center">
+            <p dir="rtl" class="arabic-title">مدرسة المؤمنين العالمية الأكاديمية</p>
+            <h1 class="eng-title">AL-MU’MINUN INTERNATIONAL ACADEMY</h1>
+            <p class="sub-title">NURSERY, PRIMARY AND SECONDARY SCHOOL</p>
+            <p class="address">Angwan Gwari New Site Kwamba, Suleja, Niger State.</p>
+            <p class="contacts">Tel: ${phoneNumbers} • Email: ${schoolEmail}</p>
+          </div>
+          ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : `<div style="width: 68px;"></div>`}
+        </div>
+
+        <div class="title-banner">
+          <h2 dir="rtl">${titleArabic}</h2>
+          <h3>${titleEnglish}</h3>
+        </div>
+
+        <div class="meta-box">
+          <div class="meta-row">
+            <div class="meta-col" style="flex: 7;">
+              <span class="meta-label">EXAMINATION:</span>
+              <span class="meta-val" style="color: #1e3a8a;">${examTitle}</span>
+            </div>
+            <div class="meta-col" style="flex: 5;">
+              <span class="meta-label">${isPrimary ? "CLASS:" : "GRADE:"}</span>
+              <span class="meta-val">${classInfo.className.toUpperCase()}</span>
+            </div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-col" style="flex: 6;">
+              <div>
+                <span class="meta-label">${isPrimary ? "PUPIL'S NAME:" : "STUDENT'S NAME:"}</span>
+                <span class="meta-val" style="font-size: 10.5px; color: #1e3a8a;">${student.fullName.toUpperCase()}</span>
+              </div>
+              <span dir="rtl" style="font-family: 'Amiri', serif; color: #64748b; font-size: 9px;">إسم الطالب</span>
+            </div>
+            <div class="meta-col" style="flex: 3;">
+              <span class="meta-label">NO. IN CLASS:</span>
+              <span class="meta-val">${classInfo.totalStudentsInClass}</span>
+            </div>
+            <div class="meta-col" style="flex: 3; background-color: #eff6ff;">
+              <span class="meta-label" style="color: #1e3a8a;">POSITION:</span>
+              <span class="meta-val" style="color: #1e3a8a; font-size: 11px;">${student.positionOrdinal}</span>
+            </div>
+          </div>
+          <div class="meta-row">
+            <div class="meta-col" style="flex: 6;">
+              <span class="meta-label">ADMISSION NO:</span>
+              <span class="meta-val" style="font-family: monospace;">${student.admissionNumber}</span>
+            </div>
+            <div class="meta-col" style="flex: 6;">
+              <span class="meta-label">ATTENDANCE:</span>
+              <span class="meta-val">${student.attendancePresent} / ${student.attendanceTotalDays || "-"} Days</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 22%; text-align: left;">SUBJECT</th>
+            <th style="width: 9%;">C.A TEST<br><span style="font-size: 7px; font-weight: 400; opacity: 0.9;">40 (20+20)</span></th>
+            <th style="width: 7%;">EXAM<br><span style="font-size: 7px; font-weight: 400; opacity: 0.9;">60</span></th>
+            <th style="width: 7%;">OBT.<br><span style="font-size: 7px; font-weight: 400; opacity: 0.9;">100</span></th>
+            <th style="width: 7%; background-color: #1e3a8a;">MARKS</th>
+            <th style="width: 12%; background-color: #0f172a;">REMARKS<br><span dir="rtl" style="font-family: 'Amiri', serif; font-size: 8px;">ملاحظات</span></th>
+            <th style="width: 7%; background-color: #1e3a8a; font-family: 'Amiri', serif;">المحصلة<br><span style="font-size: 7px; font-family: sans-serif;">۱۰۰</span></th>
+            <th style="width: 7%; font-family: 'Amiri', serif;">الإمتحان<br><span style="font-size: 7px; font-family: sans-serif;">٦٠</span></th>
+            <th style="width: 9%; font-family: 'Amiri', serif;">التمرين<br><span style="font-size: 7px; font-family: sans-serif;">٤٠ (۲۰+۲۰)</span></th>
+            <th dir="rtl" style="width: 13%; text-align: right; font-family: 'Amiri', serif;">المواد الدراسية</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr class="total-row">
+            <td style="text-align: left; padding: 4px 6px;">TOTAL</td>
+            <td colspan="2" style="text-align: center; color: #475569; font-size: 8px;">${student.enrolledSubjectCount} SUBJECTS</td>
+            <td style="text-align: center; font-family: monospace;">${student.totalObtainable}</td>
+            <td style="text-align: center; font-family: monospace; font-size: 11px; color: #1e3a8a; background-color: #dbeafe;">${student.totalObtained}</td>
+            <td style="text-align: center; font-size: 9px; color: #1e3a8a;">${student.grade.remark}</td>
+            <td style="text-align: center; font-family: 'Amiri', serif; font-size: 11px; color: #1e3a8a; background-color: #dbeafe;">${toArabicNumerals(student.totalObtained)}</td>
+            <td style="text-align: center; font-family: 'Amiri', serif;">${toArabicNumerals(student.totalObtainable)}</td>
+            <td colspan="2" dir="rtl" style="text-align: right; font-family: 'Amiri', serif; font-size: 11px;">المجموع: ${toArabicNumerals(student.totalObtainable)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div>
+        <div class="metrics-bar">
+          <div>
+            <span style="color: #64748b; font-size: 8px; display: block;">TOTAL SUBJECTS:</span>
+            <span style="color: #1e3a8a; font-weight: 900; font-size: 10px;">${student.enrolledSubjectCount}</span>
+          </div>
+          <div>
+            <span style="color: #64748b; font-size: 8px; display: block;">TOTAL OBTAINED / OBTAINABLE:</span>
+            <span style="color: #1e3a8a; font-weight: 900; font-size: 10px;">${student.totalObtained} / ${student.totalObtainable}</span>
+          </div>
+          <div>
+            <span style="color: #64748b; font-size: 8px; display: block;">PERCENTAGE & GRADE:</span>
+            <span style="color: #1e3a8a; font-weight: 900; font-size: 10px;">${student.percentage}% (${student.grade.grade})</span>
+          </div>
+          <div>
+            <span style="color: #64748b; font-size: 8px; display: block;">NEXT TERM BEGINS:</span>
+            <span style="color: #1e3a8a; font-weight: 900; font-size: 10px;">${classInfo.nextTermBegins || "To Be Announced"}</span>
+          </div>
+        </div>
+
+        <div class="comments-box">
+          <div class="comment-card">
+            <p class="comment-title">CLASS TEACHER'S COMMENT:</p>
+            <p class="comment-text">${student.formTeacherRemark || "No remark provided yet."}</p>
+          </div>
+          <div class="comment-card">
+            <p class="comment-title">${isPrimary ? "HEADMASTER / HEADMISTRESS'S COMMENT:" : "PRINCIPAL'S COMMENT:"}</p>
+            <p class="comment-text">${student.adminComment || "Satisfactory academic performance. Keep striving for excellence."}</p>
+          </div>
+          ${isPrimary ? `
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 9px; font-weight: 700; margin-top: 2px;">
+              <span>PROMOTED TO:</span>
+              <div style="border-bottom: 1px dotted #475569; flex: 1; height: 14px;"></div>
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="sig-grid">
+          <div>
+            <div class="sig-line"></div>
+            <p class="sig-title">TEACHER'S SIGNATURE</p>
+            <p class="sig-ar" dir="rtl">توقيع المدرس</p>
+          </div>
+          <div>
+            <div class="sig-line" style="display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px;">
+              <span style="font-family: monospace; font-size: 8.5px;">${new Date().toLocaleDateString("en-GB")}</span>
+            </div>
+            <p class="sig-title">DATE</p>
+            <p class="sig-ar" dir="rtl">التاريخ</p>
+          </div>
+          <div>
+            <div class="sig-line"></div>
+            <p class="sig-title">${isPrimary ? "HM'S SIGNATURE" : "PRINCIPAL'S SIGNATURE"}</p>
+            <p class="sig-ar" dir="rtl">توقيع العميد</p>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <div>
+            <p>Official Academic Record • Al-Mu’minun International Academy</p>
+            <p style="font-size: 7px; color: #94a3b8; font-family: monospace;">System Engineered by Edgetechnical Solutions Limited • Tel: 08102301860</p>
+          </div>
+          <div class="stamp-box">Official Stamp</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+export interface AdmissionVoucherData {
+  referenceNumber: string;
+  studentFullName: string;
+  dateOfBirth: string;
+  gender: string;
+  applyingForSection: string;
+  applyingForGrade: string;
+  parentFullName: string;
+  parentPhone: string;
+  parentEmail?: string | null;
+  residentialAddress: string;
+  previousSchool?: string | null;
+  createdAt?: string;
+}
+
+/**
+ * Generate standalone, vector-sharp printable HTML for Al-Mu'minun Admission Vouchers.
+ */
+export function generateAdmissionVoucherHtml(app: AdmissionVoucherData): string {
+  const logoDataUri = getLogoBase64();
+  const dateFormatted = app.createdAt
+    ? new Date(app.createdAt).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : new Date().toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Official Admission Voucher - ${app.referenceNumber}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .voucher-card {
+      border: 2px solid #0f172a;
+      padding: 16px;
+      border-radius: 4px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      gap: 12px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+    }
+    .school-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: #0f172a;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .arabic-name {
+      font-family: 'Amiri', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #b45309;
+      margin-top: 1px;
+    }
+    .header-right {
+      text-align: right;
+    }
+    .badge {
+      display: inline-block;
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 12px 14px;
+      border-radius: 4px;
+      margin-top: 14px;
+    }
+    .ref-label {
+      font-size: 9px;
+      font-weight: 800;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .ref-number {
+      font-size: 24px;
+      font-weight: 900;
+      font-family: monospace;
+      color: #1e3a8a;
+    }
+    .table-container {
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+    .table-header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 6px 12px;
+      font-weight: 800;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .grid-col {
+      padding: 10px 14px;
+    }
+    .grid-col:first-child {
+      border-right: 1px solid #e2e8f0;
+    }
+    .field {
+      margin-bottom: 8px;
+    }
+    .field:last-child {
+      margin-bottom: 0;
+    }
+    .field-label {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 1px;
+    }
+    .field-val {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .checklist {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 10px 12px;
+      margin-top: 14px;
+    }
+    .checklist-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: #0f172a;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .checklist-items {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+      font-size: 9.5px;
+      color: #334155;
+    }
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .desk-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      margin-top: 14px;
+      font-size: 9px;
+    }
+    .desk-col {
+      padding: 8px 10px;
+      border-right: 1px solid #cbd5e1;
+    }
+    .desk-col:last-child {
+      border-right: none;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .desk-line {
+      border-bottom: 1px dashed #94a3b8;
+      height: 18px;
+      margin-top: 8px;
+    }
+    .stamp-box {
+      border: 1px dashed #94a3b8;
+      width: 90px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-size: 7px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 6px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 8px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="voucher-card">
+    <div class="header">
+      <div class="header-left">
+        ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : ""}
+        <div>
+          <h1 class="school-name">Al-Mu’minun International Academy</h1>
+          <p dir="rtl" class="arabic-name">مدرسة المؤمنين العالمية الأكاديمية — للحضانة والابتدائية والثانوية</p>
+          <p style="font-size: 9px; color: #475569; margin-top: 2px;">
+            Angwan Gwari New Site, Kwamba, Suleja, Niger State • Tel: 07066650238, 08102301860
+          </p>
+          <p style="font-size: 8.5px; color: #64748b; font-family: monospace;">
+            Plus Code: 65M8+2R Kwamba • NIPOST: NI 23 A31 CC • Postal Code: 910101
+          </p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span style="font-size: 9px; font-family: monospace; font-weight: 700; color: #64748b; text-transform: uppercase;">
+          Session 2026/2027
+        </span><br>
+        <span class="badge">OFFICIAL ADMISSION SLIP</span>
+      </div>
+    </div>
+
+    <div class="banner">
+      <div>
+        <span class="ref-label">Official Application Reference Number</span>
+        <div class="ref-number">${app.referenceNumber}</div>
+      </div>
+      <div style="text-align: right;">
+        <span style="font-size: 8.5px; color: #64748b; display: block;">Registration Date</span>
+        <span style="font-weight: 700; color: #0f172a;">${dateFormatted}</span>
+        <span style="display: block; margin-top: 2px; font-weight: 800; color: #b45309; text-transform: uppercase; font-size: 9.5px;">
+          Pending Screening
+        </span>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <div class="table-header">Candidate & Parent Particulars</div>
+      <div class="grid-2">
+        <div class="grid-col">
+          <div class="field">
+            <span class="field-label">Candidate Full Name</span>
+            <span class="field-val" style="font-size: 13px;">${app.studentFullName}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" class="field">
+            <div>
+              <span class="field-label">Date of Birth</span>
+              <span class="field-val">${app.dateOfBirth}</span>
+            </div>
+            <div>
+              <span class="field-label">Gender</span>
+              <span class="field-val" style="text-transform: capitalize;">${app.gender === "male" ? "Male (ذكر)" : "Female (أنثى)"}</span>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label">Class / Grade Applied</span>
+            <span class="field-val" style="color: #1e3a8a;">
+              ${app.applyingForSection.toUpperCase()} — ${app.applyingForGrade}
+            </span>
+          </div>
+          ${app.previousSchool ? `
+            <div class="field">
+              <span class="field-label">Previous School Attended</span>
+              <span class="field-val" style="color: #334155;">${app.previousSchool}</span>
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="grid-col">
+          <div class="field">
+            <span class="field-label">Parent / Guardian Full Name</span>
+            <span class="field-val">${app.parentFullName}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" class="field">
+            <div>
+              <span class="field-label">Contact Phone</span>
+              <span class="field-val" style="font-family: monospace;">${app.parentPhone}</span>
+            </div>
+            <div>
+              <span class="field-label">Email Address</span>
+              <span class="field-val">${app.parentEmail || "N/A"}</span>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label">Residential Address</span>
+            <span class="field-val" style="font-size: 10px; color: #334155;">${app.residentialAddress}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="checklist">
+      <div class="checklist-title">Campus Screening Checklist & Requirements:</div>
+      <div class="checklist-items">
+        <div class="checklist-item">
+          <b>1.</b> <span>Present this official printed voucher slip at the admissions office.</span>
+        </div>
+        <div class="checklist-item">
+          <b>2.</b> <span>Attach two (2) recent colored passport-sized photographs.</span>
+        </div>
+        <div class="checklist-item">
+          <b>3.</b> <span>Bring photocopy of Birth Certificate or Declaration of Age.</span>
+        </div>
+        <div class="checklist-item">
+          <b>4.</b> <span>Candidate undergoes evaluation in English, Maths & Qur'anic recitation.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="desk-grid">
+      <div class="desk-col">
+        <span style="font-weight: 800; color: #475569; text-transform: uppercase;">Screening Date</span>
+        <div class="desk-line"></div>
+      </div>
+      <div class="desk-col">
+        <span style="font-weight: 800; color: #475569; text-transform: uppercase;">Admissions Officer & Signature</span>
+        <div class="desk-line"></div>
+      </div>
+      <div class="desk-col">
+        <span style="font-weight: 800; color: #475569; text-transform: uppercase; font-size: 8px;">Official Stamp Box</span>
+        <div class="stamp-box">OFFICIAL STAMP</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Al-Mu’minun International Academy • Kwamba, Suleja, Niger State</span>
+      <span>System Engineered by Edgetechnical Solutions Limited • 08102301860</span>
+    </div>
+  </div>
+</body>
+</html>`;
+}

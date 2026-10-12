@@ -1,0 +1,225 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireRole, getCurrentProfile } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+import {
+  RemarksReviewManager,
+  type StudentReviewItem,
+  type ClassSubjectAssignmentItem,
+} from "@/components/admin/remarks-review-manager";
+import { TermPublishingCard } from "@/components/admin/term-publishing-card";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
+export const metadata: Metadata = {
+  title: "Publishing & Report Cards | Admin Portal",
+  description: "Publish term results, print official student report cards, and review teacher comments.",
+};
+
+interface PageProps {
+  searchParams: Promise<{ classId?: string }>;
+}
+
+export default async function AdminReportsPage({ searchParams }: PageProps) {
+  await requireRole(["admin"]);
+  const profile = await getCurrentProfile();
+  const params = await searchParams;
+  const supabase = await createClient();
+
+  // 1. Get current active term
+  const { data: currentTerm } = await supabase
+    .from("terms")
+    .select(`
+      id,
+      name,
+      sessions (
+        id,
+        label
+      )
+    `)
+    .eq("is_current", true)
+    .single();
+
+  if (!currentTerm) {
+    return (
+      <Card className="border-border/70 p-8 text-center text-xs text-muted-foreground">
+        No active academic session or term configured. Please switch or create an active term in Sessions manager.
+      </Card>
+    );
+  }
+
+  // 2. Query classes matching admin section scope
+  let classesQuery = supabase
+    .from("classes")
+    .select("id, name, academic_section")
+    .order("name", { ascending: true });
+
+  if (profile?.section_scope === "primary") {
+    classesQuery = classesQuery.eq("academic_section", "primary");
+  } else if (profile?.section_scope === "secondary") {
+    classesQuery = classesQuery.in("academic_section", ["jss", "sss"]);
+  }
+
+  const { data: classes } = await classesQuery;
+
+  if (!classes || classes.length === 0) {
+    return (
+      <Card className="border-border/70 p-8 text-center text-xs text-muted-foreground">
+        No classes found for your administrative section scope.
+      </Card>
+    );
+  }
+
+  // 3. Determine selected class
+  const selectedClass = classes.find((c) => c.id === params.classId) || classes[0];
+
+  // 4. Query term status for this class
+  const { data: cts } = await supabase
+    .from("class_term_status")
+    .select("status, next_term_begins")
+    .eq("class_id", selectedClass.id)
+    .eq("term_id", currentTerm.id)
+    .maybeSingle();
+
+  const termStatus = cts?.status ?? "scores_pending";
+  const nextTermBegins = cts?.next_term_begins ?? null;
+  const isPublished = termStatus === "published";
+
+  // 5. Query subject assignments for this class
+  const { data: rawAssignments } = await supabase
+    .from("teacher_subject_assignments")
+    .select(`
+      id,
+      teacher_id,
+      is_submitted,
+      submitted_at,
+      profiles:profiles!teacher_subject_assignments_teacher_id_fkey (
+        full_name
+      ),
+      section_subjects (
+        code,
+        subjects (
+          name
+        )
+      )
+    `)
+    .eq("class_id", selectedClass.id)
+    .eq("term_id", currentTerm.id);
+
+  type RawAssignmentType = NonNullable<typeof rawAssignments>[number];
+  const assignments: ClassSubjectAssignmentItem[] = (rawAssignments ?? []).map((a: RawAssignmentType) => {
+    const secSub = a.section_subjects as { code: string; subjects: { name: string } | null } | null;
+    const prof = a.profiles as { full_name: string } | null;
+    return {
+      id: a.id,
+      teacher_id: a.teacher_id,
+      teacher_name: prof?.full_name ?? "Unknown Teacher",
+      subject_code: secSub?.code ?? "",
+      subject_name: secSub?.subjects?.name ?? secSub?.code ?? "Subject",
+      is_submitted: a.is_submitted,
+      submitted_at: a.submitted_at,
+    };
+  });
+
+  // 6. Query students in class
+  const { data: rawStudents } = await supabase
+    .from("students")
+    .select("id, admission_number, full_name")
+    .eq("class_id", selectedClass.id)
+    .order("full_name", { ascending: true });
+
+  // 7. Query existing remarks
+  const { data: rawRemarks } = await supabase
+    .from("class_term_remarks")
+    .select("student_id, form_teacher_remark, admin_comment")
+    .eq("class_id", selectedClass.id)
+    .eq("term_id", currentTerm.id);
+
+  const remarksMap = new Map<string, { ft: string | null; admin: string | null }>();
+  (rawRemarks ?? []).forEach((r) => {
+    remarksMap.set(r.student_id, {
+      ft: r.form_teacher_remark,
+      admin: r.admin_comment,
+    });
+  });
+
+  const students: StudentReviewItem[] = (rawStudents ?? []).map((s) => ({
+    student_id: s.id,
+    admission_number: s.admission_number,
+    full_name: s.full_name,
+    form_teacher_remark: remarksMap.get(s.id)?.ft ?? null,
+    admin_comment: remarksMap.get(s.id)?.admin ?? null,
+  }));
+
+  const sessionLabel = (currentTerm.sessions as { label: string } | null)?.label ?? "Current Session";
+  const sectionHeadTitle = selectedClass.academic_section === "primary" ? "Head of Primary's Comment" : "Principal's Comment";
+
+  const unsubmittedCount = assignments.filter((a) => !a.is_submitted).length;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Term Publishing & Report Cards</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Set resumption dates, publish terminal results, batch-print bilingual report cards, and endorse administrative remarks.
+          </p>
+        </div>
+
+        {/* Phase 5 Complete Badge */}
+        <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 self-start sm:self-auto">
+          Phase 5 • Print Engine & Publishing Active
+        </Badge>
+      </div>
+
+      {/* Class Switcher */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {classes.map((cls) => {
+          const isSelected = cls.id === selectedClass.id;
+          return (
+            <Link
+              key={cls.id}
+              href={`?classId=${cls.id}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all border flex items-center gap-1.5 ${
+                isSelected
+                  ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                  : "bg-card hover:bg-muted text-muted-foreground border-border/70"
+              }`}
+            >
+              <span>{cls.name}</span>
+              <span className="text-[10px] uppercase opacity-75 font-normal">({cls.academic_section})</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Term Publishing & Official Print Action Card */}
+      <TermPublishingCard
+        classId={selectedClass.id}
+        className={selectedClass.name}
+        termId={currentTerm.id}
+        termName={currentTerm.name}
+        sessionLabel={sessionLabel}
+        termStatus={termStatus}
+        nextTermBegins={nextTermBegins}
+        totalStudents={students.length}
+        unsubmittedCount={unsubmittedCount}
+      />
+
+      {/* Form Master Remarks Review & Section Head Comment Card */}
+      <RemarksReviewManager
+        classId={selectedClass.id}
+        className={selectedClass.name}
+        academicSection={selectedClass.academic_section}
+        termId={currentTerm.id}
+        termName={currentTerm.name}
+        sessionLabel={sessionLabel}
+        termStatus={termStatus}
+        isPublished={isPublished}
+        sectionHeadTitle={sectionHeadTitle}
+        assignments={assignments}
+        students={students}
+      />
+    </div>
+  );
+}

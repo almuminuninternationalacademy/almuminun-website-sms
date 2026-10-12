@@ -13,13 +13,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://almuminun.sch.ng"),
   title: {
     default: "Al-Muminun School",
     template: "%s | Al-Muminun School",
   },
   description:
     "Al-Muminun School — Excellence in Islamic and academic education. Admissions, programmes, news, and parent portal.",
-  keywords: ["Al-Muminun", "Islamic school", "education", "admissions"],
+  icons: {
+    icon: [
+      { url: "/brand-logo.png", type: "image/png" },
+      { url: "/favicon.ico" },
+    ],
+    apple: [
+      { url: "/brand-logo.png" },
+    ],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
