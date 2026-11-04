@@ -48,11 +48,11 @@ export default function ProgramsPage() {
                 Ages 2 – 5 Years
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-                Early Years & Nursery Education
+                Nursery Education
               </h2>
             </div>
             <span className="inline-block px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 font-bold text-xs">
-              Playgroup • Nursery 1 • Nursery 2
+              Nursery 1 • Nursery 2 • Nursery 3
             </span>
           </div>
 
@@ -96,7 +96,7 @@ export default function ProgramsPage() {
                 Basic Education (Ages 6 – 11)
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-                Primary School (Classes 1–6)
+                Primary School (Classes 1–5)
               </h2>
             </div>
             <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 font-bold text-xs">
@@ -196,12 +196,12 @@ export default function ProgramsPage() {
               </h2>
             </div>
             <span className="inline-block px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 font-bold text-xs">
-              WAEC • NECO • UTME Preparation
+              WAEC • NECO • NBAIS • UTME Preparation
             </span>
           </div>
 
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-            Rigorous academic specializations tailored to student career ambitions. With fully equipped science labs and experienced subject matter instructors, our scholars excel in national examinations.
+            Rigorous academic specializations tailored to student career ambitions. With fully equipped science labs and experienced subject matter instructors, our scholars excel in national and Islamic examinations including WAEC, NECO, NBAIS (National Board for Arabic and Islamic Studies), and UTME.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">

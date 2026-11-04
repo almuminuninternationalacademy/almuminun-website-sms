@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { AuthUser, SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
 import { loginSchema, initialAdminSetupSchema, type LoginInput, type InitialAdminSetupInput } from "./schema";
 import { checkInitialSetupRequired } from "./session";
 
@@ -11,6 +13,38 @@ export interface AuthActionResult {
   redirectTo?: string;
   requiresEmailConfirmation?: boolean;
   message?: string;
+}
+
+/**
+ * Supabase's admin user listing is paginated.  Parent accounts must be found
+ * regardless of where they appear in that list; otherwise a valid, converted
+ * parent can be incorrectly denied access after the school has enough users.
+ */
+async function findAuthUserByEmail(
+  adminClient: SupabaseClient<Database>,
+  email: string
+): Promise<{ user: AuthUser | null; error: Error | null }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const perPage = 1_000;
+
+  for (let page = 1; ; page += 1) {
+    const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage });
+
+    if (error) {
+      return { user: null, error };
+    }
+
+    const user = data.users.find(
+      (candidate) => candidate.email?.toLowerCase() === normalizedEmail
+    );
+    if (user) {
+      return { user, error: null };
+    }
+
+    if (data.users.length < perPage || page * perPage >= data.total) {
+      return { user: null, error: null };
+    }
+  }
 }
 
 export async function loginAction(input: LoginInput): Promise<AuthActionResult> {
@@ -139,8 +173,7 @@ export async function sendParentOtpAction(email: string): Promise<AuthActionResu
   });
 
   // Verify that an account exists for this parent email
-  const { data: userList } = await adminClient.auth.admin.listUsers();
-  const existingUser = userList?.users.find((u) => u.email?.toLowerCase() === cleanEmail);
+  const { user: existingUser } = await findAuthUserByEmail(adminClient, cleanEmail);
 
   if (!existingUser) {
     return {
@@ -163,10 +196,20 @@ export async function sendParentOtpAction(email: string): Promise<AuthActionResu
 
   // Trigger Supabase OTP with shouldCreateUser: false
   const supabase = await createClient();
+
+  // The default Supabase magic-link flow returns its session in the browser URL
+  // fragment. It must therefore land on a browser route, not a server route.
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
+
   const { error } = await supabase.auth.signInWithOtp({
     email: cleanEmail,
     options: {
       shouldCreateUser: false,
+      emailRedirectTo: `${siteUrl}/auth/callback?next=/portal/parent`,
     },
   });
 

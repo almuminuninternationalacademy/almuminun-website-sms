@@ -859,7 +859,7 @@ export function generateAdmissionVoucherHtml(app: AdmissionVoucherData): string 
     </div>
 
     <div class="checklist">
-      <div class="checklist-title">Campus Screening Checklist & Requirements:</div>
+      <div class="checklist-title">School Screening Checklist & Requirements:</div>
       <div class="checklist-items">
         <div class="checklist-item">
           <b>1.</b> <span>Present this official printed voucher slip at the admissions office.</span>

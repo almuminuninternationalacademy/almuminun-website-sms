@@ -86,7 +86,7 @@ export default function AdmissionsPage() {
               Screening & Assessment
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Visit our campus in Kwamba for a brief academic evaluation (English, Mathematics & Quranic recitation level).
+              Visit our school in Kwamba for a brief academic evaluation (English, Mathematics & Quranic recitation level).
             </p>
           </div>
 

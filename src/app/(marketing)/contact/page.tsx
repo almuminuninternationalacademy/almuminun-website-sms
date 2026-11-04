@@ -94,7 +94,7 @@ export default function ContactPage() {
         <div className="space-y-6">
           <div className="space-y-2">
             <span className="text-xs font-extrabold uppercase tracking-widest text-sky-600 dark:text-sky-400">
-              Campus Administration
+              School Administration
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
               Direct Contact Details
@@ -111,7 +111,7 @@ export default function ContactPage() {
               </div>
               <div>
                 <strong className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider block">
-                  Campus Address
+                  School Address
                 </strong>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 font-medium">
                   Angwan Gwari New Site, Kwamba, Suleja, Niger State
@@ -289,7 +289,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* 3. Campus Location Card */}
+      {/* 3. School Location Card */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <CampusLocationCard />
       </section>

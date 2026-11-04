@@ -244,6 +244,44 @@ async function runPhase6Tests() {
       );
 
       // 3.6 Verify published posts table readability
+      // Ensure seed posts exist (e.g. if database was wiped with wipe-data.ts)
+      const { data: existingPosts } = await adminClient
+        .from("posts")
+        .select("id")
+        .limit(3);
+
+      if (!existingPosts || existingPosts.length < 3) {
+        await adminClient.from("posts").upsert(
+          [
+            {
+              title: "Al-Mu’minun Celebrates the Graduation of 9 Qur’an Memorizers (Huffaz)",
+              slug: "graduation-of-9-quran-memorizers",
+              summary: "In a historic milestone for Islamic education in Suleja, Al-Mu’minun International Academy honored nine outstanding students who successfully completed full memorization of the Holy Qur’an.",
+              content: "Praise be to Allah, the Lord of all creation. Al-Mu’minun International Academy proudly hosted its grand Tahfeez graduation ceremony celebrating the milestone achievement of nine young scholars who memorized the complete Qur’an (30 Ajza’).",
+              category: "achievement",
+              is_published: true,
+            },
+            {
+              title: "Admissions Now Open for the 2026/2027 Academic Session",
+              slug: "admissions-open-2026-2027",
+              summary: "Enrollment is now officially open for Nursery, Primary, Junior Secondary (JSS), and Senior Secondary (SSS) classes. Explore our dual-curriculum advantage.",
+              content: "Al-Mu’minun International Academy announces the commencement of admission intake for the 2026/2027 academic session.",
+              category: "announcement",
+              is_published: true,
+            },
+            {
+              title: "JET and Press Club Launch Annual Science & Creative Exhibition",
+              slug: "jet-press-club-annual-exhibition",
+              summary: "Students across JSS and Primary sections demonstrated innovative working models in renewable energy, robotics, and bilingual journalism.",
+              content: "The Junior Engineers, Technicians, and Scientists (JET) Club alongside the Press Club held their annual creative exhibition this week.",
+              category: "event",
+              is_published: true,
+            },
+          ],
+          { onConflict: "slug" }
+        );
+      }
+
       const { data: publicPosts, error: postsError } = await publicClient
         .from("posts")
         .select("id, title, slug, is_published")

@@ -136,7 +136,7 @@ export default function AboutPage() {
               </span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-slate-400 font-medium">Campus District:</span>
+              <span className="text-slate-400 font-medium">School District:</span>
               <span className="font-bold text-slate-800 dark:text-slate-200">
                 Kwamba, Suleja (910101)
               </span>
@@ -168,7 +168,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 5. Campus Facilities */}
+      {/* 5. School Facilities */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <span className="text-xs font-extrabold uppercase tracking-widest text-sky-600 dark:text-sky-400">
@@ -185,7 +185,7 @@ export default function AboutPage() {
               Science Laboratories
             </h4>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Equipped for hands-on Physics, Chemistry, and Biology practicals preparing candidates for WAEC & NECO.
+              Equipped for hands-on Physics, Chemistry, and Biology practicals preparing candidates for WAEC, NECO, and NBAIS.
             </p>
           </div>
 
@@ -200,7 +200,7 @@ export default function AboutPage() {
 
           <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-              Campus Mosque & Tahfeez Arena
+              School Mosque & Tahfeez Arena
             </h4>
             <p className="text-xs text-slate-500 leading-relaxed">
               Tranquil spiritual environment for daily congregational prayers and focused Qur&apos;anic memorization circles.
@@ -218,7 +218,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 6. Campus Location Card */}
+      {/* 6. School Location Card */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <CampusLocationCard />
       </section>
@@ -230,7 +230,7 @@ export default function AboutPage() {
             Experience Al-Mu’minun Firsthand
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto">
-            Schedule a visit to our Kwamba campus or enroll your child for the 2026/2027 academic session today.
+            Schedule a visit to our Kwamba school or enroll your child for the 2026/2027 academic session today.
           </p>
           <div className="flex justify-center gap-3 pt-2">
             <Link href="/admissions">
@@ -240,7 +240,7 @@ export default function AboutPage() {
             </Link>
             <Link href="/contact">
               <Button className="border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs py-2 px-4 backdrop-blur-xs transition-colors cursor-pointer">
-                Contact Campus Office
+                Contact School Office
               </Button>
             </Link>
           </div>

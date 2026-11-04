@@ -104,7 +104,7 @@ export function getAdmissionsFaqJsonLd() {
         name: "What classes and academic sections are available for admission?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "We admit pupils and students across Nursery/Early Childhood, Primary (Classes 1–6), Junior Secondary School (JSS 1–3), and Senior Secondary School (SSS 1–3).",
+          text: "We admit pupils and students across Nursery (Nursery 1–3), Primary (Primary 1–5), Junior Secondary School (JSS 1–3), and Senior Secondary School (SSS 1–3).",
         },
       },
       {
@@ -120,7 +120,7 @@ export function getAdmissionsFaqJsonLd() {
         name: "Where is the Academy located in Suleja?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "The campus is situated at Angwan Gwari New Site, Kwamba 910101, Suleja, Niger State (Google Plus Code: 65M8+2R Kwamba), accessible via the Bida-Abuja Rd and Madalla axis.",
+          text: "The school is situated at Angwan Gwari New Site, Kwamba 910101, Suleja, Niger State (Google Plus Code: 65M8+2R Kwamba), accessible via the Bida-Abuja Rd and Madalla axis.",
         },
       },
       {

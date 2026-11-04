@@ -24,15 +24,14 @@ import Image from "next/image";
 
 const GRADE_OPTIONS: Record<"primary" | "jss" | "sss", string[]> = {
   primary: [
-    "Creche & Playgroup",
     "Nursery 1",
     "Nursery 2",
+    "Nursery 3",
     "Primary 1",
     "Primary 2",
     "Primary 3",
     "Primary 4",
     "Primary 5",
-    "Primary 6",
   ],
   jss: ["JSS 1 (Basic 7)", "JSS 2 (Basic 8)", "JSS 3 (Basic 9)"],
   sss: [
@@ -300,7 +299,7 @@ export function AdmissionApplicationForm() {
           {/* Instructions and Requirements */}
           <div className="p-3.5 rounded-lg border border-slate-300 bg-slate-50 space-y-1.5 text-xs">
             <h4 className="font-bold uppercase text-[11px] text-slate-900">
-              Campus Screening Checklist & Requirements:
+              School Screening Checklist & Requirements:
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-700">
               <div className="flex items-start gap-1.5">

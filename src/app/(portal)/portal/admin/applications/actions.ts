@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient as createDirectClient } from "@supabase/supabase-js";
+import { createClient as createDirectClient, type AuthUser } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireRole } from "@/lib/auth/session";
 
@@ -126,19 +126,27 @@ export async function convertApplicationToStudent(
 
   try {
     // Check if an auth user already exists for this parent email
-    const { data: userList, error: listError } = await adminClient.auth.admin.listUsers();
-    if (listError) {
-      // Clean up orphaned student record before reporting failure
-      await adminClient.from("students").delete().eq("id", newStudent.id);
-      return {
-        success: false,
-        error: `Auth service check failed: ${listError.message}`,
-      };
-    }
+    const perPage = 1_000;
+    let existingAuthUser: AuthUser | undefined;
 
-    const existingAuthUser = userList.users.find(
-      (u) => u.email?.toLowerCase() === targetEmail
-    );
+    for (let page = 1; ; page += 1) {
+      const { data: userList, error: listError } = await adminClient.auth.admin.listUsers({ page, perPage });
+      if (listError) {
+        // Clean up orphaned student record before reporting failure
+        await adminClient.from("students").delete().eq("id", newStudent.id);
+        return {
+          success: false,
+          error: `Auth service check failed: ${listError.message}`,
+        };
+      }
+
+      existingAuthUser = userList.users.find(
+        (user) => user.email?.toLowerCase() === targetEmail
+      );
+      if (existingAuthUser || userList.users.length < perPage || page * perPage >= userList.total) {
+        break;
+      }
+    }
 
     if (existingAuthUser) {
       parentId = existingAuthUser.id;

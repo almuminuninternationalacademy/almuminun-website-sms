@@ -132,7 +132,7 @@ export default async function HomePage() {
                 <div className="flex items-center justify-between text-slate-300">
                   <span className="flex items-center gap-1.5">
                     <Compass className="h-4 w-4 text-sky-400" />
-                    Campus Center:
+                    School Center:
                   </span>
                   <span className="font-semibold text-white">Kwamba, Suleja</span>
                 </div>
@@ -185,7 +185,7 @@ export default async function HomePage() {
             <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               Dual Curriculum
             </p>
-            <p className="text-[11px] text-slate-500">WAEC / NECO + Arabic & Tahfeez</p>
+            <p className="text-[11px] text-slate-500">WAEC / NECO / NBAIS + Arabic & Tahfeez</p>
           </div>
 
           <div className="space-y-1 text-center p-3 border-l border-slate-100 dark:border-slate-800">
@@ -195,7 +195,7 @@ export default async function HomePage() {
             <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               Kwamba District
             </p>
-            <p className="text-[11px] text-slate-500">Suleja, Niger State Campus</p>
+            <p className="text-[11px] text-slate-500">Suleja, Niger State School</p>
           </div>
         </div>
       </section>
@@ -250,7 +250,7 @@ export default async function HomePage() {
               Rigorous National Curriculum
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Comprehensive preparation for BECE, WAEC, NECO, and UTME across Science, Arts, and Commercial secondary streams.
+              Comprehensive preparation for BECE, WAEC, NECO, NBAIS, and UTME across Science, Arts, and Commercial secondary streams.
             </p>
           </div>
 
@@ -260,7 +260,7 @@ export default async function HomePage() {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Discipline & Conducive Campus
+              Discipline & Conducive School Environment
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Dedicated science laboratories, ICT resources, community prayer spaces, and a secure learning community in Kwamba.
@@ -308,11 +308,11 @@ export default async function HomePage() {
               <ul className="text-xs text-slate-500 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                  Creche & Nursery 1–2
+                  Nursery 1–3
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                  Basic 1 through Basic 6
+                  Primary 1 through Primary 5
                 </li>
               </ul>
             </div>
@@ -349,7 +349,7 @@ export default async function HomePage() {
                 Senior Secondary (SSS 1–3)
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Specialized Science, Arts, and Commercial tracks with high academic standards for WAEC, NECO, and UTME excellence.
+                Specialized Science, Arts, and Commercial tracks with high academic standards for WAEC, NECO, NBAIS, and UTME excellence.
               </p>
               <ul className="text-xs text-slate-500 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <li className="flex items-center gap-2">
@@ -366,7 +366,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 5. CAMPUS GEODATA & LOCATION CARD */}
+      {/* 5. SCHOOL GEODATA & LOCATION CARD */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <CampusLocationCard />
       </section>
@@ -434,7 +434,7 @@ export default async function HomePage() {
                 size="lg"
                 className="border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm px-6 py-6 backdrop-blur-xs transition-colors cursor-pointer"
               >
-                <span>Schedule a Campus Tour</span>
+                <span>Schedule a School Tour</span>
               </Button>
             </Link>
           </div>

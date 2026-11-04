@@ -62,6 +62,14 @@ export async function updateSession(request: NextRequest) {
     return redirectResponse;
   };
 
+  // 0. Fallback: if a magic-link lands on "/" with a code param, forward to callback handler
+  if (path === "/" && request.nextUrl.searchParams.has("code")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/api/auth/callback";
+    // Preserve all existing query params (code, next, etc.)
+    return createRedirectResponse(url);
+  }
+
   // 1. Guard protected portal routes: redirect unauthenticated users to /login
   if (path.startsWith("/portal") && !user) {
     const url = request.nextUrl.clone();

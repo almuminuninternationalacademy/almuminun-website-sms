@@ -33,7 +33,7 @@ export function CampusLocationCard() {
               Verified Geodata & Directions
             </span>
             <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              Visiting Our Campus
+              Visiting Our School
             </h3>
             <p className="text-xs sm:text-sm text-slate-300">
               Angwan Gwari New Site, Kwamba, Suleja, Niger State
@@ -120,7 +120,7 @@ export function CampusLocationCard() {
               <strong className="text-slate-800 dark:text-slate-200">From Suleja Town Center / Market:</strong> Take the Kwamba road toward Angwan Gwari New Site. Landmark points include local community junctions with direct signposting.
             </p>
             <p>
-              <strong className="text-slate-800 dark:text-slate-200">From Abuja / Niger Corridor:</strong> Accessible via the Abuja-Suleja expressway turning into Kwamba corridor. School bus transit services are available for registered students across key Suleja axes.
+              <strong className="text-slate-800 dark:text-slate-200">From Abuja / Niger Corridor:</strong> Accessible via the Abuja-Suleja expressway turning into Kwamba corridor. Please note that official school bus transit services are not available yet; parents and guardians arrange private or community commute.
             </p>
           </div>
         </div>
@@ -147,7 +147,7 @@ export function CampusLocationCard() {
 
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-bold">
-                Campus Front Desk Phones
+                School Front Desk Phones
               </span>
               <div className="flex flex-col gap-0.5 font-semibold text-blue-900 dark:text-blue-300">
                 <a href="tel:+2347066650238" className="hover:underline flex items-center gap-1.5">

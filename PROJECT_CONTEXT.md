@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the single source of truth for architectural decisions made on this project. It is meant to be read by AI coding agents (and future contributors) for context awareness before generating code. Update this file every time a new decision is locked in — do not let decisions live only in chat history.
 
-**Last updated:** 2026-10-12 (In-Portal Admin Provisioning, Standalone /initial-setup Route, Parent Portal Nav Alignment, Stale Session Cookie Auto-Purge)
+**Last updated:** 2026-11-04 (Vercel CD Readiness, Parent Magic-Link Callback Routing, Paginated User Resolution, Nomenclature & Academic Realignment)
 
 ---
 
@@ -42,7 +42,7 @@ Each phase is independently shippable/testable before the next begins.
 - **Portal identity:** Al-Mu'minun Portal / SMS (بوابة المؤمنين الأكاديمية)
 - **Motto / Slogan:** *The Right Paths* (الصراط المستقيم)
 - **Foundational inscription:** *Where knowledge is built upon the piety of Allah* (حيث يُبنى العلم على تقوى الله)
-- **Campus Center Inscription / Markaz Identification:**
+- **School Center Inscription / Markaz Identification:**
   - Arabic: `مركز المؤمنين` (Markaz Al-Mu'mineen)
   - Motto on building fascia: `العلم كتاب وسنة على فهم السلف الصالح` (*Knowledge is the Book and Sunnah upon the understanding of the righteous predecessors*)
   - English subtitle: `Center for the Believers for Qur'anic Memorization and Islamic Studies`
@@ -75,11 +75,11 @@ Each phase is independently shippable/testable before the next begins.
   - `email`: "almuminuminternational@gmail.com"
 - **Founder/Director:** Alhaji Yusuf Abdussalam Jabratah
 - **Year founded:** 2023
-- **Class levels:** Nursery, Primary, Junior Secondary (JSS), Senior Secondary (SSS)
-- **Curriculum:** Dual Curriculum: Nigerian National Curriculum integrated with Islamic & Arabic Studies (تكامل المنهج الوطني الحديث والعلوم الشرعية)
+- **Class levels:** Nursery (Nursery 1–3), Primary (Primary 1–5), Junior Secondary (JSS 1–3), Senior Secondary (SSS 1–3). (Note: Creche is not offered).
+- **Curriculum & Examination Bodies:** Dual Curriculum: Nigerian National Curriculum integrated with Islamic & Arabic Studies (تكامل المنهج الوطني الحديث والعلوم الشرعية). Comprehensive preparation for BECE, WAEC, NECO, NBAIS (National Board for Arabic and Islamic Studies), and UTME.
 - **Accreditation/affiliation:** None for now (as of form completion)
 - **Current academic session:** 2026/2027
-- **Facilities:** Library, Science & Computer Labs, Mosque arena, Sports facilities, Hostels for boarders
+- **Facilities:** Library, Science & Computer Labs, Mosque arena, Sports facilities, Hostels for boarders (Note: Official school bus services are not available yet; parents arrange private/community commute).
 - **Clubs/societies:** Press Club, Drama Club, JET Club, and others
 - **Notable achievement to highlight:** Graduation of 9 Qur'an memorizers (Tahfeez)
 - **Admission requirements:** 2 passport photographs, photocopy of birth certificate, last academic result
@@ -357,6 +357,24 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
   - **Public Marketing Navbar Alignment for Parents:** Switched the top-right CTA on public marketing pages and mobile drawer from generic `Portal Login` to `Parent Portal` (`/login/parent` with `HeartHandshake` icon), aligning with the primary audience of the public website. Added explicit note that parent portal access is provisioned exclusively via the applicant $\rightarrow$ parent conversion flow upon admission approval. Staff access remains available at `/login` and via the marketing footer.
   - **Stale Session Cookie Auto-Purge:** Enhanced session refresh middleware (`src/lib/supabase/middleware.ts`) to intercept `refresh_token_not_found` (400) errors and immediately purge dead `sb-` auth cookies via HTTP response headers, preventing repetitive terminal warnings after database wipes or deleted accounts.
   - **Full Data Wipe Tooling (`scripts/wipe-data.ts`):** Implemented clean automated reset script performing FK-safe row deletion across all 18 tables, complete deletion of all users in `auth.users`, and clearing all stored files in `report-cards` and `admission-vouchers` storage buckets, with comprehensive 0-row audit reporting.
+- **2026-10-20:** **Institutional Details, Nomenclature & Academic Structure Alignment:**
+  - **NBAIS Addition:** Added NBAIS (National Board for Arabic and Islamic Studies) alongside WAEC and NECO across secondary academic streams, science laboratories, curriculum summaries, and marketing highlights.
+  - **Class Tiers Realignment (Removal of Creche & Primary 6):** Confirmed the school operates strictly Nursery 1 to 3, Primary 1 to 5, JSS 1 to 3, and SSS 1 to 3. Removed Creche and Primary 6 across admission options (`GRADE_OPTIONS`), public marketing sections, and SEO structured data.
+  - **Terminology Shift (Campus $\rightarrow$ School):** Replaced "Campus" terminology with "School" across public navigation, contact pages, geodata cards, admission checklists, and PDF vouchers (e.g. *School Location & Contact*, *School Administration*, *School Address*, *Visiting Our School*, *School Screening Checklist*).
+  - **Commute Clarification (No Bus Service):** Updated transit and geodata information across public pages to explicitly state that official school bus transit services are not available yet, advising parents to arrange private or community commute.
+- **2026-11-04:** **Vercel Continuous Deployment Preparation, Auth Callback Architecture & Paging:**
+  - **Client & Server Magic-Link / OTP Callback Architecture:**
+    - Added dedicated `/auth/callback` client route (`src/app/auth/callback/page.tsx`) to process Supabase magic-link redirects containing session hashes/fragments directly in the browser and forward authenticated parents smoothly to `/portal/parent`.
+    - Added `/api/auth/callback` server route (`src/app/api/auth/callback/route.ts`) exchanging PKCE code parameters for server-side sessions with role-aware redirection (`/portal/admin`, `/portal/teacher`, `/portal/parent`).
+    - Added root-level callback intercept in middleware (`src/lib/supabase/middleware.ts`) redirecting `/?code=...` landing URLs to `/api/auth/callback` preserving parameters.
+    - Updated `sendParentOtpAction` to specify `emailRedirectTo: ${siteUrl}/auth/callback?next=/portal/parent`, with automatic origin detection across `NEXT_PUBLIC_SITE_URL`, `VERCEL_URL`, and local fallback.
+  - **Scale-Safe User Resolution Paging (`findAuthUserByEmail`):**
+    - Upgraded `sendParentOtpAction` and `convertApplicationToStudent` to paginate through Supabase Admin API `listUsers` with `perPage: 1000` rather than inspecting only the initial 50-user page. Prevents false "account not found" rejections or duplicate parent creation when parent counts grow.
+  - **Vercel Ship Readiness & Test Resiliency:**
+    - Verified Next.js 16 App Router build with Turbopack, all 38 static/dynamic routes, zero TypeScript errors (`tsc --noEmit`), and zero ESLint errors/warnings (`npm run lint`).
+    - Enhanced `scripts/test-phase6.ts` to automatically upsert seed news posts if missing, ensuring continuous integration test suite resilience.
+    - Updated environment variable specifications and comprehensive `README.md` for team onboarding and Vercel hosting.
+
 
 
 

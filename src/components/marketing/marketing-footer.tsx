@@ -128,7 +128,7 @@ export function MarketingFooter() {
             </li>
             <li>
               <Link href="/contact" className="hover:text-white transition-colors">
-                Contact & Transit
+                Contact & Location
               </Link>
             </li>
           </ul>
@@ -182,7 +182,7 @@ export function MarketingFooter() {
         {/* Column 4: Verified Geodata & Contact */}
         <div className="space-y-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-            Campus Location & Contact
+            School Location & Contact
           </h4>
           <div className="space-y-2.5 text-xs text-slate-400">
             <div className="flex items-start gap-2">
@@ -274,7 +274,7 @@ export function MarketingFooter() {
             </Link>
             <span>•</span>
             <Link href="/contact" className="hover:text-slate-400">
-              Campus Visit
+              School Visit
             </Link>
           </div>
         </div>
