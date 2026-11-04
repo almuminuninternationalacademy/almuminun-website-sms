@@ -150,10 +150,10 @@ export default function ContactPage() {
                   Office Hours
                 </strong>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                  Monday – Friday: 7:30 AM – 3:30 PM
+                  Monday – Saturday: 8:00 AM – 4:00 PM
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  Closed on Saturdays, Sundays, and public holidays.
+                  Closed on Sundays and public holidays.
                 </p>
               </div>
             </div>
@@ -176,11 +176,10 @@ export default function ContactPage() {
 
           {feedback && (
             <div
-              className={`p-4 rounded-xl text-xs flex items-center gap-2 ${
-                feedback.success
+              className={`p-4 rounded-xl text-xs flex items-center gap-2 ${feedback.success
                   ? "bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 text-emerald-800 dark:text-emerald-300"
                   : "bg-red-50 dark:bg-red-950/60 border border-red-200 text-red-800 dark:text-red-300"
-              }`}
+                }`}
             >
               {feedback.success ? (
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />

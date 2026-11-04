@@ -138,7 +138,7 @@ export function CampusLocationCard() {
                 Administrative Hours
               </span>
               <p className="font-semibold text-slate-800 dark:text-slate-100">
-                Monday – Friday: 7:30 AM – 3:30 PM
+                Monday – Saturday: 8:00 AM – 4:00 PM
               </p>
               <p className="text-[11px] text-slate-500">
                 Admissions screening conducted on scheduled weekdays.
