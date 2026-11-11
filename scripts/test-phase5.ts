@@ -101,6 +101,32 @@ async function runPhase5Tests() {
   const tafsirAr = getArabicSubjectName("SEC-TAF");
   assert(tafsirAr === "التفسير", `SEC-TAF resolved to 'التفسير' (got '${tafsirAr}')`);
 
+  const sssExpectedArabic: Array<[string, string]> = [
+    ["SSS-MRP", "الصرف"],
+    ["SSS-BAL", "البلاغة"],
+    ["SSS-GOV", "علم السياسة"],
+    ["SSS-LEN", "الأدب الغربي"],
+    ["SSS-ARL", "الأدب العربي"],
+    ["SSS-BIO", "علم الأحياء"],
+    ["SSS-ECO", "علم الإقتصاد"],
+    ["SSS-COM", "علم الكمبيوتر"],
+    ["SSS-PHY", "الفيزياء"],
+    ["SSS-CHM", "كيمياء"],
+    ["SSS-CMR", "علم التجارة"],
+    ["SSS-QIR", "القراءة"],
+    ["SSS-TAF", "التفسير"],
+    ["JSS-BSC", "العلوم الأساسية"],
+    ["JSS-BTC", "التكنولوجيا الأساسية"],
+    ["JSS-CCA", "الفنون الإبداعية والثقافية"],
+    ["JSS-BUS", "علم التجارة"],
+    ["JSS-ULQ", "علوم القرآن"],
+  ];
+
+  for (const [code, expectedAr] of sssExpectedArabic) {
+    const resolved = getArabicSubjectName(code);
+    assert(resolved === expectedAr, `${code} resolved to '${expectedAr}' (got '${resolved}')`);
+  }
+
   assert(formatOrdinalRank(1) === "1st", "Rank 1 formats to 1st");
   assert(formatOrdinalRank(2) === "2nd", "Rank 2 formats to 2nd");
   assert(formatOrdinalRank(3) === "3rd", "Rank 3 formats to 3rd");

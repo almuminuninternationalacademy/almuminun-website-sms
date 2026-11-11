@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the single source of truth for architectural decisions made on this project. It is meant to be read by AI coding agents (and future contributors) for context awareness before generating code. Update this file every time a new decision is locked in — do not let decisions live only in chat history.
 
-**Last updated:** 2026-11-04 (Vercel CD Readiness, Parent Magic-Link Callback Routing, Paginated User Resolution, Nomenclature & Academic Realignment)
+**Last updated:** 2026-11-11 (JSS vs SSS Subject Catalog Separation Migration 012, Bilingual Report Engine Parity, Full Database Wipe for Clean Manual Testing)
 
 ---
 
@@ -25,13 +25,21 @@ Each phase is independently shippable/testable before the next begins.
 - **Phase 0 — Security & Hygiene (COMPLETED 2026-10-05):** sanitize `.env.local.example` (placeholders only, no real keys); add `middleware.ts` for Supabase session refresh.
 - **Phase 1 — Database Foundation (COMPLETED 2026-10-05):** all 15 tables and comprehensive RLS policies implemented and verified in Supabase (`profiles`, `sessions`, `terms`, `classes`, `students`, `admission_counters`, `subjects`, `section_subjects`, `class_teachers`, `teacher_subject_assignments`, `student_subject_enrollments`, `subject_scores`, `class_term_remarks`, `attendance`, `class_term_status`). TypeScript types generated and wired into Supabase client/server/middleware instances. All 11-part automated RLS policy and business logic test suites passing.
 - **Phase 2 — Auth & Portal Shell (COMPLETED 2026-10-06):** Initial administrator setup flow, institutional login, JWT role syncing, role-guarded portal shell, layout, dashboard cards, navigation.
-- **Phase 3 — Admin Core Workflows (COMPLETED 2026-10-06):** Academic Session & Term manager (Director creates/switches sessions e.g. 2026/2027 and sets active term: `first`, `second`, or `third`); master subject catalog CRUD + "Seed School Default Catalog" (20 Primary + 25 Secondary subjects locked from report sheets); section offering selection (`section_subjects`) with section scoping; class roster management across sections (`primary`, `jss`, `sss`) for active session; teacher provisioning & dual Form Master (`class_teachers`) and Subject Teacher (`teacher_subject_assignments`) assignments; student onboarding via individual entry and bulk CSV import with atomic immutable admission number generation (`ALM/<year>/<0001-9999>`) and automatic enrollment into active section subjects. All 22 automated test cases passing. Zero TS errors, zero lint warnings/errors, production build verified.
+- **Phase 3 — Admin Core Workflows (COMPLETED 2026-10-06; Catalog Split Updated 2026-11-11):** Academic Session & Term manager (Director creates/switches sessions e.g. 2026/2027 and sets active term: `first`, `second`, or `third`); master subject catalog CRUD + "Seed School Default Catalog" (43 unique catalog subjects: 20 Primary, 25 JSS, 28 SSS offerings aligned with physical report sheets via migration `012_fix_jss_and_sss_subject_catalog.sql`); section offering selection (`section_subjects`) with section scoping; class roster management across sections (`primary`, `jss`, `sss`) for active session; teacher provisioning & dual Form Master (`class_teachers`) and Subject Teacher (`teacher_subject_assignments`) assignments; student onboarding via individual entry and bulk CSV import with atomic immutable admission number generation (`ALM/<year>/<0001-9999>`) and automatic enrollment into active section subjects. All 22 automated test cases passing. Zero TS errors, zero lint warnings/errors, production build verified.
 - **Phase 4 — Teacher Workflows (COMPLETED 2026-10-08):** Form Master (daily attendance register with "mark all present", subject enrollment matrix drops/re-enrollments, remarks with chip suggestions); Subject Teacher (scoresheet with draft saving, CA1 0-20, CA2 0-20, Exam 0-60, live total/grade, submit with completeness validation); RPCs `submit_subject_scores` and `reopen_subject_assignment`; trigger auto-advance to `scores_complete` and mid-term reset on offering activation; Section Head review screen (`admin_comment`) and assignment unlock; strict RLS gating; all 25 automated tests passing.
 - **Phase 5 — Report Card Generation & Publish (COMPLETED 2026-10-08):** High-fidelity print-optimized report card engine matching physical sheets (Primary & Secondary layouts); 10-column mirrored bilingual score table with authentic Arabic-Indic numerals (`١٠٠`, `٦٠`, `٤٠`); dynamic total obtainable calculation based on student active enrollments; ranking strictly by average percentage (not raw total); watermark crest at 6% opacity; admin batch publishing with optional resumption date override (`next_term_begins`); batch print route (`/portal/admin/reports/[classId]/print`) and individual print route (`.../student/[studentId]/print`); migration `008_report_cards_and_publishing.sql`; 37 automated tests passing (84 total). Zero TS errors, zero lint warnings/errors, production build verified.
 - **Phase 6 — Public Marketing Website (COMPLETED 2026-10-08):** Full public marketing website (Homepage, About, Programs, Admissions, Status Checker, News & Events with ISR, Contact); unauthenticated admissions application workflow generating atomic sequential reference numbers (`APP/<year>/<0001-9999>`); print voucher modal and real-time status tracker; full Schema.org JSON-LD structured data (`School`, `EducationalOrganization`, `FAQPage`, `BreadcrumbList`, `NewsArticle`); verified geodata (Plus Code `65M8+2R Kwamba`, NIPOST `NI 23 A31 CC`, Postal code `910101`, Google Maps direct links); migration `009_create_applications_and_posts.sql`; dynamic `sitemap.ts` and `robots.ts`; 22 automated tests passing (106 total). Zero TS errors, zero lint warnings/errors, production build verified.
 - **Phase 7 — Parent Portal (COMPLETED 2026-10-09):** Applicant→parent conversion server action (`convertApplicationToStudent`) with atomic admission number generation, parent auth user provisioning (`role='parent'`), sibling parent reuse, and atomic rollback; admin applications management dashboard (`/portal/admin/applications`); interim email magic link/OTP auth (`shouldCreateUser: false`) rejecting unregistered emails with dedicated `/login/parent` route and tabbed login; parent portal UI (`/portal/parent` children roster, `/portal/parent/[studentId]` detailed record view with ungated attendance and published-only scores/remarks); shared headless Chrome PDF engine (`src/lib/pdf/render.ts`, `templates.ts`, `storage.ts`) generating vector-sharp Report Cards and Admission Vouchers with Supabase storage caching and republish cache invalidation; NDPA 2023-compliant Privacy Policy published at `/privacy-policy` and linked across footers & forms; migration `010_parent_portal.sql` (`parent_students`, RLS policies, storage buckets `report-cards` and `admission-vouchers`); 16 new automated test cases passing (122 total across all phases). Zero TS errors, zero lint warnings/errors, production build verified.
 - **Phase 8 — Production Hardening & Launch (COMPLETED 2026-10-12):** Next.js production HTTP security headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, X-Powered-By suppression); high-throughput batch student onboarding RPC (`bulk_enroll_students`) with chunking in `bulkEnrollStudentsAction` supporting 500+ students without timeout; database performance indexes on high-traffic foreign keys (`idx_students_class_id`, `idx_parent_students_*`, `idx_attendance_*`, `idx_subject_scores_*`); cross-role RLS isolation matrix verification; migration `011_production_hardening_and_batch_onboarding.sql`; 22 new automated test cases passing (144 total across all test suites). Zero TypeScript errors, zero lint warnings/errors, production build verified.
-- **Phase 9 — Flutter Mobile App:** begins once the web platform is mature, consuming the same backend built in Phases 1–5.
+- **Phase 9 — Flutter Mobile App (Teacher/Form Master Client):** Offline-first mobile application consuming the centralized Supabase backend built in Phases 1–5. Prerequisite completed (2026-11-05): Flutter SDK (`stable` 3.47.9, Dart 3.13.7) provisioned in `C:\development\flutter`, PATH configured, and 144 mobile dependencies resolved in `mobile/pubspec.lock`. Sequenced into sub-phases 9.1–9.8:
+  - **Phase 9.1 — App Shell, Auth & Session (COMPLETED 2026-11-05):** Teacher login (email/password), `flutter_secure_storage` session restore, profile/role fetch, `go_router` shell (splash, login, home), Riverpod providers (auth, connectivity indicator), logout. 22 automated tests passing, 0 analyze warnings/errors, debug build verified.
+  - **Phase 9.2 — Local Data Layer & Initial Sync (COMPLETED 2026-11-05):** Typed Hive boxes/adapters for active session/term (`ActiveAcademicContext`), assigned classes with Form Master status (`AssignedClass`), student rosters (`RosterStudent`), subject assignments with submission status (`TeacherSubjectAssignment`), and sync metadata (`SyncMetadata`). One-shot pull-to-refresh and "Sync Now" service querying Supabase scoped to `auth.uid()` via existing RLS; home screen Hive data summary with offline disabled guard; 39 automated tests passing (17 new), 0 analyze warnings/errors, debug build verified.
+  - **Phase 9.3 — Form Master: Attendance (COMPLETED 2026-11-05):** Daily attendance register (`AttendanceScreen`), "Mark All Present" batch action, student toggle (present/absent), local write-first queue via `attendance_records_box` (`AttendanceRecord`), queue flush service with auto-flush on reconnect and manual flush with pending count badge, session sync status indicators (`synced`, `pending`, `failed`, `unmarked`); 54 automated tests passing (15 new), 0 analyze warnings/errors, debug build verified.
+  - **Phase 9.4 — Form Master: Enrollment View & Remarks (COMPLETED 2026-11-06):** Read-only enrollment matrix inspection (`EnrollmentViewScreen`) with dropped subject exception highlighting and filter chip; Form Master term remarks entry (`RemarksScreen`) with offline drafts persisted to Hive (`term_remarks_box`), auto-flush on reconnect to `class_term_remarks` table, draft-not-lost-on-navigation safety, and per-remark sync status badges (`synced`, `pending`, `failed`, `no_remark`); 76 automated tests passing (22 new), 0 analyze warnings/errors, debug build verified.
+  - **Phase 9.5 — Subject Teacher: Scoresheet (COMPLETED 2026-11-07):** Interactive scoresheet (`ScoresheetScreen`), CA1 (0–20), CA2 (0–20), Exam (0–60) entry with input clamping & bounds enforcement, real-time total (0–100) and locked Nigerian letter grading scale preview (70–100 A, 60–69 B, 50–59 C, 45–49 D, 40–44 E, 0–39 F), local-first draft persistence in Hive (`subject_scores_box`), completeness gate requiring all enrolled students to have complete scores before submission, online submission via `submit_subject_scores` RPC with local `is_submitted` flip, offline submission queueing (`pending_submissions_box`), auto-flush on reconnect for draft scores and offline submissions; 112 automated tests passing (36 new Phase 9.5 tests across evaluator, repository, notifier, and widget suites), 0 analyze warnings/errors, debug build verified.
+  - **Phase 9.6 — Sync Engine Hardening (COMPLETED 2026-11-09):** Shared `SyncBackoffPolicy` implementing exponential backoff (0s initial, 30s attempt 1, 2m attempt 2, 10m cap) and manual bypass (`isManual: true`); terminal stale-state collision detection for locked/published academic terms marking records `rejected_locked` and unqueuing dead submissions with actionable explanation; backward-compatible Hive schema updates (`retryCount`, `lastAttemptAt`) across attendance, remarks, and scores; consolidated `CrossQueueSyncStatus` and global "Sync Everything" action (`globalSyncNotifierProvider`); terminal rejection warning banner and per-record badges; 129 automated tests passing (17 new Phase 9.6 tests), 0 analyze warnings/errors, debug build verified.
+  - **Phase 9.7 — Bilingual Polish & Offline QA (PLANNED):** Arabic/English localization via `intl` and `google_fonts` (*Plus Jakarta Sans*, *IBM Plex Sans Arabic*, *Amiri*), empty/error states, simulated low-connectivity/airplane mode stress testing, app icon and splash branding.
+  - **Phase 9.8 — Release & Distribution (PLANNED):** Signed Android APK/AAB build, teacher installation & onboarding one-pager, direct APK distribution.
 
 ---
 
@@ -149,7 +157,7 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
 ### Academic Structure: Roles, Subjects, and Enrollment
 - **3 Academic Sections:** `primary` (includes Nursery), `jss`, `sss`.
 - **2 Admin Scopes:** `primary` (Head of Primary) and `secondary` (Principal covers JSS+SSS).
-- **Two-layer subject model:** `subjects` (global catalog) and `section_subjects` (per-section offerings).
+- **Two-layer subject model:** `subjects` (global catalog) and `section_subjects` (per-section offerings). Default catalog (`012_fix_jss_and_sss_subject_catalog.sql`) seeds 43 unique subjects split accurately into `primary` (20), `jss` (25), and `sss` (28 — including both `Tafsir` and `Al-Qira'ah`, plus Senior Secondary subjects such as `Physics`, `Chemistry`, `Biology`, `Commerce`, `Economics`, `Government`, `Literature in English`, `Arabic Literature`, `Morphology`, and `Balaga`).
 - **Submission & Publishing mechanism (Phases 4 & 5):**
   - Subject Teachers submit scores via `submit_subject_scores(p_assignment_id)`.
   - Once all assignments for a class and term are submitted, status auto-advances to `scores_complete`.
@@ -327,6 +335,133 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
 
 ---
 
+## 3.6 Phase 9 Specifications — Offline-First Teacher Mobile Application (`mobile/`)
+
+### 3.6.1 Architecture & Problem Statement
+In low-connectivity environments (Kwamba, Suleja), teachers frequently face cell data disruptions while in classrooms. The Phase 9 mobile application provides an offline-first mobile client for teachers and form masters that interacts seamlessly with the existing Supabase PostgreSQL backend.
+
+1. **Target Roles:**
+   - **Form Masters (`class_teachers`):** Record daily attendance, review enrollment rosters, and draft terminal remarks.
+   - **Subject Teachers (`teacher_subject_assignments`):** Record continuous assessment (CA1 0–20, CA2 0–20) and terminal examination (0–60) scores with real-time total computation and completeness validation before submission.
+2. **Offline-First Synchronization Pipeline:**
+   - **Local Persistence:** **Hive** (`hive: ^2.2.3`, `hive_flutter: ^1.1.0`) provides embedded, high-throughput, typed NoSQL storage for student rosters, attendance registers, and draft scoresheets directly on device.
+   - **Network Detection:** `connectivity_plus: ^6.1.1` monitors device network state (Wi-Fi, cellular, none).
+   - **Sync Queue:** Mutations performed while offline are queued locally. When connectivity is restored, the queue replays operations atomically against the Supabase backend using the existing RPCs (`submit_subject_scores`, attendance upsert procedures).
+3. **Security & Session Management:**
+   - Tokens are stored in hardware-backed secure storage via `flutter_secure_storage: ^9.2.2`.
+   - All server operations remain strictly governed by the existing PostgreSQL Row-Level Security (RLS) policies.
+4. **State Management & Routing:**
+   - Reactive state management implemented via `flutter_riverpod: ^2.6.1`.
+   - Navigation and deep linking configured using `go_router: ^14.6.2`.
+5. **Design System & Typography Parity:**
+   - Typography aligns with the official design system: *Plus Jakarta Sans* (Dashboard), *IBM Plex Sans Arabic* (Arabic UI), and *Amiri* (Islamic & religious headers) via `google_fonts: ^6.2.1`.
+   - Icons use `lucide_icons_flutter: ^4.0.2` matching the web portal's Lucide iconography (updated from legacy package for compatibility with Flutter 3.47+ `final class IconData`).
+   - Bilingual localization and numeral formatting powered by `intl: ^0.19.0`.
+
+### 3.6.2 Mobile Implementation Roadmap (Phases 9.1 – 9.8)
+
+Building upon the locked mobile architecture and the 144 resolved dependencies in `pubspec.lock`, the mobile application is engineered in shippable, testable slices:
+
+1. **Phase 9.1 — App Shell, Auth & Session (COMPLETED 2026-11-05):**
+   - **Screens & Shell:** Splash/Loading screen (`/splash`), Teacher Login screen (`/login`), and Authenticated Home placeholder shell (`/home`).
+   - **Auth & Session Persistence:** Email and password sign-in against existing Supabase Auth; silent session restoration on app relaunch using `flutter_secure_storage: ^9.2.2` via `SecureLocalStorage`.
+   - **Profile & Role Governance:** Post-login retrieval of the authenticated user's `profiles` record (`id`, `full_name`, `role`, `job_title`, `section_scope`). Strict validation verifying `role == 'teacher'` (with admin access compatibility).
+   - **State Providers:** `flutter_riverpod` providers for authentication state (`authNotifierProvider`) and real-time network connectivity (`connectivityProvider` via `connectivity_plus: ^6.1.1`).
+   - **Navigation & Guarding:** `go_router: ^14.6.2` with reactive redirect guards preventing unauthorized route access and redirecting authenticated staff away from login.
+   - **Sign-Out:** Complete session teardown clearing secure credentials and returning user to `/login`.
+   - **Verification:** 22/22 unit and widget tests passing, `flutter analyze` 0 issues (0 warnings, 0 errors), debug build verified (`flutter build bundle` and `flutter build web` exit 0).
+
+2. **Phase 9.2 — Local Data Layer & Initial Sync (COMPLETED 2026-11-05):**
+   - **Hive Models & TypeAdapters:** Strongly-typed offline boxes and binary Hive TypeAdapters:
+     - `ActiveAcademicContext` (`academic_context_box`, TypeId 0) in `mobile/lib/features/academic/models/academic_context.dart`
+     - `AssignedClass` (`assigned_classes_box`, TypeId 1) in `mobile/lib/features/academic/models/assigned_class.dart`
+     - `RosterStudent` (`roster_students_box`, TypeId 2) in `mobile/lib/features/academic/models/roster_student.dart`
+     - `TeacherSubjectAssignment` (`subject_assignments_box`, TypeId 3) in `mobile/lib/features/academic/models/teacher_subject_assignment.dart`
+     - `SyncMetadata` (`sync_metadata_box`, TypeId 4) in `mobile/lib/features/sync/models/sync_metadata.dart`
+   - **Hive Service & Database Lifecycle:** Centralized `HiveService` (`mobile/lib/core/database/hive_service.dart`) with `HiveBoxes` constants (`mobile/lib/core/database/hive_boxes.dart`), initialized on boot in `main.dart`, with `clearAllBoxes()` invoked on logout in `authNotifierProvider` to eliminate cross-account data leakage.
+   - **Initial Sync Engine & Repository:** Decoupled `SyncRepository` and `SupabaseSyncRepository` (`mobile/lib/features/sync/repositories/sync_repository.dart`) executing queries scoped to `auth.uid()` via existing RLS; atomic `populateFromData` method replacing stale records across all boxes and recording timestamped `SyncMetadata`.
+   - **Reactive Providers:** `syncNotifierProvider` (`mobile/lib/features/sync/providers/sync_provider.dart`) managing `SyncState` (`SyncInitial`, `SyncInProgress`, `SyncSuccess`, `SyncFailure`, `SyncOffline`), guarded against unauthenticated or offline attempts; reactive box stream providers for context, assigned classes, rosters, and assignments.
+   - **Home Screen Data Summary & Controls:** `HomeScreen` (`mobile/lib/features/home/screens/home_screen.dart`) displaying active session/term banner, metrics cards (classes, students, subjects), assigned classes with Form Master badges, subject offerings with submission status, last-synced timestamp, pull-to-refresh, and manual "Sync Now" action disabled when offline.
+   - **Verification:** 39/39 automated tests passing across 6 test suites (17 new Phase 9.2 tests covering box round-trips, repository population, offline guards, and home screen UI), `flutter analyze` 0 issues (0 warnings, 0 errors), debug build verified (`flutter build bundle` exit 0).
+
+3. **Phase 9.3 — Form Master: Attendance (Offline-Capable) (COMPLETED 2026-11-05):**
+   - **Screens & UI Integration:**
+     - `AttendanceScreen` (`mobile/lib/features/attendance/screens/attendance_screen.dart`): Daily morning attendance register scoped to classes where the signed-in teacher is Form Master (`isFormMaster == true`). Class selector for multi-class Form Masters, academic session & term banner, real-time online/offline app bar badge, session status badge (`Not Recorded`, `Pending Sync`, `Sync Failed`, `Synced to Cloud`), summary metric pills (Total, Present, Absent, Unmarked), student roster register with avatar, admission number, per-record sync status icon, and interactive Present/Absent toggle pill.
+     - `HomeScreen` Integration (`mobile/lib/features/home/screens/home_screen.dart`): Form Master assigned class cards updated with direct "Register" CTA routing to `/attendance?classId={id}`.
+     - Route Registration: `/attendance` path registered in `app_router.dart` (`mobile/lib/core/router/app_router.dart`).
+   - **Hive Models & Local-First Storage:**
+     - `AttendanceRecord` (`mobile/lib/features/attendance/models/attendance_record.dart`, TypeId 5): composite key `"$studentId-$date"`, fields for `studentId`, `classId`, `termId`, `date`, `status` (`present` / `absent`), `syncStatus` (`pending` / `synced` / `failed`), `updatedAt`, and optional `syncError`.
+     - `HiveBoxes.attendanceRecords` (`attendance_records_box`) registered in `HiveService` (`mobile/lib/core/database/hive_service.dart`), opened at boot, and wiped on logout in `clearAllBoxes()`.
+     - Local-First Writes: UI actions write directly to `attendance_records_box` with `syncStatus: 'pending'`, never blocking on network calls.
+   - **Queue Flush Service & Repository:**
+     - `AttendanceRepository` & `HiveAttendanceRepository` (`mobile/lib/features/attendance/repositories/attendance_repository.dart`): local reads/writes, `markAllPresent`, `getPendingOrFailedRecords`, and `flushPendingRecords` upserting pending records to Supabase's `attendance` table matching PostgreSQL schema `(student_id, class_id, term_id, date, status, recorded_by)` on conflict `(student_id, date)`. Marks records `synced` on success; marks `failed` with preserved error on failure for subsequent retry.
+     - `AttendanceFlushResult` (`mobile/lib/features/attendance/models/attendance_flush_result.dart`): encapsulates total attempted, synced count, failed count, and error diagnostics.
+   - **Reactive Providers & Auto-Flush Triggers:**
+     - `attendanceNotifierProvider` (`mobile/lib/features/attendance/providers/attendance_provider.dart`): manages `toggleAttendance`, `markAllPresent`, and `flushPendingQueue` with offline guards.
+     - Auto-Flush on Reconnect: listens to `connectivityProvider` and automatically triggers `flushPendingQueue()` when network transitions from offline to online.
+     - Reactive Providers: `attendanceRecordsForClassDateProvider`, `pendingAttendanceRecordsProvider`, and `pendingAttendanceCountProvider`.
+   - **Verification:** 54/54 automated tests passing across 7 test suites (15 new Phase 9.3 tests covering Hive round-trips, mark all present, flush success/failure, offline guards, auto-flush triggers, and attendance screen widgets), `flutter analyze` 0 issues (0 warnings, 0 errors), debug build verified (`flutter build bundle` exit 0).
+
+4. **Phase 9.4 — Form Master: Enrollment View & Remarks (COMPLETED 2026-11-06):**
+   - **Screens & UI Integration:**
+     - `EnrollmentViewScreen` (`mobile/lib/features/enrollment/screens/enrollment_view_screen.dart`): Scoped exclusively to Form Master classes (`isFormMaster == true`). Class selector for multi-class Form Masters, academic session & term banner, summary metrics (Enrolled count, Dropped Exceptions count), "Exceptions Only" filter toggle chip, expandable student cards showing admission number, active subject count, and badges (`All Enrolled (Default)` vs `X Dropped Exception(s)`). Expanded card displays chip list of active subjects and highlights dropped subject exceptions with strikethrough decoration and warning styling. Read-only by design per locked architecture (drops are rare/exception-driven; mutations deferred).
+     - `RemarksScreen` (`mobile/lib/features/remarks/screens/remarks_screen.dart`): Scoped exclusively to Form Master classes (`isFormMaster == true`). Class selector, active session/term banner, session sync status badge (`Not Recorded`, `Pending Sync (X)`, `Sync Failed (X)`, `Synced to Cloud`), saved remarks count pill, and "Sync Pending Remarks" action button (disabled when offline or when zero pending). Student list with name, admission number, per-remark sync status badge (`No Remark`, `Pending Sync`, `Sync Failed`, `Synced`), multi-line TextField, quick suggestion chips ("Excellent academic performance and good conduct", "Very good effort, keep aiming higher", etc.), and local-first "Save Remark" button.
+     - `HomeScreen` Integration (`mobile/lib/features/home/screens/home_screen.dart`): Form Master assigned class cards updated with direct "Enrollments" CTA routing to `/enrollments?classId={id}` and "Remarks" CTA routing to `/remarks?classId={id}`.
+     - Route Registration: `/enrollments` and `/remarks` paths registered in `app_router.dart` (`mobile/lib/core/router/app_router.dart`).
+   - **Hive Models & Local-First Storage:**
+     - `StudentEnrollmentRecord` (`mobile/lib/features/enrollment/models/student_enrollment_record.dart`, TypeId 6): generated with `StudentEnrollmentRecordAdapter` (`student_enrollment_record.g.dart`) storing `id`, `studentId`, `sectionSubjectId`, `classId`, `termId`, `subjectCode`, `subjectName`, and `isActive`.
+     - `TermRemarkRecord` (`mobile/lib/features/remarks/models/term_remark_record.dart`, TypeId 7): composite key `"$studentId-$termId"`, generated with `TermRemarkRecordAdapter` (`term_remark_record.g.dart`) storing `id`, `studentId`, `classId`, `termId`, `remark`, `syncStatus` (`pending` / `synced` / `failed`), `updatedAt`, and `syncError`.
+     - Added `HiveBoxes.studentEnrollments` (`student_enrollments_box`) and `HiveBoxes.termRemarks` (`term_remarks_box`) registered in `HiveService` (`mobile/lib/core/database/hive_service.dart`), opened at startup, and wiped on logout in `clearAllBoxes()`.
+     - Draft Safety: remarks saved locally to Hive are preserved across app navigation, reboots, and session changes without loss.
+   - **Queue Flush Service & Repositories:**
+     - `EnrollmentRepository` & `HiveEnrollmentRepository` (`mobile/lib/features/enrollment/repositories/enrollment_repository.dart`): `getEnrollmentsForClass`, `getEnrollmentsForStudent`, `hasDroppedExceptions`, `countStudentsWithExceptions`, and `saveEnrollments`.
+     - `RemarksRepository` & `HiveRemarksRepository` (`mobile/lib/features/remarks/repositories/remarks_repository.dart`): `getRemarkForStudent`, `getRemarksForClass`, `saveRemark`, `getPendingOrFailedRemarks`, and `flushPendingRemarks` pushing pending remarks to Supabase `class_term_remarks` table matching PostgreSQL schema `(student_id, class_id, term_id, form_teacher_remark, recorded_by)` on conflict `(student_id, term_id)`. Transitions records to `synced` on success; retains as `failed` with error diagnostics on failure.
+     - Sync Integration: `SupabaseSyncRepository.syncTeacherData` queries `student_subject_enrollments` and `class_term_remarks` on pull-to-refresh / initial sync, preserving local pending remarks from being overwritten by stale cloud data.
+     - `RemarkFlushResult` (`mobile/lib/features/remarks/models/remark_flush_result.dart`): encapsulates total attempted, synced count, failed count, and error diagnostics.
+   - **Reactive Providers & Auto-Flush Triggers:**
+     - `enrollmentRepositoryProvider`, `classEnrollmentsProvider`, and `studentEnrollmentsProvider` (`mobile/lib/features/enrollment/providers/enrollment_provider.dart`).
+     - `remarksNotifierProvider` (`mobile/lib/features/remarks/providers/remarks_provider.dart`): manages `saveRemark` and `flushPendingQueue` with offline guards.
+     - Auto-Flush on Reconnect: listens to `connectivityProvider` and automatically triggers `flushPendingQueue()` when network transitions from offline to online.
+     - Reactive Providers: `studentRemarkProvider`, `classRemarksProvider`, `pendingRemarksRecordsProvider`, and `pendingRemarksCountProvider`.
+   - **Verification:** 76/76 automated tests passing across 10 test suites (22 new Phase 9.4 tests covering enrollment/remarks Hive round-trips, queue flush success/failure, offline guards, auto-flush reconnect triggers, enrollment screen exception badges & filters, remarks screen draft safety, and draft-not-lost-on-navigation), `flutter analyze` 0 issues (0 warnings, 0 errors), debug build verified (`flutter build bundle` exit 0). Root web parity: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (Next.js production build succeeded).
+
+5. **Phase 9.5 — Subject Teacher: Scoresheet (COMPLETED 2026-11-07):**
+   - **Screens:** Interactive scoresheet grid (`ScoresheetScreen`) for assigned subject-classes; numerical inputs for CA1 (0–20), CA2 (0–20), and Exam (0–60) with instant input clamping & validation; live total (0–100) and locked Nigerian letter grading scale preview (70–100 A, 60–69 B, 50–59 C, 45–49 D, 40–44 E, 0–39 F); assignment selector chips; session status & queue flush banner; per-student sync status badges (`No Score`, `Pending Sync`, `Sync Failed`, `Synced`); assignment-level status (`Draft Mode`, `Submission Queued (Offline)`, `Submitted & Locked`).
+   - **Local Storage & Sync Engine:** Typed Hive model `SubjectScoreRecord` (TypeId 8) in `subject_scores_box` with composite key `"$studentId-$sectionSubjectId-$termId"`, storing local drafts tagged `pending`/`synced`/`failed`; offline submissions queued in `pending_submissions_box`; background sync engine pulls remote scores during initial sync while preserving local unsynced edits; auto-flush on reconnect and manual flush push pending score drafts and replay queued submissions to Supabase `subject_scores` table.
+   - **Completeness Gate & Submission:** Enforces complete CA1, CA2, and Exam entries for all actively enrolled students before submission is permitted; displays blocking dialog listing incomplete student names if attempted; on confirmation online invokes `submit_subject_scores(p_assignment_id)` RPC and flips local assignment `is_submitted = true`; on confirmation offline queues assignment in `pending_submissions_box` and marks local assignment submitted.
+   - **Verification:** 112/112 automated tests passing across 14 test suites (36 new Phase 9.5 tests covering score/grade evaluator bounds clamping, Nigerian grading scale, Hive round-trip, completeness gate, online RPC submission, offline submission queueing, queue flush success/failure, auto-flush reconnect triggers, ScoresNotifier offline/unauthenticated guards, and ScoresheetScreen widget interactions), `flutter analyze` 0 issues (0 warnings, 0 errors), debug build verified (`flutter build bundle` exit 0). Root web parity: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (Next.js production build succeeded across all 38 routes).
+
+6. **Phase 9.6 — Sync Engine Hardening (COMPLETED 2026-11-09):**
+   - **Shared Backoff Policy & Collision Detection:** `SyncBackoffPolicy` (`mobile/lib/core/sync/sync_backoff_policy.dart`) standardizes retry timing across all three write queues: attempt 0 (0s initial), attempt 1 (30s), attempt 2 (2m / 120s), attempt 3+ (10m / 600s cap). Evaluates `shouldAttempt` respecting backoff windows for automatic reconnect flushes while strictly bypassing for manual triggers (`isManual: true`). Intercepts terminal server collisions (published or locked academic terms, closed terms, PostgreSQL RLS violations) via `isTermLockedError`, preventing futile network retries and providing actionable user-facing messaging via `getTerminalLockedMessage`.
+   - **Backward-Compatible Model Evolution:** Hive TypeAdapters regenerated with backward-compatible optional fields (`retryCount: int`, `lastAttemptAt: DateTime?`) and new terminal status `rejected_locked`:
+     - `AttendanceRecord` (TypeId 5, fields 9 & 10) in `mobile/lib/features/attendance/models/attendance_record.dart`
+     - `TermRemarkRecord` (TypeId 7, fields 8 & 9) in `mobile/lib/features/remarks/models/term_remark_record.dart`
+     - `SubjectScoreRecord` (TypeId 8, fields 13 & 14) in `mobile/lib/features/scores/models/subject_score_record.dart`
+     - Flush result models (`AttendanceFlushResult`, `RemarkFlushResult`, `ScoreFlushResult`) updated with `rejectedCount` tracking.
+   - **Repository Hardening & Unqueuing:**
+     - `AttendanceRepository` & `HiveAttendanceRepository`: `getPendingOrFailedRecords` excludes terminal rejections; `getRejectedRecords` tracks terminal rejections; `flushPendingRecords` skips records within backoff windows on automatic retry, transitions locked term collisions to `rejected_locked` with clear diagnostic explanation, and resets retry counters to 0 upon successful cloud upsert.
+     - `RemarksRepository` & `HiveRemarksRepository`: `getPendingOrFailedRemarks` excludes terminal rejections; `getRejectedRemarks` tracks terminal rejections; `flushPendingRemarks` applies identical backoff checks and locked term transitions.
+     - `ScoresRepository` & `HiveScoresRepository`: `getPendingOrFailedScores` excludes terminal rejections; `getRejectedScores` tracks terminal rejections; `flushPendingScores` applies backoff filtering to score drafts and unqueues dead submissions from `pending_submissions_box` when RPC encounters a locked term, marking the assignment's local scores `rejected_locked`.
+   - **Cross-Queue Visibility & Global Sync:**
+     - Models: `QueueItemCount`, `CrossQueueSyncStatus`, and `GlobalSyncResult` in `mobile/lib/features/sync/models/queue_sync_status.dart`.
+     - Reactive Providers: `crossQueueSyncStatusProvider` and `globalSyncNotifierProvider` (`mobile/lib/features/sync/providers/global_sync_provider.dart`) providing real-time pending, failed, and rejected counts across Attendance, Remarks, and Scores, plus `syncEverything()` executing sequential manual flush (`isManual: true`) with progress state.
+     - UI Surface: `HomeScreen` (`mobile/lib/features/home/screens/home_screen.dart`) features dedicated "Offline Write Queues" card with live breakdown pills per queue, terminal rejection warning banner with contact guidance, and "Sync Everything" button disabled when offline.
+     - Screen Badges: `AttendanceScreen`, `RemarksScreen`, and `ScoresheetScreen` render distinct `Rejected (Term Locked)` badges with explanatory tooltips when records encounter terminal rejections.
+   - **Verification:** 129/129 automated tests passing across 16 test suites (17 new Phase 9.6 tests covering backoff progression, manual bypass, terminal locked detection, unqueuing locked RPC submissions, cross-queue counts, and global sync), `flutter analyze` 0 issues (0 warnings, 0 errors), debug build verified (`flutter build bundle` exit 0). Root web parity: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (Next.js production build succeeded across all 38 routes).
+
+7. **Phase 9.7 — Bilingual Polish & Offline QA (PLANNED):**
+   - **Localization:** Arabic and English string parity via `intl` with RTL layout support; typography application (*Plus Jakarta Sans*, *IBM Plex Sans Arabic*, *Amiri*).
+   - **Resilience Testing:** Simulated low-bandwidth and offline stress testing (toggling airplane mode mid-entry in Kwamba field simulation).
+   - **Branding:** Production app icons, splash screens, and official crest watermarks.
+
+8. **Phase 9.8 — Release & Distribution (PLANNED):**
+   - **Compilation:** Production-ready release build (`flutter build apk --release` / app bundle).
+   - **Distribution:** Standalone Android APK download packaging with teacher installation and onboarding one-pager for direct deployment.
+
+
+
+---
+
 ## 4. Change Log
 
 - **2026-09-30:** Initial context file created, consolidating all decisions locked so far (backend, RLS, edge functions, PDF generation, offline-first architecture, Flutter confirmed, build sequencing, website architecture, SEO requirements).
@@ -374,6 +509,166 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
     - Verified Next.js 16 App Router build with Turbopack, all 38 static/dynamic routes, zero TypeScript errors (`tsc --noEmit`), and zero ESLint errors/warnings (`npm run lint`).
     - Enhanced `scripts/test-phase6.ts` to automatically upsert seed news posts if missing, ensuring continuous integration test suite resilience.
     - Updated environment variable specifications and comprehensive `README.md` for team onboarding and Vercel hosting.
+- **2026-11-05:** **Phase 9 Mobile Architecture & Sub-Phased Roadmap Breakdown:**
+  - **Roadmap Structuring (Phases 9.1 – 9.8):** Formally decomposed Phase 9 into 8 sequential, shippable, and independently testable sub-phases mirroring the web portal's phased quality gates: Phase 9.1 (App Shell, Auth & Session), 9.2 (Local Data Layer & Initial Sync), 9.3 (Form Master Attendance), 9.4 (Form Master Enrollment/Remarks), 9.5 (Subject Teacher Scoresheet), 9.6 (Sync Engine Hardening), 9.7 (Bilingual Polish & Offline QA), and 9.8 (Release & Distribution).
+  - **Prerequisite Completion:** Reaffirmed that Flutter SDK provisioning, environment PATH setup, and 144-dependency resolution (`mobile/pubspec.lock`) serve as the foundation across all sub-phases before Phase 9.1 execution begins.
+- **2026-11-05:** **Completed Phase 9.1 — App Shell, Auth & Session (Mobile):**
+  - **Core Architecture & Brand Theming:** Initialized Flutter entrypoint (`mobile/lib/main.dart`), central Supabase integration (`mobile/lib/core/config/supabase_config.dart`), brand color tokens (`#1E3A8A` Royal Blue, `#0284C7` Sky Uniform, `#0F172A` Navy Deep), and Google Fonts typography system (`AppTheme`).
+  - **Hardware-Backed Session Security:** Implemented `SecureLocalStorage` (`mobile/lib/core/services/secure_storage_service.dart`) implementing Supabase's `LocalStorage` contract with `FlutterSecureStorage` (AES hardware encryption on Android Keystore / iOS Keychain) for silent session restoration across app launches without re-authenticating.
+  - **Domain Model & Sealed Auth State:** Created `UserProfile` model (`mobile/lib/features/auth/models/user_profile.dart`) and sealed `AuthState` hierarchy (`mobile/lib/features/auth/providers/auth_state.dart`: `AuthInitial`, `AuthLoading`, `Authenticated`, `Unauthenticated`, `AuthError`).
+  - **Repository & State Management:** Implemented `AuthRepository` and `SupabaseAuthRepository` (`mobile/lib/features/auth/repositories/auth_repository.dart`) with profile fetching from `public.profiles`. Built `authNotifierProvider` (`mobile/lib/features/auth/providers/auth_notifier.dart`) enforcing `teacher` (and `admin`) role gating, rejecting non-teacher roles (e.g. parent) with session teardown. Built `connectivityProvider` (`mobile/lib/core/providers/connectivity_provider.dart`) tracking real-time Wi-Fi, cellular, and offline states via `connectivity_plus`.
+  - **Navigation Shell & Reactive Guards:** Configured `go_router: ^14.6.2` (`mobile/lib/core/router/app_router.dart`) with pattern-matched redirect guards on `AuthState` preventing unauthenticated access and steering authenticated staff directly to `/home`.
+  - **Screens:**
+    - `SplashScreen` (`mobile/lib/features/auth/screens/splash_screen.dart`): Brand splash with emblem, bilingual inscription, and circular progress indicator.
+    - `LoginScreen` (`mobile/lib/features/auth/screens/login_screen.dart`): Teacher email/password input with format validation, password obscure toggle, loading state, and reactive error alerts.
+    - `HomeScreen` (`mobile/lib/features/home/screens/home_screen.dart`): Authenticated shell featuring dynamic online/offline app bar badge, teacher profile card, upcoming feature roadmap preview, and secure sign-out.
+  - **Quality Gates & Test Suite:**
+    - Auth and model unit tests: `user_profile_test.dart` (4 tests), `auth_notifier_test.dart` (7 tests), `connectivity_provider_test.dart` (3 tests).
+    - Routing and screen widget tests: `router_guard_test.dart` (3 tests), `login_screen_test.dart` (5 tests).
+    - Total: 22/22 automated tests passing (`flutter test`).
+    - Static analysis: `flutter analyze` completed with 0 errors and 0 warnings.
+    - Build verification: Dart kernel & asset bundle compilation (`flutter build bundle`) and web compilation (`flutter build web`) succeeded with exit code 0.
+    - Root ESLint ignore updated for `mobile/**`; root Next.js `npm run lint`, `npx tsc --noEmit`, and `npm run build` all pass cleanly.
+- **2026-11-05:** **Completed Phase 9.2 — Local Data Layer & Initial Sync (Mobile):**
+  - **Hive Models & Binary TypeAdapters:**
+    - Defined strongly-typed Hive models with binary serialization generated via `hive_generator: ^2.0.1` and `build_runner`:
+      - `ActiveAcademicContext` (`mobile/lib/features/academic/models/academic_context.dart`, TypeId 0): active session ID/name, active term ID/name.
+      - `AssignedClass` (`mobile/lib/features/academic/models/assigned_class.dart`, TypeId 1): class ID, class name, academic section, section scope, and `isFormMaster` boolean derived from `class_teachers`.
+      - `RosterStudent` (`mobile/lib/features/academic/models/roster_student.dart`, TypeId 2): student ID, admission number, full name, gender, and class ID.
+      - `TeacherSubjectAssignment` (`mobile/lib/features/academic/models/teacher_subject_assignment.dart`, TypeId 3): assignment ID, class ID, section subject ID, subject code, subject name, `isSubmitted`, and submission timestamp.
+      - `SyncMetadata` (`mobile/lib/features/sync/models/sync_metadata.dart`, TypeId 4): timestamped sync tracking with status flag and error diagnostics.
+  - **Hive Database Service & Lifecycle:**
+    - Established centralized `HiveBoxes` box naming constants (`mobile/lib/core/database/hive_boxes.dart`).
+    - Implemented `HiveService` (`mobile/lib/core/database/hive_service.dart`) initializing storage directory, registering typed adapters, opening core boxes, and providing atomic `clearAllBoxes()`.
+    - Wired `HiveService.init()` into application startup (`mobile/lib/main.dart`) and updated `authNotifierProvider.signOut()` to wipe local Hive boxes upon logout, guaranteeing multi-user privacy on shared devices.
+  - **Initial Sync Engine & Repository Layer:**
+    - Created `SyncRepository` interface and `SupabaseSyncRepository` (`mobile/lib/features/sync/repositories/sync_repository.dart`) executing read queries scoped to `auth.uid()` via existing RLS: active session/term, teacher's Form Master classes (`class_teachers`), Subject Teacher assignments (`teacher_subject_assignments` joined with `section_subjects` and `subjects`), and student rosters (`students`).
+    - Decoupled `populateFromData(syncData)` to ensure deterministic offline and mocking capabilities; atomically purges stale data and repopulates all 5 Hive boxes, recording `lastSyncedAt`.
+    - Implemented `syncNotifierProvider` (`mobile/lib/features/sync/providers/sync_provider.dart`) managing reactive sync state transitions (`SyncInitial`, `SyncInProgress`, `SyncSuccess`, `SyncFailure`, `SyncOffline`), guarded against network disconnection (`connectivityProvider.isOnline`) and unauthenticated execution.
+    - Added reactive Riverpod providers: `activeAcademicContextProvider`, `assignedClassesListProvider`, `rosterStudentsListProvider`, `subjectAssignmentsListProvider`, and `syncMetadataProvider`.
+  - **Home Screen Data Integration:**
+    - Overhauled `HomeScreen` (`mobile/lib/features/home/screens/home_screen.dart`) replacing Phase 9.1 placeholder with live Hive-backed widgets:
+      - Active Academic Term/Session banner.
+      - Dynamic Sync status card with relative/formatted timestamp and "Sync Now" button (gracefully disabled with clear offline messaging when disconnected).
+      - Metrics summary grid (Total Classes, Enrolled Students, Subject Offerings).
+      - Assigned Classes roster cards with Form Master badge and enrolled student count.
+      - Subject Assignments list with code, title, and score submission badges.
+      - Pull-to-refresh integration bound to `SyncNotifier.performSync()`.
+  - **Quality Gates & Test Suite:**
+    - Hive database round-trip tests (`hive_roundtrip_test.dart`): 6 tests verifying serialization/deserialization for all 5 models and box clearing.
+    - Sync repository population tests (`sync_repository_population_test.dart`): 3 tests verifying box population from Supabase payloads, stale record purging, and null term handling.
+    - Sync state and connectivity tests (`sync_notifier_test.dart`): 5 tests verifying offline network guard, unauthenticated guard, success transitions, Supabase error mapping, and exception resilience.
+    - Home screen widget tests (`home_screen_test.dart`): 3 tests verifying empty state rendering, populated Hive data cards rendering, and offline button disabling.
+    - Total mobile test suite: 39/39 tests passing cleanly (`flutter test`).
+    - Static analysis: `flutter analyze` completed with 0 errors and 0 warnings.
+    - Build verification: `flutter build bundle` succeeded with code 0.
+    - Root web parity: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (Next.js production build succeeded).
+- **2026-11-05:** **Completed Phase 9.3 — Form Master: Attendance (Offline-Capable) (Mobile):**
+  - **Hive Models & Local-First Write Queue:**
+    - Defined `AttendanceRecord` (`mobile/lib/features/attendance/models/attendance_record.dart`, TypeId 5) generated with `AttendanceRecordAdapter` (`attendance_record.g.dart`) storing `id` (`$studentId-$date`), `studentId`, `classId`, `termId`, `date`, `status` (`present` / `absent`), `syncStatus` (`pending` / `synced` / `failed`), `updatedAt`, and `syncError`.
+    - Added `HiveBoxes.attendanceRecords` (`attendance_records_box`) in `mobile/lib/core/database/hive_boxes.dart`, registered adapter in `HiveService`, opened box on startup, and wired box purging into `HiveService.clearAllBoxes()`.
+    - Enforced local-first write pattern: all UI attendance marks write immediately to Hive with status `pending`, never calling Supabase directly from UI actions.
+  - **Queue Flush Service & Offline Synchronization:**
+    - Implemented `AttendanceRepository` & `HiveAttendanceRepository` (`mobile/lib/features/attendance/repositories/attendance_repository.dart`) with `saveAttendanceMark`, `markAllPresent`, `getPendingOrFailedRecords`, and `flushPendingRecords`.
+    - Pushes queued records to Supabase's `attendance` table using `(student_id, class_id, term_id, date, status, recorded_by)` matching PostgreSQL RLS and schema with `onConflict: 'student_id, date'`. On success, transitions records to `synced`; on error, marks records as `failed` with error diagnostics and retains them in Hive for subsequent retries.
+    - Implemented `AttendanceFlushResult` (`mobile/lib/features/attendance/models/attendance_flush_result.dart`) returning detailed sync counts and diagnostics.
+  - **State Management & Triggers:**
+    - Created `AttendanceNotifier` & `attendanceNotifierProvider` (`mobile/lib/features/attendance/providers/attendance_provider.dart`) managing attendance mutations, local optimistic changes via `changeToken`, and queue flushes.
+    - Configured auto-flush trigger listening to `connectivityProvider`: automatically invokes `flushPendingQueue()` when network transitions from offline to online.
+    - Implemented reactive Riverpod providers: `attendanceRecordsForClassDateProvider(ClassDateParams)`, `pendingAttendanceRecordsProvider`, and `pendingAttendanceCountProvider`.
+  - **Screens & UI Components:**
+    - Built `AttendanceScreen` (`mobile/lib/features/attendance/screens/attendance_screen.dart`):
+      - Scoped exclusively to Form Master classes (`isFormMaster == true`) with informative empty state for non-Form Masters.
+      - Class selector for multi-class Form Masters and active session/term context banner.
+      - "Mark All Present" batch action marking entire class roster present in local Hive storage immediately.
+      - Session status badges: `Not Recorded`, `Pending Sync (X)`, `Sync Failed (X)`, and `Synced to Cloud`.
+      - "Sync Pending Attendance" button showing pending count badge, gracefully disabled with offline messaging when disconnected.
+      - Interactive student roster tiles with initials avatar, admission number, per-record sync status icon (synced, pending, failed), and animated Present/Absent toggle pill.
+    - Updated `HomeScreen` (`mobile/lib/features/home/screens/home_screen.dart`): added direct "Register" button on Form Master class cards routing to `/attendance?classId={id}`.
+    - Registered `/attendance` route in `AppRouter` (`mobile/lib/core/router/app_router.dart`).
+  - **Quality Gates & Test Suite:**
+    - Attendance repository tests (`test/attendance/attendance_repository_test.dart`): 5 tests verifying local write/update round-trips, mark all present, queue flush success path, queue flush failure preservation, and box clearing.
+    - Attendance notifier tests (`test/attendance/attendance_notifier_test.dart`): 6 tests verifying offline guard, unauthenticated guard, online flush execution, failure handling, auto-flush on reconnect transition, and local toggle/batch mutations.
+    - Attendance screen widget tests (`test/screens/attendance_screen_test.dart`): 3 widget tests verifying empty state, Form Master roster rendering, and mark all present UI transition.
+    - Hive database round-trip tests (`test/database/hive_roundtrip_test.dart`): updated with `AttendanceRecord` round-trip (7 tests).
+    - Total mobile test suite: 54/54 tests passing cleanly (`flutter test`).
+    - Static analysis: `flutter analyze` completed with 0 errors and 0 warnings.
+    - Build verification: `flutter build bundle` succeeded with code 0.
+    - Root web parity: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (Next.js production build succeeded).
+- **2026-11-07:** **Completed Phase 9.5 — Subject Teacher: Scoresheet (Mobile):**
+  - **Hive Models & Adapters:**
+    - `SubjectScoreRecord` (`mobile/lib/features/scores/models/subject_score_record.dart`, TypeId 8) and generated `SubjectScoreRecordAdapter` (`subject_score_record.g.dart`) using composite key `"$studentId-$sectionSubjectId-$termId"`, storing `id`, `studentId`, `sectionSubjectId`, `termId`, `classId`, `assignmentId`, `ca1` (0–20), `ca2` (0–20), `exam` (0–60), optional `remark`, `syncStatus` (`pending` / `synced` / `failed`), `updatedAt`, and optional `syncError`.
+    - Added `HiveBoxes.subjectScores` (`subject_scores_box`) and `HiveBoxes.pendingSubmissions` (`pending_submissions_box`) in `mobile/lib/core/database/hive_boxes.dart`, registered adapters in `HiveService`, opened boxes on launch, and wired purging into `HiveService.clearAllBoxes()`.
+    - Added `copyWith()` to `TeacherSubjectAssignment` (`mobile/lib/features/academic/models/teacher_subject_assignment.dart`).
+  - **Grading & Bounds Evaluator:**
+    - `ScoreGradeEvaluator` (`mobile/lib/features/scores/utils/score_grade_evaluator.dart`): pure functions for input clamping (`clampCa`, `clampExam`), text parsing with range validation, total computation (0–100), completeness checking, and exact Nigerian grading scale evaluation matching `PROJECT_CONTEXT.md` §2 (70–100 A [EXCELLENT], 60–69 B [V.GOOD], 50–59 C [GOOD], 45–49 D [FAIR], 40–44 E [POOR], 0–39 F [FAIL]).
+  - **Repositories & Sync Integration:**
+    - Implemented `ScoresRepository` and `HiveScoresRepository` (`mobile/lib/features/scores/repositories/scores_repository.dart`):
+      - `saveDraftScore`: local-first write with input clamping, setting status to `pending`.
+      - `getScoreForStudent` and `getScoresForAssignment`: composite key and assignment queries.
+      - `submitAssignmentScores`: completeness gate checking active enrollments (or falling back to roster), rejecting submission with incomplete student names; when online, pushes pending scores to Supabase `subject_scores` table, calls `submit_subject_scores` RPC, and flips local `assignment.isSubmitted = true`; when offline, queues assignment in `pending_submissions_box` and marks local assignment submitted.
+      - `flushPendingScores`: pushes pending drafts to Supabase `subject_scores` table on conflict `(student_id, section_subject_id, term_id)`, and replays queued offline submissions via `submit_subject_scores` RPC.
+      - Added `isAssignmentSubmitted` and `isAssignmentPendingSubmission` queries.
+    - Updated `SupabaseSyncRepository.syncTeacherData` (`mobile/lib/features/sync/repositories/sync_repository.dart`): queries `subject_scores` during full sync scoped to active assignments and term, populating `subject_scores_box` while preserving local unsynced edits.
+  - **State Management & Auto-Flush Triggers:**
+    - `ScoresNotifier` and `scoresNotifierProvider` (`mobile/lib/features/scores/providers/scores_provider.dart`): manages draft score saves with optimistic `changeToken` invalidation, submission execution, and queue flushing with offline and unauthenticated guards.
+    - Auto-Flush on Reconnect: listens to `connectivityProvider` transitions from offline to online, triggering `flushPendingQueue()`.
+    - Reactive Riverpod providers: `assignmentScoresProvider`, `studentScoreProvider`, `pendingScoresRecordsProvider`, `pendingScoresCountProvider`, `isAssignmentPendingSubmissionProvider`, and `isAssignmentSubmittedProvider`.
+  - **Screens & Navigation:**
+    - `ScoresheetScreen` (`mobile/lib/features/scores/screens/scoresheet_screen.dart`): subject assignment switcher chips, session banner, queue flush button with pending count badge (disabled when offline), student roster cards with three numerical input fields (CA1, CA2, Exam) with input formatters and bounds clamping, live Total and Grade pill computation, student sync status badges (`No Score`, `Pending Sync`, `Sync Failed`, `Synced`), completeness gate blocking dialog listing incomplete student names, submission confirmation dialog, and locked state (`Submitted & Locked`) disabling fields once submitted.
+    - `HomeScreen` (`mobile/lib/features/home/screens/home_screen.dart`): updated subject assignment cards with "In Progress" vs "Submitted" status badges and inkwell navigation to `/scores?assignmentId=${a.id}`.
+    - `AppRouter` (`mobile/lib/core/router/app_router.dart`): registered `/scores` route with `assignmentId` query parameter.
+  - **Quality Gates & Test Suite:**
+    - Evaluator tests (`test/scores/score_grade_evaluator_test.dart`): 13 tests verifying CA bounds clamping, exam bounds clamping, text validation, total computation, and Nigerian grading scale.
+    - Scores repository tests (`test/scores/scores_repository_test.dart`): 7 tests verifying draft saving with bounds clamping, assignment score queries, completeness gate blocking, online RPC submission, offline submission queueing, queue flush success path, and queue flush failure preservation.
+    - Scores notifier tests (`test/scores/scores_notifier_test.dart`): 10 tests verifying offline guard, unauthenticated guards, online flush execution, online submit execution, offline submit queueing, completeness gate handling, flush failure diagnostics, auto-flush on reconnect transition, and draft saving `changeToken` updates.
+    - Scoresheet screen widget tests (`test/screens/scoresheet_screen_test.dart`): 5 widget tests verifying empty state, roster card rendering with live total/grade computation, completeness gate dialog, successful online submission locking, and offline submission queueing.
+    - Hive database round-trip tests (`test/database/hive_roundtrip_test.dart`): updated with `SubjectScoreRecord` round-trip and box clearing verification (8 tests).
+    - Total mobile test suite: 112/112 tests passing cleanly (`flutter test`).
+    - Static analysis: `flutter analyze` completed with 0 errors and 0 warnings.
+    - Build verification: `flutter build bundle` succeeded with code 0.
+    - Root web parity: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (Next.js production build succeeded across all 38 routes).
+- **2026-11-09:** **Phase 9.6 — Flutter Mobile App: Sync Engine Hardening Completed.**
+  - **Shared Retry Backoff Policy & Error Interception:**
+    - Created `SyncBackoffPolicy` (`mobile/lib/core/sync/sync_backoff_policy.dart`) implementing standard exponential retry backoff: attempt 0 (0s initial), attempt 1 (30s), attempt 2 (2m / 120s), attempt 3+ (10m / 600s cap).
+    - `shouldAttempt` evaluates elapsed time since `lastAttemptAt`, respecting backoff timing for background reconnect flushes while strictly bypassing for manual sync actions (`isManual: true`).
+    - `isTermLockedError` inspects exception strings for PostgreSQL RLS violations and locked/published term statuses (`published`, `locked`, `closed`, `finalized`, `violates row-level security policy`), detecting terminal state collisions.
+    - `getTerminalLockedMessage` formats friendly, actionable user-facing messages directing teachers to contact the school office if locked records need correction.
+  - **Backward-Compatible Hive Schema Updates:**
+    - Regenerated Hive TypeAdapters with backward-compatible optional fields (`retryCount: int`, `lastAttemptAt: DateTime?`) and new terminal status `rejected_locked`:
+      - `AttendanceRecord` (TypeId 5, fields 9 & 10) in `mobile/lib/features/attendance/models/attendance_record.dart`
+      - `TermRemarkRecord` (TypeId 7, fields 8 & 9) in `mobile/lib/features/remarks/models/term_remark_record.dart`
+      - `SubjectScoreRecord` (TypeId 8, fields 13 & 14) in `mobile/lib/features/scores/models/subject_score_record.dart`
+      - Result models `AttendanceFlushResult`, `RemarkFlushResult`, and `ScoreFlushResult` updated with `rejectedCount` tracking.
+  - **Repository Hardening & Unqueuing:**
+    - `AttendanceRepository` & `HiveAttendanceRepository`: skips records within backoff windows on automatic retries; transitions locked term collisions to `rejected_locked` with clear diagnostic explanation; excludes rejected records from `getPendingOrFailedRecords()` and tracks them in `getRejectedRecords()`; resets retry counters upon successful cloud upsert.
+    - `RemarksRepository` & `HiveRemarksRepository`: implements identical backoff checks, locked term error detection, and `getRejectedRemarks()` query.
+    - `ScoresRepository` & `HiveScoresRepository`: applies backoff filtering to score drafts; unqueues dead submissions from `pending_submissions_box` when RPC encounters a locked term error, marking the assignment's local scores `rejected_locked` with explanatory text.
+  - **Cross-Queue Visibility & Global Sync:**
+    - Created `QueueItemCount`, `CrossQueueSyncStatus`, and `GlobalSyncResult` models (`mobile/lib/features/sync/models/queue_sync_status.dart`).
+    - Implemented `crossQueueSyncStatusProvider` and `globalSyncNotifierProvider` (`mobile/lib/features/sync/providers/global_sync_provider.dart`), aggregating real-time counts across Attendance, Remarks, and Scores, and executing sequential manual flushes (`isManual: true`).
+    - `HomeScreen` (`mobile/lib/features/home/screens/home_screen.dart`): added dedicated "Offline Write Queues" card with live breakdown badges per queue, terminal rejection warning banner with contact guidance, and "Sync Everything" button disabled when offline.
+    - Added distinct `Rejected (Term Locked)` visual badges with tooltip explanations across `AttendanceScreen`, `RemarksScreen`, and `ScoresheetScreen`.
+  - **Quality Gates & Test Suite:**
+    - Backoff policy tests (`test/sync/sync_backoff_policy_test.dart`): 5 unit tests verifying 0s/30s/2m/10m backoff intervals, manual override bypass, elapsed duration comparisons, term locked error pattern matching, and friendly terminal messages.
+    - Global sync tests (`test/sync/global_sync_test.dart`): 5 tests verifying cross-queue status aggregation, empty status defaults, offline guard, unauthenticated guard, and sequential global flush execution.
+    - Repository tests updated with backoff window skipping, manual bypass, and locked term rejection transitions across attendance, remarks, and scores repositories (7 new tests).
+    - Total mobile test suite: 129/129 tests passing cleanly (`flutter test`).
+    - Static analysis: `flutter analyze` completed with 0 errors and 0 warnings.
+    - Build verification: `flutter build bundle` succeeded with code 0.
+    - Root web parity: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (Next.js production build succeeded across all 38 routes).
+- **2026-11-11:** **Separated Junior Secondary (JSS) & Senior Secondary (SSS) Subject Catalog and Offerings (Migration `012`):**
+  - Audited physical Primary/Nursery (`2000`), Junior Secondary (`2500`), and Senior Secondary (`2700` base sheet + `Al-Qira'ah`) report card templates to fix the historical bug where `sss` received the identical 25-subject `jss` list in migration `006`.
+  - Created `supabase/migrations/012_fix_jss_and_sss_subject_catalog.sql`:
+    - Expanded master `subjects` catalog to **43 unique subjects** across all three sections, adding Senior Secondary subjects (`Morphology`/`MRP`, `Balaga`/`BAL`, `Government`/`GOV`, `Literature in English`/`LEN`, `Arabic Literature`/`ARL`, `Biology`/`BIO`, `Economics`/`ECO`, `Physics`/`PHY`, `Chemistry`/`CHM`, `Commerce`/`CMR`), sharing `Computer Science` (`COM`) across Primary/JSS/SSS, and fixing `'Uluwul Qur''an'` to `'Ulumul Qur''an'` (`ULQ`).
+    - Replaced `seed_default_catalog_and_offerings()` to cleanly seed **20 Primary**, **25 JSS** (excluding Physics/Chemistry/Biology/Commerce/etc.), and **28 SSS** offerings (both `Tafsir` and `Al-Qira'ah` included alongside Senior Secondary subjects; excluding JSS-only `Azkaar`, `Ta'beer`, `Basic Science`, `Basic Technology`, `C.C.A`, `Social Studies`, `Business Studies`).
+    - Added safe cleanup removing or deactivating erroneous legacy JSS offerings from `sss`.
+  - Updated `OFFICIAL_SUBJECT_ARABIC` in `src/lib/reports/engine.ts` with official Arabic titles for all 10 Senior Secondary additions (`الصرف`, `البلاغة`, `علم السياسة`, `الأدب الغربي`, `الأدب العربي`, `علم الأحياء`, `علم الإقتصاد`, `الفيزياء`, `كيمياء`, `علم التجارة`).
+  - Updated `SubjectCatalogManager` (`src/components/admin/subject-catalog-manager.tsx`) copy (`Seed School Default Catalog (20 Primary / 25 JSS / 28 SSS)`) and initialized `selectedSection` to `"jss"` for `secondary`-scoped admins.
+  - Added automated schema/catalog parity and Arabic resolution tests in `scripts/test-phase3.ts` (10 new assertions) and `scripts/test-phase5.ts` (18 new assertions).
+  - Verified full web suite (`npx tsc --noEmit`, `npm run lint`, `npm run build`, and `npm test` — 172/172 tests passing across Phases 2–8), fixed `scripts/wipe-data.ts` to clear tables before `auth.users` (with infinite-retry guard), and executed `scripts/wipe-data.ts` leaving all 19 tables, `auth.users`, and storage buckets at 0 rows / 0 files for clean manual testing.
+
+
 
 
 

@@ -115,7 +115,7 @@ export const OFFICIAL_SUBJECT_ARABIC: Record<string, string> = {
   DRW: "الرسم",
   SOC: "العلوم الاجتماعية",
 
-  // Secondary additions (25 subjects)
+  // Junior Secondary (JSS) additions
   MAH: "المحفوظة",
   FIQ: "الفقه",
   IML: "الإملاء",
@@ -129,6 +129,18 @@ export const OFFICIAL_SUBJECT_ARABIC: Record<string, string> = {
   AGR: "علم الزراعة",
   BUS: "علم التجارة",
   RDG: "المطالعة",
+
+  // Senior Secondary (SSS) additions
+  MRP: "الصرف",
+  BAL: "البلاغة",
+  GOV: "علم السياسة",
+  LEN: "الأدب الغربي",
+  ARL: "الأدب العربي",
+  BIO: "علم الأحياء",
+  ECO: "علم الإقتصاد",
+  PHY: "الفيزياء",
+  CHM: "كيمياء",
+  CMR: "علم التجارة",
 };
 
 /**

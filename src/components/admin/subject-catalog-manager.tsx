@@ -67,7 +67,7 @@ export function SubjectCatalogManager({
 
   // Section Offering Selection Form state
   const [selectedSection, setSelectedSection] = React.useState<"primary" | "jss" | "sss">(
-    profile.section_scope === "primary" ? "primary" : "primary"
+    profile.section_scope === "secondary" ? "jss" : "primary"
   );
   const [selectedSubjectId, setSelectedSubjectId] = React.useState<string>("");
 
@@ -218,12 +218,12 @@ export function SubjectCatalogManager({
             {isSeeding ? (
               <>
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                Seeding 45 Subjects...
+                Seeding 43 Catalog Subjects...
               </>
             ) : (
               <>
                 <Sparkles className="mr-1.5 h-3.5 w-3.5 text-amber-200" />
-                Seed School Default Catalog (20 Primary / 25 Secondary)
+                Seed School Default Catalog (20 Primary / 25 JSS / 28 SSS)
               </>
             )}
           </Button>

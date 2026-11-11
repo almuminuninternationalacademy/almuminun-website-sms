@@ -20,31 +20,8 @@ async function wipeDatabase() {
   console.log("       AL-MUMINUN COMPLETE DATA WIPE SCRIPT       ");
   console.log("==================================================\n");
 
-  // Step 1: Delete all auth users (cascades to profiles)
-  console.log("1. Deleting all users from auth.users...");
-  let deletedUsersCount = 0;
-  while (true) {
-    const { data, error } = await adminClient.auth.admin.listUsers({ perPage: 100 });
-    if (error) {
-      console.error("Error listing auth users:", error);
-      break;
-    }
-    if (!data || data.users.length === 0) {
-      break;
-    }
-    for (const u of data.users) {
-      const { error: delErr } = await adminClient.auth.admin.deleteUser(u.id);
-      if (delErr) {
-        console.error(`Failed to delete user ${u.id} (${u.email}):`, delErr);
-      } else {
-        deletedUsersCount++;
-      }
-    }
-  }
-  console.log(`  ✓ Deleted ${deletedUsersCount} users from auth.users.`);
-
-  // Step 2: Delete table rows in FK-safe order
-  console.log("\n2. Deleting table rows in FK-safe order...");
+  // Step 1: Delete table rows in FK-safe order FIRST (so FK refs to profiles don't block auth.users deletion)
+  console.log("1. Deleting table rows in FK-safe order...");
 
   const tablesToClear = [
     { name: "subject_scores", filterCol: "id", filterVal: "00000000-0000-0000-0000-000000000000" },
@@ -82,6 +59,32 @@ async function wipeDatabase() {
       console.log(`  ✓ Cleared table: ${table.name}`);
     }
   }
+
+  // Step 2: Delete all auth users after profiles & referencing rows are cleared
+  console.log("\n2. Deleting all users from auth.users...");
+  let deletedUsersCount = 0;
+  const failedUserIds = new Set<string>();
+  while (true) {
+    const { data, error } = await adminClient.auth.admin.listUsers({ perPage: 100 });
+    if (error) {
+      console.error("Error listing auth users:", error);
+      break;
+    }
+    const remaining = (data?.users ?? []).filter((u) => !failedUserIds.has(u.id));
+    if (remaining.length === 0) {
+      break;
+    }
+    for (const u of remaining) {
+      const { error: delErr } = await adminClient.auth.admin.deleteUser(u.id);
+      if (delErr) {
+        console.error(`Failed to delete user ${u.id} (${u.email}):`, delErr.message);
+        failedUserIds.add(u.id);
+      } else {
+        deletedUsersCount++;
+      }
+    }
+  }
+  console.log(`  ✓ Deleted ${deletedUsersCount} users from auth.users.`);
 
   // Step 3: Clear storage buckets
   console.log("\n3. Clearing Supabase Storage buckets...");

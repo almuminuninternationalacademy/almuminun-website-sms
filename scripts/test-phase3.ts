@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import {
   sessionSchema,
   classSchema,
@@ -5,6 +7,7 @@ import {
   studentOnboardingSchema,
   bulkStudentRowSchema,
 } from "../src/lib/admin/schema";
+import { OFFICIAL_SUBJECT_ARABIC } from "../src/lib/reports/engine";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
 import * as dotenv from "dotenv";
@@ -99,6 +102,74 @@ async function runPhase3Tests() {
     enrollmentYear: 2026,
   });
   assert(validBulk.success, "bulkStudentRowSchema accepts valid CSV row payload");
+
+  // ----------------------------------------------------
+  // TEST GROUP 1b: Section Subject Catalog Parity (Primary / JSS / SSS)
+  // ----------------------------------------------------
+  console.log("\n[Group 1b] Section Subject Catalog Parity (Migration 012):");
+
+  const migration012Path = path.join(
+    process.cwd(),
+    "supabase",
+    "migrations",
+    "012_fix_jss_and_sss_subject_catalog.sql"
+  );
+  const sql012 = fs.readFileSync(migration012Path, "utf8");
+
+  const masterBlock = sql012.match(/SELECT \* FROM \(VALUES([\s\S]*?)\) AS t\(name, abbreviation\)/);
+  const subjectEntries = [...(masterBlock?.[1] ?? "").matchAll(/\('([^']+(?:''[^']*)*)',\s*'([A-Z]+)'\)/g)].map(
+    (m) => ({
+      name: m[1].replace(/''/g, "'"),
+      abbreviation: m[2],
+    })
+  );
+  const uniqueAbbrs = new Set(subjectEntries.map((s) => s.abbreviation));
+  assert(
+    subjectEntries.length === 43 && uniqueAbbrs.size === 43,
+    `Migration 012 defines 43 unique master catalog subjects (found ${subjectEntries.length}, unique ${uniqueAbbrs.size})`
+  );
+  assert(
+    subjectEntries.every((s) => subjectSchema.safeParse(s).success),
+    "All 43 master catalog subjects satisfy subjectSchema validation"
+  );
+  assert(
+    subjectEntries.some((s) => s.abbreviation === "ULQ" && s.name === "Ulumul Qur'an"),
+    "Migration 012 fixes ULQ spelling to Ulumul Qur'an"
+  );
+  assert(
+    subjectEntries.every((s) => Boolean(OFFICIAL_SUBJECT_ARABIC[s.abbreviation])),
+    "Every catalog subject abbreviation has an Arabic mapping in OFFICIAL_SUBJECT_ARABIC"
+  );
+
+  function extractSectionAbbrs(section: "primary" | "jss" | "sss"): string[] {
+    const regex = new RegExp(`'${section}',\\s*ARRAY\\[([\\s\\S]*?)\\]`, "m");
+    const match = sql012.match(regex);
+    return [...(match?.[1] ?? "").matchAll(/'([A-Z]+)'/g)].map((m) => m[1]);
+  }
+
+  const primaryAbbrs = extractSectionAbbrs("primary");
+  const jssAbbrs = extractSectionAbbrs("jss");
+  const sssAbbrs = extractSectionAbbrs("sss");
+
+  assert(primaryAbbrs.length === 20 && new Set(primaryAbbrs).size === 20, `Primary has 20 unique offerings (got ${primaryAbbrs.length})`);
+  assert(jssAbbrs.length === 25 && new Set(jssAbbrs).size === 25, `JSS has 25 unique offerings (got ${jssAbbrs.length})`);
+  assert(sssAbbrs.length === 28 && new Set(sssAbbrs).size === 28, `SSS has 28 unique offerings (got ${sssAbbrs.length})`);
+
+  const sssOnly = ["MRP", "BAL", "GOV", "LEN", "ARL", "BIO", "ECO", "PHY", "CHM", "CMR"];
+  const jssOnlyNotInSss = ["AZK", "TAB", "BSC", "BTC", "CCA", "SOC", "BUS"];
+
+  assert(
+    sssOnly.every((code) => sssAbbrs.includes(code) && !jssAbbrs.includes(code) && !primaryAbbrs.includes(code)),
+    "Senior Secondary subjects (PHY, CHM, BIO, ECO, CMR, GOV, LEN, ARL, MRP, BAL) are offered in SSS only and excluded from JSS/Primary"
+  );
+  assert(
+    jssOnlyNotInSss.every((code) => jssAbbrs.includes(code) && !sssAbbrs.includes(code)),
+    "JSS subjects not offered in SSS (BSC, BTC, CCA, BUS, SOC, AZK, TAB) are excluded from SSS default offerings"
+  );
+  assert(
+    sssAbbrs.includes("TAF") && sssAbbrs.includes("QIR"),
+    "SSS default offerings include both Tafsir (TAF) and Al-Qira'ah (QIR)"
+  );
 
   // ----------------------------------------------------
   // TEST GROUP 2: Live Supabase Database Integrations
