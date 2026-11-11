@@ -1,0 +1,51 @@
+name: almuminun_mobile
+description: "Al-Mu’minun International Academy — Teacher Mobile Application (Phase 9 Offline-First SMS)"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Backend & Authentication (Supabase PostgreSQL + Auth + RLS)
+  supabase_flutter: ^2.8.0
+
+  # Offline-First Architecture & Local Persistence
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  connectivity_plus: ^6.1.1
+
+  # Secure Storage (Encrypted token & credential storage)
+  flutter_secure_storage: ^9.2.2
+
+  # State Management
+  flutter_riverpod: ^2.6.1
+
+  # Routing & Navigation
+  go_router: ^14.6.2
+
+  # Design System, Typography & UI Icons (Matching Web Tokens)
+  google_fonts: ^6.2.1
+  lucide_icons_flutter: ^4.0.2
+  cupertino_icons: ^1.0.8
+
+  # Localization, Date & Number Formatting (Bilingual EN/AR)
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.4.13
+  hive_generator: ^2.0.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/
+
