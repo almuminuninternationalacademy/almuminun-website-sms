@@ -47,10 +47,20 @@ export default async function TeacherAttendancePage({ searchParams }: PageProps)
   // 2. Check profile role
   const isAdmin = profile.role === "admin";
 
-  // 3. Find Form Master assignment
+  // 3. Find Form Master assignment (prefer user's own homeroom class first, even if also an admin)
   let classId = params.classId;
   if (!classId) {
-    if (isAdmin) {
+    const { data: fmRow } = await supabase
+      .from("class_teachers")
+      .select("class_id")
+      .eq("teacher_id", user.id)
+      .eq("term_id", currentTerm.id)
+      .limit(1)
+      .maybeSingle();
+
+    classId = fmRow?.class_id;
+
+    if (!classId && isAdmin) {
       // Pick first class
       const { data: firstClass } = await supabase
         .from("classes")
@@ -58,16 +68,6 @@ export default async function TeacherAttendancePage({ searchParams }: PageProps)
         .limit(1)
         .single();
       classId = firstClass?.id;
-    } else {
-      const { data: fmRow } = await supabase
-        .from("class_teachers")
-        .select("class_id")
-        .eq("teacher_id", user.id)
-        .eq("term_id", currentTerm.id)
-        .limit(1)
-        .maybeSingle();
-
-      classId = fmRow?.class_id;
     }
   }
 

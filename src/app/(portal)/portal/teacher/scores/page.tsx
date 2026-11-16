@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/auth/session";
+import { getWorkspaceContext } from "@/lib/portal/workspaces.server";
 import { createClient } from "@/lib/supabase/server";
 import { ScoreSheetManager, type AssignmentOption } from "@/components/teacher/score-sheet-manager";
 import { Card } from "@/components/ui/card";
@@ -41,8 +42,9 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
     );
   }
 
-  // 2. Check profile role
+  // 2. Check profile role & subject teacher workspace status
   const isAdmin = profile.role === "admin";
+  const { workspaces } = await getWorkspaceContext();
 
   // 3. Query teacher subject assignments for active term
   let assignmentsQuery = supabase
@@ -69,7 +71,9 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
     `)
     .eq("term_id", currentTerm.id);
 
-  if (!isAdmin) {
+  // Scope to the user's own assignments whenever they are a teacher or an admin who
+  // holds Subject Teacher assignments of their own.
+  if (!isAdmin || workspaces.hasSubjectTeacherRole) {
     assignmentsQuery = assignmentsQuery.eq("teacher_id", user.id);
   }
 

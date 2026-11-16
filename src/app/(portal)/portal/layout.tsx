@@ -1,21 +1,36 @@
 import * as React from "react";
 import { requireAuth } from "@/lib/auth/session";
+import { getWorkspaceContext } from "@/lib/portal/workspaces.server";
 import { PortalHeader } from "@/components/portal/portal-header";
 import { PortalSidebar } from "@/components/portal/portal-sidebar";
+import { WorkspaceTracker } from "@/components/portal/workspace-tracker";
 
 export default async function PortalLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, profile } = await requireAuth();
+  const [{ user, profile }, { workspaces, lastActiveWorkspace }] = await Promise.all([
+    requireAuth(),
+    getWorkspaceContext(),
+  ]);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50/50 dark:bg-zinc-950 text-foreground">
-      <PortalHeader profile={profile} userEmail={user.email ?? ""} />
+      <WorkspaceTracker workspaces={workspaces} />
+      <PortalHeader
+        profile={profile}
+        userEmail={user.email ?? ""}
+        workspaces={workspaces}
+        lastActiveWorkspace={lastActiveWorkspace}
+      />
 
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
-        <PortalSidebar profile={profile} />
+        <PortalSidebar
+          profile={profile}
+          workspaces={workspaces}
+          lastActiveWorkspace={lastActiveWorkspace}
+        />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 overflow-y-auto">
           {children}

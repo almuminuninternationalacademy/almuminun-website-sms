@@ -81,14 +81,12 @@ export async function loginAction(input: LoginInput): Promise<AuthActionResult> 
     targetRole = profile?.role;
   }
 
-  if (targetRole === "admin") {
-    return { success: true, redirectTo: "/portal/admin" };
-  } else if (targetRole === "teacher") {
-    return { success: true, redirectTo: "/portal/teacher" };
-  } else if (targetRole === "parent") {
+  if (targetRole === "parent") {
     return { success: true, redirectTo: "/portal/parent" };
   }
 
+  // Staff (admin / teacher) land on /portal, which evaluates getUserWorkspaces
+  // and the last-active workspace cookie to route to their primary or remembered tab.
   return { success: true, redirectTo: "/portal" };
 }
 

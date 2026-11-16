@@ -1,0 +1,692 @@
+[
+  {
+    "name": "Abubakar Musa Abdullahi",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Aisha Musa Abdullahi",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Fatima Abdulrazak",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Idris Yusuf",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Muhammad Sani Adam",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Muheezah Mustapha",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Juwairiyya Mustapha",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Zainab Musa Abdullahi",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Awwal Mustapha",
+    "class_name": "Nursery 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulsalam Abdulrahman",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Akeem Ayman Olayemi",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulfattah Ibrahim",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Aliyu Ahmad Abdulrahman",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Musa Hassan Gambo",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Muhammed Gbadamosi",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Hauwa Sulaiman",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Surraiyah Abdullahi",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Khadijah Hassan",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Khadijah Rabiu Sulaiman",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Maimuna Yusuf",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Zaynab Saeed",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Ilham Abubakar",
+    "class_name": "Nursery 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdullahi Ismail",
+    "class_name": "Nursery 3",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Abdullahi Alamin Mahmud",
+    "class_name": "Nursery 3",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Hana Firdausi Mustapha",
+    "class_name": "Nursery 3",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdul-Fattah Abdus-Salam",
+    "class_name": "Primary 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulmuiz Rabiu",
+    "class_name": "Primary 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdul-Rahman Yahya",
+    "class_name": "Primary 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Tijani Jibril",
+    "class_name": "Primary 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Adnan Yusuf",
+    "class_name": "Primary 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Basira Rabiu",
+    "class_name": "Primary 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Fatima Ismail",
+    "class_name": "Primary 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulakeem Abdulrahaman",
+    "class_name": "Primary 2",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulkareem Umar Faruk",
+    "class_name": "Primary 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulrasaq Sheriffdeen",
+    "class_name": "Primary 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulsalam Abdulazeez",
+    "class_name": "Primary 2",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Gbadamosi Abdulmajeed",
+    "class_name": "Primary 2",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Kabir Abdulrahaman",
+    "class_name": "Primary 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Kabiru Hafsah Opeyemi",
+    "class_name": "Primary 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Rabiu Suleiman Fatima",
+    "class_name": "Primary 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Khadijah Zodi",
+    "class_name": "Primary 2",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Fatimah Mustapha",
+    "class_name": "Primary 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdul-Rahman Abdullahi",
+    "class_name": "Primary 3",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Suleiman Abdullahi",
+    "class_name": "Primary 3",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Suleiman Lawal",
+    "class_name": "Primary 3",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Usman Abdullahi",
+    "class_name": "Primary 3",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Aisha Mustapha",
+    "class_name": "Primary 3",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdullahi Rabiu",
+    "class_name": "Primary 4",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulmuiz Gbadamosi",
+    "class_name": "Primary 4",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulrazak Ismail",
+    "class_name": "Primary 4",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulwahab Abdulqadir",
+    "class_name": "Primary 4",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulsemiu Khalid",
+    "class_name": "Primary 4",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Shamsudeen M. Lawal",
+    "class_name": "Primary 4",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Imrana Mustapha",
+    "class_name": "Primary 4",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Amina Ahmed",
+    "class_name": "Primary 4",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Fatima Abdullahi",
+    "class_name": "Primary 4",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Mardiyya Abdulkareem",
+    "class_name": "Primary 4",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Muhammad Khalid Murtala",
+    "class_name": "JSS 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulroqeeb Saheed",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Jamaldeen Salahudeen",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulazeez Bello",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Muhammad Tiamiyu A.",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Umar Muhammad Bashir",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Mubarak Yahaya",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Muhammad Marwan Mustapha K.",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Yusuf Mustafa Kuchiko",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdullahi Idris",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Waliyu Maruf",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Hauwau Abdullahi Dalhat",
+    "class_name": "JSS 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Sakina Yusuf",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Asma'u Mudasir",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Zainab Hassan",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Aisha Garba Usman",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Asma'u Abubakar Aliyu",
+    "class_name": "JSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulazeez Aisha",
+    "class_name": "JSS 2",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulrahman Aisha",
+    "class_name": "JSS 2",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulrazaq Nusaiba",
+    "class_name": "JSS 2",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulsemiu Mariam",
+    "class_name": "JSS 2",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Bashir Fatila",
+    "class_name": "JSS 2",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Dahiru Amal",
+    "class_name": "JSS 2",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Hassan Salma",
+    "class_name": "JSS 2",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Ibrahim (surname unclear)",
+    "class_name": "JSS 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Kabiru Aisha",
+    "class_name": "JSS 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Yusuf Lawal Surajiyya",
+    "class_name": "JSS 2",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Ishola Abdulqoyum",
+    "class_name": "JSS 3",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Jimoh Abdulwarith",
+    "class_name": "JSS 3",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Mikhail Abdullah",
+    "class_name": "JSS 3",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Murtador Ibrahim",
+    "class_name": "JSS 3",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Yusuf Abdulrauf Lawal",
+    "class_name": "JSS 3",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Ismail Rukayyah",
+    "class_name": "JSS 3",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Yusuf Rofiyat",
+    "class_name": "JSS 3",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulsamad Abdulsalam",
+    "class_name": "SSS 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulsamad Idris",
+    "class_name": "SSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulmalik Abdulganiyu",
+    "class_name": "SSS 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulqudus Abdulganiyu",
+    "class_name": "SSS 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulsalam Abdulwahid",
+    "class_name": "SSS 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Abubakar Kazeem",
+    "class_name": "SSS 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Abubakar Mohammed",
+    "class_name": "SSS 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulsobur Tajudeen",
+    "class_name": "SSS 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Uthman Abdulwaliyu",
+    "class_name": "SSS 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Zikrullah Abdulganiyu",
+    "class_name": "SSS 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulrazak Abdullateef",
+    "class_name": "SSS 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Khalid Ishola",
+    "class_name": "SSS 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Tajudeen Ismail",
+    "class_name": "SSS 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Fuhad Solihu",
+    "class_name": "SSS 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Abdulrazak Yusuf",
+    "class_name": "SSS 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Mu'minnah Abdulganiyu",
+    "class_name": "SSS 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Habibat Abdullah",
+    "class_name": "SSS 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Monsurat Abdulwaheed",
+    "class_name": "SSS 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Hikmat Hussain",
+    "class_name": "SSS 1",
+    "enrollment_year": 2024,
+    "form_master": ""
+  },
+  {
+    "name": "Hafsat Ibrahim",
+    "class_name": "SSS 1",
+    "enrollment_year": 2023,
+    "form_master": ""
+  },
+  {
+    "name": "Fatiha Ojo",
+    "class_name": "SSS 1",
+    "enrollment_year": 2025,
+    "form_master": ""
+  },
+  {
+    "name": "Hajara Rabiu",
+    "class_name": "SSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Aisha Yusuf",
+    "class_name": "SSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  },
+  {
+    "name": "Rahamat Mohammed",
+    "class_name": "SSS 1",
+    "enrollment_year": 2026,
+    "form_master": ""
+  }
+]

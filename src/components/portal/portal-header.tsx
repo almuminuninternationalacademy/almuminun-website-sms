@@ -3,8 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { signOutAction } from "@/lib/auth/actions";
 import type { Profile } from "@/lib/auth/session";
+import {
+  WORKSPACE_META,
+  resolveActiveWorkspace,
+  resolveLandingPath,
+  type UserWorkspaces,
+  type WorkspaceId,
+} from "@/lib/portal/workspaces";
+import { WorkspaceSwitcher } from "@/components/portal/workspace-switcher";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -26,9 +35,17 @@ import {
 interface PortalHeaderProps {
   profile: Profile;
   userEmail: string;
+  workspaces: UserWorkspaces;
+  lastActiveWorkspace: WorkspaceId | null;
 }
 
-export function PortalHeader({ profile, userEmail }: PortalHeaderProps) {
+export function PortalHeader({
+  profile,
+  userEmail,
+  workspaces,
+  lastActiveWorkspace,
+}: PortalHeaderProps) {
+  const pathname = usePathname();
   const [isSigningOut, startSignOut] = React.useTransition();
 
   const handleSignOut = () => {
@@ -37,12 +54,19 @@ export function PortalHeader({ profile, userEmail }: PortalHeaderProps) {
     });
   };
 
+  const activeWorkspace = resolveActiveWorkspace(pathname, workspaces, lastActiveWorkspace);
+  const homeHref = activeWorkspace
+    ? WORKSPACE_META[activeWorkspace].homeHref
+    : resolveLandingPath(profile.role, workspaces, lastActiveWorkspace);
+
   const roleLabel =
     profile.role === "admin"
       ? profile.job_title || "Administrator"
-      : profile.role === "teacher"
-      ? "Teacher / Form Master"
-      : "Parent";
+      : profile.role === "parent"
+      ? "Parent"
+      : activeWorkspace
+      ? WORKSPACE_META[activeWorkspace].label
+      : "Teacher";
 
   const scopeLabel =
     profile.section_scope === "primary"
@@ -53,11 +77,11 @@ export function PortalHeader({ profile, userEmail }: PortalHeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-xs">
-      <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Brand & School Logo */}
         <div className="flex items-center gap-3">
           <Link
-            href={profile.role === "admin" ? "/portal/admin" : "/portal/teacher"}
+            href={homeHref}
             className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 border border-border/60 shadow-xs p-1">
@@ -81,7 +105,7 @@ export function PortalHeader({ profile, userEmail }: PortalHeaderProps) {
           </Link>
 
           {/* Academic Context Badges (Desktop) */}
-          <div className="hidden md:flex items-center gap-2 ml-4 pl-4 border-l border-border/60">
+          <div className="hidden lg:flex items-center gap-2 ml-4 pl-4 border-l border-border/60">
             <Badge
               variant="outline"
               className="text-xs font-medium bg-blue-500/5 text-blue-700 dark:text-blue-400 border-blue-500/20 flex items-center gap-1.5 py-0.5"
@@ -90,7 +114,7 @@ export function PortalHeader({ profile, userEmail }: PortalHeaderProps) {
               <span>2026/2027 Session</span>
             </Badge>
 
-            {profile.role === "admin" && (
+            {profile.role === "admin" && activeWorkspace === "admin" && (
               <Badge
                 variant="outline"
                 className="text-xs font-medium bg-slate-500/5 text-slate-700 dark:text-slate-300 border-border/80 flex items-center gap-1.5 py-0.5"
@@ -102,9 +126,16 @@ export function PortalHeader({ profile, userEmail }: PortalHeaderProps) {
           </div>
         </div>
 
+        {/* Multi-Role Workspace Switcher (renders only when user holds >= 2 workspaces) */}
+        <div className="flex items-center">
+          <WorkspaceSwitcher
+            workspaces={workspaces}
+            lastActiveWorkspace={lastActiveWorkspace}
+          />
+        </div>
+
         {/* User Profile & Actions */}
         <div className="flex items-center gap-3">
-          {/* Role badge */}
           <div className="hidden sm:flex flex-col items-end text-right">
             <span className="text-xs font-semibold text-foreground leading-tight">
               {profile.full_name}
@@ -143,7 +174,7 @@ export function PortalHeader({ profile, userEmail }: PortalHeaderProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem>
                 <Link
-                  href={profile.role === "admin" ? "/portal/admin" : "/portal/teacher"}
+                  href={homeHref}
                   className="cursor-pointer flex items-center gap-2 w-full"
                 >
                   <User className="h-4 w-4" />

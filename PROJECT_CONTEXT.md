@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the single source of truth for architectural decisions made on this project. It is meant to be read by AI coding agents (and future contributors) for context awareness before generating code. Update this file every time a new decision is locked in — do not let decisions live only in chat history.
 
-**Last updated:** 2026-11-11 (JSS vs SSS Subject Catalog Separation Migration 012, Bilingual Report Engine Parity, Full Database Wipe for Clean Manual Testing)
+**Last updated:** 2026-11-16 (Multi-Role Workspace Switcher, `getUserWorkspaces` Active-Role Discovery, Scoped Sidebar Navigation & Remembered Workspace Preference)
 
 ---
 
@@ -158,6 +158,13 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
 - **3 Academic Sections:** `primary` (includes Nursery), `jss`, `sss`.
 - **2 Admin Scopes:** `primary` (Head of Primary) and `secondary` (Principal covers JSS+SSS).
 - **Two-layer subject model:** `subjects` (global catalog) and `section_subjects` (per-section offerings). Default catalog (`012_fix_jss_and_sss_subject_catalog.sql`) seeds 43 unique subjects split accurately into `primary` (20), `jss` (25), and `sss` (28 — including both `Tafsir` and `Al-Qira'ah`, plus Senior Secondary subjects such as `Physics`, `Chemistry`, `Biology`, `Commerce`, `Economics`, `Government`, `Literature in English`, `Arabic Literature`, `Morphology`, and `Balaga`).
+- **Multi-Role Workspace Switcher & Active-Role Discovery (`src/lib/portal/workspaces.ts`, `src/lib/portal/workspaces.server.ts`):**
+  - A single staff member can concurrently hold up to three functional roles in the active term: **Admin** (`profiles.role === 'admin'`), **Form Master** (`class_teachers` rows > 0 for the active term), and **Subject Teacher** (`teacher_subject_assignments` rows > 0 for the active term).
+  - `getUserWorkspaces(userId, profile, activeTermId)` evaluates `{ hasAdminRole, hasFormMasterRole, hasSubjectTeacherRole }` and is wrapped in request-scoped `React.cache()` via `getWorkspaceContext()` so `PortalLayout` (`PortalHeader` + `PortalSidebar`) and page components share a single lookup per request.
+  - **Conditional Switcher:** `WorkspaceSwitcher` renders in `PortalHeader` only when a user holds **2 or more** workspaces (`shouldShowWorkspaceSwitcher`). Single-workspace users (Admin-only, Form-Master-only, Subject-Teacher-only) and unassigned teachers see no tab bar.
+  - **Scoped Sidebar Regrouping:** `PortalSidebar` renders strictly the navigation items belonging to the active workspace (`Admin`: 8 links; `Form Master`: Homeroom Overview `/portal/teacher/homeroom`, Attendance Register, Subject Enrollment Exemptions, Term Remarks; `Subject Teacher`: Assigned Subjects Overview `/portal/teacher/subjects`, CA & Exam Scoresheets). Teachers never see links for roles they do not hold, and provisioned teachers with zero assignments for the active term land on a clear *"Not Yet Assigned This Term"* screen at `/portal/teacher`.
+  - **Tie-Break & Remembered Preference:** Canonical workspace priority is `admin` → `form_master` → `subject_teacher` (Form Master precedes Subject Teacher for dual-role non-admin teachers because morning attendance is a daily duty whereas scoresheets are periodic). `WorkspaceTracker` records the user's last-active workspace in the `alm_active_workspace` cookie (`SameSite=Lax`), which `resolvePrimaryWorkspace` re-validates against the user's currently held roles on each visit.
+  - **Strict Attendance RLS (Deliberately Unchanged):** Per the locked academic model, daily class attendance is owned specifically by the **Form Master** role (`attendance_insert_form_master` / `attendance_update_form_master` requiring a `class_teachers` row for that class and term), **not** by the Admin role generally (`attendance_select_admin` is read-only). No `attendance_insert_admin` policy was added: an Administrator who is also the assigned Form Master for a class already receives full write access via their `class_teachers` row, whereas an Administrator who is not that class's Form Master cannot record its attendance.
 - **Submission & Publishing mechanism (Phases 4 & 5):**
   - Subject Teachers submit scores via `submit_subject_scores(p_assignment_id)`.
   - Once all assignments for a class and term are submitted, status auto-advances to `scores_complete`.
@@ -667,6 +674,21 @@ Building upon the locked mobile architecture and the 144 resolved dependencies i
   - Updated `SubjectCatalogManager` (`src/components/admin/subject-catalog-manager.tsx`) copy (`Seed School Default Catalog (20 Primary / 25 JSS / 28 SSS)`) and initialized `selectedSection` to `"jss"` for `secondary`-scoped admins.
   - Added automated schema/catalog parity and Arabic resolution tests in `scripts/test-phase3.ts` (10 new assertions) and `scripts/test-phase5.ts` (18 new assertions).
   - Verified full web suite (`npx tsc --noEmit`, `npm run lint`, `npm run build`, and `npm test` — 172/172 tests passing across Phases 2–8), fixed `scripts/wipe-data.ts` to clear tables before `auth.users` (with infinite-retry guard), and executed `scripts/wipe-data.ts` leaving all 19 tables, `auth.users`, and storage buckets at 0 rows / 0 files for clean manual testing.
+- **2026-11-16:** **Implemented Multi-Role Workspace Switcher & Scoped Portal Navigation:**
+  - **Active-Role Discovery (`src/lib/portal/workspaces.ts`, `src/lib/portal/workspaces.server.ts`):**
+    - Implemented `getUserWorkspaces(userId, profile, activeTermId)` and request-cached `getWorkspaceContext()` returning `{ hasAdminRole, hasFormMasterRole, hasSubjectTeacherRole }` from `profiles.role`, `class_teachers`, and `teacher_subject_assignments` for the active term.
+  - **Workspace Tab Switcher & Tracker (`src/components/portal/workspace-switcher.tsx`, `src/components/portal/workspace-tracker.tsx`):**
+    - Added `WorkspaceTabs` / `WorkspaceSwitcher` in `PortalHeader` (`src/components/portal/portal-header.tsx`), rendering only the workspaces the signed-in user holds and hiding completely when the user holds fewer than 2 workspaces.
+    - Added `WorkspaceTracker` persisting the user's last-visited workspace in cookie `alm_active_workspace`, validated server-side against currently held roles on every request.
+  - **Sidebar Regrouping & Dedicated Role Overviews (`src/components/portal/portal-sidebar.tsx`):**
+    - Replaced the flattened 5-link teacher sidebar with workspace-scoped navigation: **Admin** (8 links), **Form Master** (`Homeroom Overview` at `/portal/teacher/homeroom`, `Attendance Register`, `Subject Enrollment Exemptions`, `Term Remarks`), and **Subject Teacher** (`Assigned Subjects Overview` at `/portal/teacher/subjects`, `CA & Exam Scoresheets`).
+    - Updated `/portal/teacher/page.tsx` to redirect assigned teachers to their primary/remembered teaching workspace and render a clear *"Not Yet Assigned This Term"* empty state for provisioned teachers with zero active-term assignments.
+    - Updated default class/assignment resolution in `attendance/page.tsx`, `enrollments/page.tsx`, `remarks/page.tsx`, and `scores/page.tsx` so dual-role Admins (e.g., a Principal who is also a Form Master or Subject Teacher) default to their own assigned homeroom class and subject offerings first.
+  - **Attendance Scope Decision:** Left `public.attendance` RLS strictly unchanged (`attendance_insert_form_master` / `attendance_update_form_master` gated on `class_teachers.teacher_id = auth.uid()`; no `attendance_insert_admin` policy added).
+  - **Verification & Automated Tests (`scripts/test-workspaces.ts`):**
+    - Added 54 automated assertions covering all 6 role-combination edge cases, switcher visibility & static HTML rendering, sidebar link scoping, tie-break rules (`admin` → `form_master` → `subject_teacher`), cookie persistence & stale-cookie fallback, and `/portal/admin/*` vs `/portal/teacher/*` route guards.
+    - All verification gates passed: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (37/37 routes compiled cleanly), and `npx tsx scripts/test-workspaces.ts` (54/54 tests passing).
+
 
 
 

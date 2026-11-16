@@ -1,0 +1,807 @@
+[
+  {
+    "id": "ac2270ff-7f60-42dd-84d2-94b123b8352f",
+    "admission_number": "ALM/2026/0002",
+    "name": "Abubakar Musa Abdullahi",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "369e0bc7-d9a2-4f71-a19f-47973da7ae57",
+    "admission_number": "ALM/2026/0003",
+    "name": "Aisha Musa Abdullahi",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "ff9cb5be-a7ac-40d3-b2fc-3989bc119a56",
+    "admission_number": "ALM/2026/0004",
+    "name": "Fatima Abdulrazak",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "7447dcf8-01fb-4f65-b3c6-190bf3bdc56a",
+    "admission_number": "ALM/2026/0005",
+    "name": "Idris Yusuf",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "69887e7a-1a0d-437d-9d13-6493a93b2945",
+    "admission_number": "ALM/2026/0006",
+    "name": "Muhammad Sani Adam",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "6b57d5ff-08c1-40ef-a965-ea12dc058b91",
+    "admission_number": "ALM/2026/0007",
+    "name": "Muheezah Mustapha",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "aa8cdaf2-bf60-475b-87e1-ae311c47d247",
+    "admission_number": "ALM/2026/0008",
+    "name": "Juwairiyya Mustapha",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "64d7b327-7f8a-40c9-80fc-2d19cf64669f",
+    "admission_number": "ALM/2026/0009",
+    "name": "Zainab Musa Abdullahi",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "a0f5b239-6d11-4c94-a781-11d908d2dc75",
+    "admission_number": "ALM/2026/0010",
+    "name": "Awwal Mustapha",
+    "class_name": "Nursery 1",
+    "year": 2026
+  },
+  {
+    "id": "daba703a-676d-4962-bdf5-d5821692ec88",
+    "admission_number": "ALM/2024/0001",
+    "name": "Abdulsalam Abdulrahman",
+    "class_name": "Nursery 2",
+    "year": 2024
+  },
+  {
+    "id": "5d0cb9fb-79cf-4005-90b0-9ed009303d2a",
+    "admission_number": "ALM/2025/0001",
+    "name": "Akeem Ayman Olayemi",
+    "class_name": "Nursery 2",
+    "year": 2025
+  },
+  {
+    "id": "3563adfa-5257-4a63-95e7-42cec39a806d",
+    "admission_number": "ALM/2025/0002",
+    "name": "Abdulfattah Ibrahim",
+    "class_name": "Nursery 2",
+    "year": 2025
+  },
+  {
+    "id": "ee6b143d-632d-4b82-a6f7-04507e7cd903",
+    "admission_number": "ALM/2026/0011",
+    "name": "Aliyu Ahmad Abdulrahman",
+    "class_name": "Nursery 2",
+    "year": 2026
+  },
+  {
+    "id": "f0b16c60-9ca2-4136-aab4-f71fd72b78b7",
+    "admission_number": "ALM/2025/0003",
+    "name": "Musa Hassan Gambo",
+    "class_name": "Nursery 2",
+    "year": 2025
+  },
+  {
+    "id": "dac60c14-225c-4b97-8740-2a57af46bffb",
+    "admission_number": "ALM/2026/0012",
+    "name": "Muhammed Gbadamosi",
+    "class_name": "Nursery 2",
+    "year": 2026
+  },
+  {
+    "id": "2cd1ad37-424b-4de3-b820-24a2fc443ce7",
+    "admission_number": "ALM/2025/0004",
+    "name": "Hauwa Sulaiman",
+    "class_name": "Nursery 2",
+    "year": 2025
+  },
+  {
+    "id": "533a3b6d-4eb5-4283-965e-c4696cfb7650",
+    "admission_number": "ALM/2025/0005",
+    "name": "Surraiyah Abdullahi",
+    "class_name": "Nursery 2",
+    "year": 2025
+  },
+  {
+    "id": "c07f427b-50dd-4119-b205-33ba6961982c",
+    "admission_number": "ALM/2025/0006",
+    "name": "Khadijah Hassan",
+    "class_name": "Nursery 2",
+    "year": 2025
+  },
+  {
+    "id": "fa56ed5b-f669-46a6-9859-3c47a7e545e5",
+    "admission_number": "ALM/2026/0013",
+    "name": "Khadijah Rabiu Sulaiman",
+    "class_name": "Nursery 2",
+    "year": 2026
+  },
+  {
+    "id": "37c1aefe-05f5-47c7-a9c4-aa0dc619ba99",
+    "admission_number": "ALM/2025/0007",
+    "name": "Maimuna Yusuf",
+    "class_name": "Nursery 2",
+    "year": 2025
+  },
+  {
+    "id": "ac9190b7-b3d2-467f-b2cc-ea7e7bd29596",
+    "admission_number": "ALM/2025/0008",
+    "name": "Zaynab Saeed",
+    "class_name": "Nursery 2",
+    "year": 2025
+  },
+  {
+    "id": "c81fa55a-1127-480e-ac88-7afe0860aced",
+    "admission_number": "ALM/2026/0014",
+    "name": "Ilham Abubakar",
+    "class_name": "Nursery 2",
+    "year": 2026
+  },
+  {
+    "id": "56cb03d9-ffb5-4a24-b82d-5a6be6a41b6b",
+    "admission_number": "ALM/2024/0002",
+    "name": "Abdullahi Ismail",
+    "class_name": "Nursery 3",
+    "year": 2024
+  },
+  {
+    "id": "baec8228-cf86-4c91-8b46-4899917ab6c2",
+    "admission_number": "ALM/2025/0009",
+    "name": "Abdullahi Alamin Mahmud",
+    "class_name": "Nursery 3",
+    "year": 2025
+  },
+  {
+    "id": "a9a4956a-eaab-4ce6-91f3-6ef3fc9aeacd",
+    "admission_number": "ALM/2026/0015",
+    "name": "Hana Firdausi Mustapha",
+    "class_name": "Nursery 3",
+    "year": 2026
+  },
+  {
+    "id": "8b1d6823-a14a-420b-b3c1-62e1cc9b017a",
+    "admission_number": "ALM/2024/0003",
+    "name": "Abdul-Fattah Abdus-Salam",
+    "class_name": "Primary 1",
+    "year": 2024
+  },
+  {
+    "id": "ba88837e-bd71-4f10-9132-da8447a92acf",
+    "admission_number": "ALM/2023/0001",
+    "name": "Abdulmuiz Rabiu",
+    "class_name": "Primary 1",
+    "year": 2023
+  },
+  {
+    "id": "9569a915-c6de-4030-ab4e-bfd03a94176d",
+    "admission_number": "ALM/2025/0010",
+    "name": "Abdul-Rahman Yahya",
+    "class_name": "Primary 1",
+    "year": 2025
+  },
+  {
+    "id": "95912652-682d-4985-95f4-db2204c64fdc",
+    "admission_number": "ALM/2025/0011",
+    "name": "Tijani Jibril",
+    "class_name": "Primary 1",
+    "year": 2025
+  },
+  {
+    "id": "22caf1ba-3f8e-4d6b-9c71-e5b5db457edc",
+    "admission_number": "ALM/2024/0004",
+    "name": "Adnan Yusuf",
+    "class_name": "Primary 1",
+    "year": 2024
+  },
+  {
+    "id": "5dc7e50d-8951-42e4-8f66-439005cbaeee",
+    "admission_number": "ALM/2023/0002",
+    "name": "Basira Rabiu",
+    "class_name": "Primary 1",
+    "year": 2023
+  },
+  {
+    "id": "556cb113-51e9-48f8-98c2-c5e99fff7619",
+    "admission_number": "ALM/2023/0003",
+    "name": "Fatima Ismail",
+    "class_name": "Primary 1",
+    "year": 2023
+  },
+  {
+    "id": "443a9a73-a5a2-439b-b87b-32a964f61b4e",
+    "admission_number": "ALM/2023/0004",
+    "name": "Abdulakeem Abdulrahaman",
+    "class_name": "Primary 2",
+    "year": 2023
+  },
+  {
+    "id": "15dd6940-e24e-4225-9afb-d6e8d7ce96cd",
+    "admission_number": "ALM/2026/0016",
+    "name": "Abdulkareem Umar Faruk",
+    "class_name": "Primary 2",
+    "year": 2026
+  },
+  {
+    "id": "d17ddefc-0b73-494b-af1d-5cde8d74164e",
+    "admission_number": "ALM/2026/0017",
+    "name": "Abdulrasaq Sheriffdeen",
+    "class_name": "Primary 2",
+    "year": 2026
+  },
+  {
+    "id": "b4df14cc-35f0-44bb-8cd4-0f58eea35dda",
+    "admission_number": "ALM/2024/0005",
+    "name": "Abdulsalam Abdulazeez",
+    "class_name": "Primary 2",
+    "year": 2024
+  },
+  {
+    "id": "e67354dd-6e63-4111-ac8a-2548291c7738",
+    "admission_number": "ALM/2024/0006",
+    "name": "Gbadamosi Abdulmajeed",
+    "class_name": "Primary 2",
+    "year": 2024
+  },
+  {
+    "id": "e3a13a74-7b43-4424-b881-e7188739b36a",
+    "admission_number": "ALM/2025/0012",
+    "name": "Kabir Abdulrahaman",
+    "class_name": "Primary 2",
+    "year": 2025
+  },
+  {
+    "id": "2b590d91-26e9-488c-8617-97edc8b0057a",
+    "admission_number": "ALM/2025/0013",
+    "name": "Kabiru Hafsah Opeyemi",
+    "class_name": "Primary 2",
+    "year": 2025
+  },
+  {
+    "id": "ba19034e-ea70-4d0f-9fa4-0d6c6ab651ee",
+    "admission_number": "ALM/2026/0018",
+    "name": "Rabiu Suleiman Fatima",
+    "class_name": "Primary 2",
+    "year": 2026
+  },
+  {
+    "id": "b2f74d55-8b21-41c3-9f8d-438cdb2caf63",
+    "admission_number": "ALM/2024/0007",
+    "name": "Khadijah Zodi",
+    "class_name": "Primary 2",
+    "year": 2024
+  },
+  {
+    "id": "4e1e066e-15c0-49fd-9c08-6a1423822eee",
+    "admission_number": "ALM/2026/0019",
+    "name": "Fatimah Mustapha",
+    "class_name": "Primary 2",
+    "year": 2026
+  },
+  {
+    "id": "4f2aa912-3661-4cb4-ab3e-1f35799bbed4",
+    "admission_number": "ALM/2026/0020",
+    "name": "Abdul-Rahman Abdullahi",
+    "class_name": "Primary 3",
+    "year": 2026
+  },
+  {
+    "id": "3d2ee255-982d-41cc-b013-6945dd2171d3",
+    "admission_number": "ALM/2025/0014",
+    "name": "Suleiman Abdullahi",
+    "class_name": "Primary 3",
+    "year": 2025
+  },
+  {
+    "id": "7ea1fd3f-3e25-4c7f-ad67-eb1a20fd6439",
+    "admission_number": "ALM/2026/0021",
+    "name": "Suleiman Lawal",
+    "class_name": "Primary 3",
+    "year": 2026
+  },
+  {
+    "id": "edcfef3b-9069-4c97-a72c-1d97e6849dc9",
+    "admission_number": "ALM/2025/0015",
+    "name": "Usman Abdullahi",
+    "class_name": "Primary 3",
+    "year": 2025
+  },
+  {
+    "id": "eb516d2a-c9e3-47cd-88d7-619200a1db59",
+    "admission_number": "ALM/2026/0022",
+    "name": "Aisha Mustapha",
+    "class_name": "Primary 3",
+    "year": 2026
+  },
+  {
+    "id": "bd8f2973-9ab8-427e-8396-de7f0a7cc0ee",
+    "admission_number": "ALM/2023/0005",
+    "name": "Abdullahi Rabiu",
+    "class_name": "Primary 4",
+    "year": 2023
+  },
+  {
+    "id": "c27229a7-22fc-4c3d-a912-19a46e902a16",
+    "admission_number": "ALM/2024/0008",
+    "name": "Abdulmuiz Gbadamosi",
+    "class_name": "Primary 4",
+    "year": 2024
+  },
+  {
+    "id": "348b23be-c0f7-4b8e-916c-5cef2151b684",
+    "admission_number": "ALM/2023/0006",
+    "name": "Abdulrazak Ismail",
+    "class_name": "Primary 4",
+    "year": 2023
+  },
+  {
+    "id": "e6ebdef6-00a2-4e99-bdac-963dbb96563f",
+    "admission_number": "ALM/2025/0016",
+    "name": "Abdulwahab Abdulqadir",
+    "class_name": "Primary 4",
+    "year": 2025
+  },
+  {
+    "id": "abf1523b-eb45-41b7-b66d-fe2966ee5d6b",
+    "admission_number": "ALM/2024/0009",
+    "name": "Abdulsemiu Khalid",
+    "class_name": "Primary 4",
+    "year": 2024
+  },
+  {
+    "id": "f92f4fe8-9164-4c24-8ca9-d64ee4823922",
+    "admission_number": "ALM/2024/0010",
+    "name": "Shamsudeen M. Lawal",
+    "class_name": "Primary 4",
+    "year": 2024
+  },
+  {
+    "id": "de796c9e-98fd-4c66-8489-4d3628816b4a",
+    "admission_number": "ALM/2026/0023",
+    "name": "Imrana Mustapha",
+    "class_name": "Primary 4",
+    "year": 2026
+  },
+  {
+    "id": "d7fbf942-58cd-4e90-a29c-3f12dd571836",
+    "admission_number": "ALM/2026/0024",
+    "name": "Amina Ahmed",
+    "class_name": "Primary 4",
+    "year": 2026
+  },
+  {
+    "id": "59fb33ca-03f7-4ec8-9b5b-117d318cf766",
+    "admission_number": "ALM/2026/0025",
+    "name": "Fatima Abdullahi",
+    "class_name": "Primary 4",
+    "year": 2026
+  },
+  {
+    "id": "6c106a6d-0553-47fc-b549-3e25cdcb4fce",
+    "admission_number": "ALM/2026/0026",
+    "name": "Mardiyya Abdulkareem",
+    "class_name": "Primary 4",
+    "year": 2026
+  },
+  {
+    "id": "ef8ca96b-0de2-4a3e-be67-0d426660edc3",
+    "admission_number": "ALM/2025/0017",
+    "name": "Muhammad Khalid Murtala",
+    "class_name": "JSS 1",
+    "year": 2025
+  },
+  {
+    "id": "3656e163-a959-4113-98a4-896228e4a312",
+    "admission_number": "ALM/2026/0027",
+    "name": "Abdulroqeeb Saheed",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "f9474dcb-048b-4134-a89c-e1064178068e",
+    "admission_number": "ALM/2026/0028",
+    "name": "Jamaldeen Salahudeen",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "cdbc200d-5cba-41de-bcd8-854e6866f28e",
+    "admission_number": "ALM/2026/0029",
+    "name": "Abdulazeez Bello",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "ef417f97-4c73-459c-81fa-ba3f204418c5",
+    "admission_number": "ALM/2026/0030",
+    "name": "Muhammad Tiamiyu A.",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "a6d8228e-1dde-4c53-a22b-68940d919542",
+    "admission_number": "ALM/2026/0031",
+    "name": "Umar Muhammad Bashir",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "cf92dd63-7a27-44e9-8690-a339554106b0",
+    "admission_number": "ALM/2026/0032",
+    "name": "Mubarak Yahaya",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "02cbd1c9-b4a3-4998-bb32-b28010870c6f",
+    "admission_number": "ALM/2026/0033",
+    "name": "Muhammad Marwan Mustapha K.",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "25703438-4cae-47b5-97a6-da86760d6a8f",
+    "admission_number": "ALM/2026/0034",
+    "name": "Yusuf Mustafa Kuchiko",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "03b9503f-2061-4d86-af8e-830cc18ba3bb",
+    "admission_number": "ALM/2026/0035",
+    "name": "Abdullahi Idris",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "5fd9c6dc-6524-495e-bf41-69c875ae9686",
+    "admission_number": "ALM/2026/0036",
+    "name": "Waliyu Maruf",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "17b318fd-230d-4087-afe4-498f9860526e",
+    "admission_number": "ALM/2024/0011",
+    "name": "Hauwau Abdullahi Dalhat",
+    "class_name": "JSS 1",
+    "year": 2024
+  },
+  {
+    "id": "af5972b0-94c4-4483-b80c-a680139516a9",
+    "admission_number": "ALM/2026/0037",
+    "name": "Sakina Yusuf",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "40542054-b0d5-4aff-81be-4a0d3200b256",
+    "admission_number": "ALM/2026/0038",
+    "name": "Asma'u Mudasir",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "99b862d1-ab20-4a5b-9ce1-f9b2fd43bc25",
+    "admission_number": "ALM/2026/0039",
+    "name": "Zainab Hassan",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "f7b0f375-2e61-42a1-99ef-91e01cf49093",
+    "admission_number": "ALM/2026/0040",
+    "name": "Aisha Garba Usman",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "05a62606-919b-41c8-a074-8c9623ec8ea2",
+    "admission_number": "ALM/2026/0041",
+    "name": "Asma'u Abubakar Aliyu",
+    "class_name": "JSS 1",
+    "year": 2026
+  },
+  {
+    "id": "3e68cc36-7c7c-420d-932d-cedbde2fd268",
+    "admission_number": "ALM/2023/0007",
+    "name": "Abdulazeez Aisha",
+    "class_name": "JSS 2",
+    "year": 2023
+  },
+  {
+    "id": "bc0823b3-97a5-4d0d-9f50-77ef1071106b",
+    "admission_number": "ALM/2023/0008",
+    "name": "Abdulrahman Aisha",
+    "class_name": "JSS 2",
+    "year": 2023
+  },
+  {
+    "id": "6c9c8b01-e6fe-4f95-8c3f-330fe5b49536",
+    "admission_number": "ALM/2026/0042",
+    "name": "Abdulrazaq Nusaiba",
+    "class_name": "JSS 2",
+    "year": 2026
+  },
+  {
+    "id": "9317ae24-5ab8-46be-a2b9-c9bb417a2079",
+    "admission_number": "ALM/2023/0009",
+    "name": "Abdulsemiu Mariam",
+    "class_name": "JSS 2",
+    "year": 2023
+  },
+  {
+    "id": "8f25061e-153e-40d7-b24d-4d6d17a4aaa4",
+    "admission_number": "ALM/2023/0010",
+    "name": "Bashir Fatila",
+    "class_name": "JSS 2",
+    "year": 2023
+  },
+  {
+    "id": "de150eed-4217-4898-ae02-ddb14243a6b3",
+    "admission_number": "ALM/2023/0011",
+    "name": "Dahiru Amal",
+    "class_name": "JSS 2",
+    "year": 2023
+  },
+  {
+    "id": "dfd24808-28be-425d-bebf-f1ff2e8ea8c0",
+    "admission_number": "ALM/2023/0012",
+    "name": "Hassan Salma",
+    "class_name": "JSS 2",
+    "year": 2023
+  },
+  {
+    "id": "f00a0aa3-1de0-4f9c-95ce-26a6ee20293f",
+    "admission_number": "ALM/2025/0018",
+    "name": "Ibrahim (surname unclear)",
+    "class_name": "JSS 2",
+    "year": 2025
+  },
+  {
+    "id": "d03f8920-b755-438a-96e5-137cb50ba095",
+    "admission_number": "ALM/2025/0019",
+    "name": "Kabiru Aisha",
+    "class_name": "JSS 2",
+    "year": 2025
+  },
+  {
+    "id": "2c25adf1-0d01-4f7b-9547-7511d4af9852",
+    "admission_number": "ALM/2025/0020",
+    "name": "Yusuf Lawal Surajiyya",
+    "class_name": "JSS 2",
+    "year": 2025
+  },
+  {
+    "id": "f55c5d19-26a9-4cf0-9f02-073dec91adba",
+    "admission_number": "ALM/2024/0012",
+    "name": "Ishola Abdulqoyum",
+    "class_name": "JSS 3",
+    "year": 2024
+  },
+  {
+    "id": "2c3dd6b1-202f-4ca5-9b28-5dbff8759106",
+    "admission_number": "ALM/2025/0021",
+    "name": "Jimoh Abdulwarith",
+    "class_name": "JSS 3",
+    "year": 2025
+  },
+  {
+    "id": "656a7cd4-e5d4-48a0-b5c3-b10a066b3a13",
+    "admission_number": "ALM/2024/0013",
+    "name": "Mikhail Abdullah",
+    "class_name": "JSS 3",
+    "year": 2024
+  },
+  {
+    "id": "004473de-ca24-4c9b-94cc-f3e9b6d79fcb",
+    "admission_number": "ALM/2025/0022",
+    "name": "Murtador Ibrahim",
+    "class_name": "JSS 3",
+    "year": 2025
+  },
+  {
+    "id": "99d2cd0c-962a-4042-9e40-9c41154c1518",
+    "admission_number": "ALM/2025/0023",
+    "name": "Yusuf Abdulrauf Lawal",
+    "class_name": "JSS 3",
+    "year": 2025
+  },
+  {
+    "id": "47046ec7-a5c4-4890-a2e8-4528443da9d3",
+    "admission_number": "ALM/2025/0024",
+    "name": "Ismail Rukayyah",
+    "class_name": "JSS 3",
+    "year": 2025
+  },
+  {
+    "id": "5d366f61-b278-4440-93f2-cfcfb64ea128",
+    "admission_number": "ALM/2026/0043",
+    "name": "Yusuf Rofiyat",
+    "class_name": "JSS 3",
+    "year": 2026
+  },
+  {
+    "id": "23921478-c801-48c1-aaf7-7be85f2805f7",
+    "admission_number": "ALM/2023/0013",
+    "name": "Abdulsamad Abdulsalam",
+    "class_name": "SSS 1",
+    "year": 2023
+  },
+  {
+    "id": "e0a34a46-702d-49c1-8355-52ad896d0fe3",
+    "admission_number": "ALM/2026/0044",
+    "name": "Abdulsamad Idris",
+    "class_name": "SSS 1",
+    "year": 2026
+  },
+  {
+    "id": "f6a2de15-3403-4153-9081-59cd12e0b58b",
+    "admission_number": "ALM/2024/0014",
+    "name": "Abdulmalik Abdulganiyu",
+    "class_name": "SSS 1",
+    "year": 2024
+  },
+  {
+    "id": "8b725cc7-d560-484a-8fb4-3721f5f76ce6",
+    "admission_number": "ALM/2024/0015",
+    "name": "Abdulqudus Abdulganiyu",
+    "class_name": "SSS 1",
+    "year": 2024
+  },
+  {
+    "id": "0d9622de-fab0-4d9f-b964-76591623ea8c",
+    "admission_number": "ALM/2024/0016",
+    "name": "Abdulsalam Abdulwahid",
+    "class_name": "SSS 1",
+    "year": 2024
+  },
+  {
+    "id": "de9d287d-3b14-4b3e-9258-3d3f550b4a45",
+    "admission_number": "ALM/2025/0025",
+    "name": "Abubakar Kazeem",
+    "class_name": "SSS 1",
+    "year": 2025
+  },
+  {
+    "id": "72c2a404-0260-4686-8a9c-8eee614b09ae",
+    "admission_number": "ALM/2023/0014",
+    "name": "Abubakar Mohammed",
+    "class_name": "SSS 1",
+    "year": 2023
+  },
+  {
+    "id": "7c6bd785-9372-4142-b57c-cd2426c94826",
+    "admission_number": "ALM/2023/0015",
+    "name": "Abdulsobur Tajudeen",
+    "class_name": "SSS 1",
+    "year": 2023
+  },
+  {
+    "id": "0e917e7f-0bfd-463e-a1b8-316dd3f5df55",
+    "admission_number": "ALM/2023/0016",
+    "name": "Uthman Abdulwaliyu",
+    "class_name": "SSS 1",
+    "year": 2023
+  },
+  {
+    "id": "6f5e4e94-27c9-4da1-acb2-0aa91b5e3af4",
+    "admission_number": "ALM/2023/0017",
+    "name": "Zikrullah Abdulganiyu",
+    "class_name": "SSS 1",
+    "year": 2023
+  },
+  {
+    "id": "eb6df597-b8f5-4963-a061-448ed25198bb",
+    "admission_number": "ALM/2024/0017",
+    "name": "Abdulrazak Abdullateef",
+    "class_name": "SSS 1",
+    "year": 2024
+  },
+  {
+    "id": "0e43c8e8-181b-4e30-9f3e-72503cb95c28",
+    "admission_number": "ALM/2025/0026",
+    "name": "Khalid Ishola",
+    "class_name": "SSS 1",
+    "year": 2025
+  },
+  {
+    "id": "64e775bc-5e16-47f6-ac0f-96d60c5d6e14",
+    "admission_number": "ALM/2024/0018",
+    "name": "Tajudeen Ismail",
+    "class_name": "SSS 1",
+    "year": 2024
+  },
+  {
+    "id": "62f88128-bad4-4c7f-97f6-a11be0c95e93",
+    "admission_number": "ALM/2023/0018",
+    "name": "Fuhad Solihu",
+    "class_name": "SSS 1",
+    "year": 2023
+  },
+  {
+    "id": "7cd99811-8224-44f8-9a0e-3544e5288cf2",
+    "admission_number": "ALM/2025/0027",
+    "name": "Abdulrazak Yusuf",
+    "class_name": "SSS 1",
+    "year": 2025
+  },
+  {
+    "id": "34a33559-4da7-4f5e-a69d-3673596e44b2",
+    "admission_number": "ALM/2025/0028",
+    "name": "Mu'minnah Abdulganiyu",
+    "class_name": "SSS 1",
+    "year": 2025
+  },
+  {
+    "id": "c9ce7d38-1f2b-40b7-9780-27ca57be9bd4",
+    "admission_number": "ALM/2025/0029",
+    "name": "Habibat Abdullah",
+    "class_name": "SSS 1",
+    "year": 2025
+  },
+  {
+    "id": "57703e04-4e7a-4827-a321-43b0f1fde865",
+    "admission_number": "ALM/2023/0019",
+    "name": "Monsurat Abdulwaheed",
+    "class_name": "SSS 1",
+    "year": 2023
+  },
+  {
+    "id": "2e8445eb-0ce4-4473-b6f1-da21ff9e642d",
+    "admission_number": "ALM/2024/0019",
+    "name": "Hikmat Hussain",
+    "class_name": "SSS 1",
+    "year": 2024
+  },
+  {
+    "id": "03ee8d84-42a7-4875-8ea8-6d483dacb104",
+    "admission_number": "ALM/2023/0020",
+    "name": "Hafsat Ibrahim",
+    "class_name": "SSS 1",
+    "year": 2023
+  },
+  {
+    "id": "d171bd6f-ba9a-461f-879e-8e146eb96170",
+    "admission_number": "ALM/2025/0030",
+    "name": "Fatiha Ojo",
+    "class_name": "SSS 1",
+    "year": 2025
+  },
+  {
+    "id": "b327ce07-a6e9-40b4-8990-4a71fc14e0c7",
+    "admission_number": "ALM/2026/0045",
+    "name": "Hajara Rabiu",
+    "class_name": "SSS 1",
+    "year": 2026
+  },
+  {
+    "id": "368fc708-c0a9-4dda-a975-9547e145879e",
+    "admission_number": "ALM/2026/0046",
+    "name": "Aisha Yusuf",
+    "class_name": "SSS 1",
+    "year": 2026
+  },
+  {
+    "id": "54f8e0b8-1a31-4591-a47a-7cc10ef10fa6",
+    "admission_number": "ALM/2026/0047",
+    "name": "Rahamat Mohammed",
+    "class_name": "SSS 1",
+    "year": 2026
+  }
+]

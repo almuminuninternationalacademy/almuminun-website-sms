@@ -36,6 +36,29 @@ export async function getCurrentProfile(): Promise<Profile | null> {
     return null;
   }
 
+  // If the profile still carries the trigger's default placeholder name while
+  // auth.users user_metadata has a real full_name, sync it automatically.
+  const metaFullName =
+    typeof user.user_metadata?.full_name === "string"
+      ? user.user_metadata.full_name.trim()
+      : "";
+  if (
+    profile.full_name === "Initial Administrator" &&
+    metaFullName.length > 0 &&
+    metaFullName !== "Initial Administrator"
+  ) {
+    const { data: synced } = await supabase
+      .from("profiles")
+      .update({ full_name: metaFullName })
+      .eq("id", user.id)
+      .select("*")
+      .single();
+    if (synced) {
+      return synced;
+    }
+    return { ...profile, full_name: metaFullName };
+  }
+
   return profile;
 }
 

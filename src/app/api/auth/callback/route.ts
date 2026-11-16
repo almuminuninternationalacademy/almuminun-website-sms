@@ -47,12 +47,10 @@ export async function GET(request: NextRequest) {
       const role = data.user.app_metadata?.role as string | undefined;
 
       let redirectTo = next;
-      if (role === "admin") {
-        redirectTo = "/portal/admin";
-      } else if (role === "teacher") {
-        redirectTo = "/portal/teacher";
-      } else if (role === "parent") {
+      if (role === "parent") {
         redirectTo = "/portal/parent";
+      } else if (role === "admin" || role === "teacher") {
+        redirectTo = "/portal";
       }
 
       const forwardedHost = request.headers.get("x-forwarded-host");

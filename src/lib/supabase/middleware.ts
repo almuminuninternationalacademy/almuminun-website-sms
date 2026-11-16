@@ -1,6 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
+import {
+  resolveAdminGuardRedirect,
+  resolveAuthenticatedLoginRedirect,
+} from "@/lib/portal/workspaces";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -78,29 +82,25 @@ export async function updateSession(request: NextRequest) {
     return createRedirectResponse(url);
   }
 
-  // 2. If authenticated user visits /login, redirect to their dashboard
+  // 2. If authenticated user visits /login, forward to /portal (which resolves
+  //    their remembered or primary workspace from getUserWorkspaces + cookie).
   if (path === "/login" && user) {
     const role = user.app_metadata?.role as string | undefined;
     const url = request.nextUrl.clone();
     url.searchParams.delete("next");
-    if (role === "admin") {
-      url.pathname = "/portal/admin";
-    } else if (role === "teacher") {
-      url.pathname = "/portal/teacher";
-    } else if (role === "parent") {
-      url.pathname = "/portal/parent";
-    } else {
-      url.pathname = "/portal";
-    }
+    url.pathname = resolveAuthenticatedLoginRedirect(role);
     return createRedirectResponse(url);
   }
 
-  // 3. Role-based guard: prevent non-admins from accessing /portal/admin
-  if (user && path.startsWith("/portal/admin")) {
+  // 3. Role-based guard: prevent non-admins from accessing /portal/admin/*.
+  //    Admins remain unblocked on /portal/teacher/* so dual-role staff can
+  //    switch freely between Admin, Form Master, and Subject Teacher tabs.
+  if (user) {
     const role = user.app_metadata?.role as string | undefined;
-    if (role && role !== "admin") {
+    const guardRedirect = resolveAdminGuardRedirect(path, role);
+    if (guardRedirect) {
       const url = request.nextUrl.clone();
-      url.pathname = role === "teacher" ? "/portal/teacher" : role === "parent" ? "/portal/parent" : "/portal";
+      url.pathname = guardRedirect;
       return createRedirectResponse(url);
     }
   }
