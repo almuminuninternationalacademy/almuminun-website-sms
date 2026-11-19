@@ -1,6 +1,7 @@
 import 'package:almuminun_mobile/features/auth/providers/auth_notifier.dart';
 import 'package:almuminun_mobile/features/auth/providers/auth_state.dart';
 import 'package:almuminun_mobile/features/auth/screens/login_screen.dart';
+import 'package:almuminun_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,8 @@ void main() {
           authRepositoryProvider.overrideWithValue(fakeRepo),
         ],
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) {
               return const LoginScreen();
@@ -87,6 +90,8 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: LoginScreen(),
           ),
         ),

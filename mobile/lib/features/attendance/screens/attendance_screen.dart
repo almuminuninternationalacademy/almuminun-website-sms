@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/providers/connectivity_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/terminal_rejected_banner.dart';
 import '../../academic/models/assigned_class.dart';
 import '../../academic/models/roster_student.dart';
 import '../../sync/providers/sync_provider.dart';
@@ -26,19 +27,20 @@ class AttendanceScreen extends ConsumerStatefulWidget {
 class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   String? _selectedClassId;
   late final String _todayDate;
-  late final String _formattedDate;
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _todayDate = DateFormat('yyyy-MM-dd').format(now);
-    _formattedDate = DateFormat('EEEE, MMMM d, yyyy').format(now);
+    _todayDate = DateFormat('yyyy-MM-dd').format(DateTime.now());
     _selectedClassId = widget.initialClassId;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final formattedDate = DateFormat.yMMMMEEEEd(localeCode).format(DateTime.now());
+
     final connectivity = ref.watch(connectivityProvider);
     final assignedClasses = ref.watch(assignedClassesListProvider);
     final allRosterStudents = ref.watch(rosterStudentsListProvider);
@@ -46,10 +48,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     final attendanceState = ref.watch(attendanceNotifierProvider);
     final totalPendingCount = ref.watch(pendingAttendanceCountProvider);
 
-    // Filter strictly to classes where the logged-in teacher is Form Master
     final formMasterClasses = assignedClasses.where((c) => c.isFormMaster).toList();
 
-    // Default selected class if not set or invalid
     if (_selectedClassId == null || !formMasterClasses.any((c) => c.id == _selectedClassId)) {
       if (formMasterClasses.isNotEmpty) {
         _selectedClassId = formMasterClasses.first.id;
@@ -68,16 +68,16 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Morning Register',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.morningRegister,
+              style: context.appTextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
               ),
             ),
             Text(
-              _formattedDate,
-              style: GoogleFonts.plusJakartaSans(
+              formattedDate,
+              style: context.appTextStyle(
                 fontSize: 11,
                 color: Colors.white.withValues(alpha: 0.8),
               ),
@@ -85,7 +85,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           ],
         ),
         actions: [
-          // Live Network Status Indicator
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -109,8 +108,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  isOnline ? 'Online' : 'Offline',
-                  style: GoogleFonts.plusJakartaSans(
+                  isOnline ? l10n.online : l10n.offline,
+                  style: context.appTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: isOnline ? Colors.white : Colors.amber.shade300,
@@ -122,7 +121,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         ],
       ),
       body: formMasterClasses.isEmpty
-          ? _buildNotFormMasterEmptyState()
+          ? _buildNotFormMasterEmptyState(context)
           : _buildRegisterContent(
               context: context,
               formMasterClasses: formMasterClasses,
@@ -135,7 +134,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     );
   }
 
-  Widget _buildNotFormMasterEmptyState() {
+  Widget _buildNotFormMasterEmptyState(BuildContext context) {
+    final l10n = context.l10n;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -149,7 +149,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 color: AppTheme.skySubtle,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(
+              child: const Icon(
                 LucideIcons.userCheck,
                 size: 32,
                 color: AppTheme.brandRoyalBlue,
@@ -157,8 +157,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Form Master Access Required',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.formMasterAccessRequired,
+              style: context.appTextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyDeep,
@@ -167,8 +167,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'You are not designated as a Form Master for any class in the active academic term. Daily attendance registers are exclusively managed by Form Masters.',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.attendanceEmptyBody,
+              style: context.appTextStyle(
                 fontSize: 13,
                 color: AppTheme.textMuted,
                 height: 1.4,
@@ -178,8 +178,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
-              icon: Icon(LucideIcons.arrowLeft, size: 16),
-              label: const Text('Return to Home'),
+              icon: const Icon(LucideIcons.arrowLeft, size: 16),
+              label: Text(l10n.returnToHome),
             ),
           ],
         ),
@@ -196,6 +196,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     required int totalPendingCount,
     required bool isOnline,
   }) {
+    final l10n = context.l10n;
     final selectedClass = formMasterClasses.firstWhere(
       (c) => c.id == _selectedClassId,
       orElse: () => formMasterClasses.first,
@@ -223,6 +224,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         .where((s) => recordMap[s.id]?.status == AttendanceStatus.absent)
         .length;
     final unmarkedCount = classStudents.length - (presentCount + absentCount);
+    final rejectedCount = classAttendanceRecords.where((r) => r.isRejected).length;
 
     return Column(
       children: [
@@ -230,14 +232,14 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         Container(
           width: double.infinity,
           color: AppTheme.brandRoyalBlue,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (formMasterClasses.length > 1) ...[
                 Text(
-                  'SELECT FORM CLASS',
-                  style: GoogleFonts.plusJakartaSans(
+                  l10n.selectFormClass,
+                  style: context.appTextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Colors.white.withValues(alpha: 0.7),
@@ -251,7 +253,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     children: formMasterClasses.map((c) {
                       final isSelected = c.id == selectedClass.id;
                       return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
+                        padding: const EdgeInsetsDirectional.only(end: 8.0),
                         child: ChoiceChip(
                           label: Text(c.name),
                           selected: isSelected,
@@ -262,7 +264,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                           },
                           selectedColor: AppTheme.crestGold,
                           backgroundColor: Colors.white.withValues(alpha: 0.15),
-                          labelStyle: GoogleFonts.plusJakartaSans(
+                          labelStyle: context.appTextStyle(
                             color: Colors.white,
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -284,7 +286,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     ),
                     child: Text(
                       selectedClass.name,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -295,9 +297,12 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                   Expanded(
                     child: Text(
                       academicContext != null
-                          ? '${academicContext.sessionLabel} • ${academicContext.termName.toUpperCase()} TERM'
-                          : 'Term context active',
-                      style: GoogleFonts.plusJakartaSans(
+                          ? l10n.sessionTermBanner(
+                              academicContext.sessionLabel,
+                              academicContext.termName.toUpperCase(),
+                            )
+                          : l10n.termContextActive,
+                      style: context.appTextStyle(
                         fontSize: 11,
                         color: Colors.white.withValues(alpha: 0.9),
                       ),
@@ -313,7 +318,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         // Controls Banner: Session status badge, Mark all present, Flush button
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppTheme.cardSurface,
             border: Border(bottom: BorderSide(color: AppTheme.borderNeutral)),
           ),
@@ -322,10 +327,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Session UI Status Indicator
-                  _buildSessionStatusBadge(classAttendanceRecords, classStudents.length),
+                  _buildSessionStatusBadge(context, classAttendanceRecords),
 
-                  // "Mark All Present" Button
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.royalInteractive,
@@ -350,17 +353,17 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('All ${studentIds.length} students marked present locally.'),
+                                  content: Text(l10n.allStudentsMarkedPresent),
                                   backgroundColor: AppTheme.brandRoyalBlue,
                                   duration: const Duration(seconds: 2),
                                 ),
                               );
                             }
                           },
-                    icon: Icon(LucideIcons.checkCheck, size: 14),
+                    icon: const Icon(LucideIcons.checkCheck, size: 14),
                     label: Text(
-                      'Mark All Present',
-                      style: GoogleFonts.plusJakartaSans(
+                      l10n.markAllPresent,
+                      style: context.appTextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
@@ -370,7 +373,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               ),
               const SizedBox(height: 10),
 
-              // Queue Flush Action Card & Stats
               Row(
                 children: [
                   Expanded(
@@ -396,16 +398,16 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                 if (result.isSuccess) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(
-                                          '${result.syncedCount} attendance record(s) synced to Supabase.'),
+                                      content: Text(l10n.attendanceFlushSuccess(result.syncedCount)),
                                       backgroundColor: AppTheme.successGreen,
                                     ),
                                   );
                                 } else {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(result.errorMessage ??
-                                          'Failed to sync attendance queue.'),
+                                      content: Text(
+                                        result.errorMessage ?? l10n.attendanceFlushFailed,
+                                      ),
                                       backgroundColor: AppTheme.errorRed,
                                     ),
                                   );
@@ -427,13 +429,13 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                             ),
                       label: Text(
                         attendanceState.isFlushing
-                            ? 'Syncing Queue...'
+                            ? l10n.syncingQueueDots
                             : !isOnline
-                                ? 'Offline ($totalPendingCount pending)'
+                                ? l10n.offlinePendingCount(totalPendingCount)
                                 : totalPendingCount > 0
-                                    ? 'Sync Pending Attendance ($totalPendingCount)'
-                                    : 'All Records Synced',
-                        style: GoogleFonts.plusJakartaSans(
+                                    ? l10n.syncPendingAttendance(totalPendingCount)
+                                    : l10n.allRecordsSynced,
+                        style: context.appTextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: totalPendingCount > 0
@@ -447,36 +449,45 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               ),
               const SizedBox(height: 8),
 
-              // Mini Summary Stats
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildStatPill('Total', classStudents.length.toString(), AppTheme.navyDeep),
-                  _buildStatPill('Present', presentCount.toString(), AppTheme.successGreen),
-                  _buildStatPill('Absent', absentCount.toString(), AppTheme.errorRed),
-                  _buildStatPill('Unmarked', unmarkedCount.toString(), AppTheme.textMuted),
+                  _buildStatPill(context, l10n.totalLabel, classStudents.length.toString(), AppTheme.navyDeep),
+                  _buildStatPill(context, l10n.presentLabel, presentCount.toString(), AppTheme.successGreen),
+                  _buildStatPill(context, l10n.absentLabel, absentCount.toString(), AppTheme.errorRed),
+                  _buildStatPill(context, l10n.unmarkedLabel, unmarkedCount.toString(), AppTheme.textMuted),
                 ],
               ),
             ],
           ),
         ),
 
+        if (rejectedCount > 0)
+          TerminalRejectedBanner(
+            itemLabel: l10n.termLockedItemAttendance,
+            rejectedCount: rejectedCount,
+          ),
+
         // Student Roster Register List
         Expanded(
           child: classStudents.isEmpty
               ? Center(
-                  child: Text(
-                    'No students enrolled in ${selectedClass.name}.',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      color: AppTheme.textMuted,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Text(
+                      l10n.noStudentsEnrolledInClass(selectedClass.name),
+                      style: context.appTextStyle(
+                        fontSize: 13,
+                        color: AppTheme.textMuted,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 )
               : ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   itemCount: classStudents.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final student = classStudents[index];
                     final record = recordMap[student.id];
@@ -495,7 +506,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     );
   }
 
-  Widget _buildSessionStatusBadge(List<AttendanceRecord> records, int totalStudents) {
+  Widget _buildSessionStatusBadge(BuildContext context, List<AttendanceRecord> records) {
+    final l10n = context.l10n;
     if (records.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -507,11 +519,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.circle, size: 12, color: AppTheme.textMuted),
+            const Icon(LucideIcons.circle, size: 12, color: AppTheme.textMuted),
             const SizedBox(width: 4),
             Text(
-              'Not Recorded',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.notRecorded,
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.textMuted,
@@ -541,8 +553,8 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             const Icon(LucideIcons.ban, size: 12, color: AppTheme.errorRed),
             const SizedBox(width: 4),
             Text(
-              'Rejected (Term Locked) ($rejectedCount)',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.rejectedTermLockedCount(rejectedCount),
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.errorRed,
@@ -565,11 +577,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.triangleAlert, size: 12, color: AppTheme.errorRed),
+            const Icon(LucideIcons.triangleAlert, size: 12, color: AppTheme.errorRed),
             const SizedBox(width: 4),
             Text(
-              'Sync Failed ($failedCount)',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.syncFailedCount(failedCount),
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.errorRed,
@@ -592,11 +604,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.clock, size: 12, color: AppTheme.crestGold),
+            const Icon(LucideIcons.clock, size: 12, color: AppTheme.crestGold),
             const SizedBox(width: 4),
             Text(
-              'Pending Sync ($pendingCount)',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.pendingSyncCount(pendingCount),
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.crestGold,
@@ -617,11 +629,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.circleCheck, size: 12, color: AppTheme.successGreen),
+          const Icon(LucideIcons.circleCheck, size: 12, color: AppTheme.successGreen),
           const SizedBox(width: 4),
           Text(
-            'Synced to Cloud',
-            style: GoogleFonts.plusJakartaSans(
+            l10n.syncedToCloud,
+            style: context.appTextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               color: AppTheme.successGreen,
@@ -632,20 +644,20 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     );
   }
 
-  Widget _buildStatPill(String label, String value, Color color) {
+  Widget _buildStatPill(BuildContext context, String label, String value, Color color) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           '$label: ',
-          style: GoogleFonts.plusJakartaSans(
+          style: context.appTextStyle(
             fontSize: 11,
             color: AppTheme.textMuted,
           ),
         ),
         Text(
           value,
-          style: GoogleFonts.plusJakartaSans(
+          style: context.appTextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
             color: color,
@@ -662,6 +674,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     required String selectedClassId,
     required dynamic academicContext,
   }) {
+    final l10n = context.l10n;
     final status = record?.status;
     final isPresent = status == AttendanceStatus.present;
     final isAbsent = status == AttendanceStatus.absent;
@@ -682,7 +695,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       ),
       child: Row(
         children: [
-          // Student Avatar Initials
           CircleAvatar(
             radius: 18,
             backgroundColor: isPresent
@@ -692,7 +704,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     : AppTheme.skySubtle,
             child: Text(
               student.fullName.isNotEmpty ? student.fullName[0].toUpperCase() : 'S',
-              style: GoogleFonts.plusJakartaSans(
+              style: context.appTextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
                 color: isPresent
@@ -705,7 +717,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           ),
           const SizedBox(width: 12),
 
-          // Student Info & Sync Status
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -715,7 +726,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     Flexible(
                       child: Text(
                         student.fullName,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: context.appTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.navyDeep,
@@ -724,14 +735,13 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    // Record sync status icon badge
-                    if (record != null) _buildRecordSyncIcon(record),
+                    if (record != null) _buildRecordSyncIcon(context, record),
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
                   student.admissionNumber,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: context.appTextStyle(
                     fontSize: 11,
                     color: AppTheme.textMuted,
                   ),
@@ -740,7 +750,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             ),
           ),
 
-          // Action Toggle Pill
           InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: academicContext == null
@@ -787,11 +796,11 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                   const SizedBox(width: 4),
                   Text(
                     isPresent
-                        ? 'Present'
+                        ? l10n.statusPresent
                         : isAbsent
-                            ? 'Absent'
-                            : 'Mark',
-                    style: GoogleFonts.plusJakartaSans(
+                            ? l10n.statusAbsent
+                            : l10n.markAction,
+                    style: context.appTextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: isPresent || isAbsent ? Colors.white : AppTheme.navyDeep,
@@ -806,29 +815,32 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     );
   }
 
-  Widget _buildRecordSyncIcon(AttendanceRecord record) {
+  Widget _buildRecordSyncIcon(BuildContext context, AttendanceRecord record) {
+    final l10n = context.l10n;
     if (record.isRejected) {
       return Tooltip(
-        message: record.syncError ?? 'Rejected: Term is locked/published on server',
+        message: l10n.termLockedBannerMessage(l10n.termLockedItemAttendance),
         child: const Icon(LucideIcons.ban, size: 13, color: AppTheme.errorRed),
       );
     }
     if (record.isFailed) {
+      final retryHint = record.retryCount > 0
+          ? '\n${l10n.backoffRetryScheduled(record.retryCount)}'
+          : '';
       return Tooltip(
-        message: record.syncError ?? 'Sync failed — tap to retry',
-        child: Icon(LucideIcons.circleAlert, size: 13, color: AppTheme.errorRed),
+        message: '${record.syncError ?? l10n.syncFailedRetryTooltip}$retryHint',
+        child: const Icon(LucideIcons.circleAlert, size: 13, color: AppTheme.errorRed),
       );
     }
     if (record.isPending) {
       return Tooltip(
-        message: 'Saved locally — pending sync to server',
-        child: Icon(LucideIcons.clock, size: 13, color: AppTheme.crestGold),
+        message: l10n.savedLocallyPendingTooltip,
+        child: const Icon(LucideIcons.clock, size: 13, color: AppTheme.crestGold),
       );
     }
     return Tooltip(
-      message: 'Synced with Supabase',
-      child: Icon(LucideIcons.check, size: 13, color: AppTheme.successGreen),
+      message: l10n.syncedWithServerTooltip,
+      child: const Icon(LucideIcons.check, size: 13, color: AppTheme.successGreen),
     );
   }
 }
-

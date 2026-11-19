@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/providers/connectivity_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/terminal_rejected_banner.dart';
 import '../../academic/models/teacher_subject_assignment.dart';
 import '../../academic/models/roster_student.dart';
 import '../../enrollment/providers/enrollment_provider.dart';
@@ -87,6 +88,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final connectivity = ref.watch(connectivityProvider);
     final assignments = ref.watch(subjectAssignmentsListProvider);
     final allRosterStudents = ref.watch(rosterStudentsListProvider);
@@ -113,8 +115,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Scoresheet',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.scoresheetTitle,
+              style: context.appTextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -122,9 +124,12 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             ),
             Text(
               academicContext != null
-                  ? '${academicContext.sessionLabel} • ${academicContext.termName.toUpperCase()} TERM'
-                  : 'Continuous Assessment & Examination',
-              style: GoogleFonts.plusJakartaSans(
+                  ? l10n.sessionTermBanner(
+                      academicContext.sessionLabel,
+                      academicContext.termName.toUpperCase(),
+                    )
+                  : l10n.scoresheetSubtitle,
+              style: context.appTextStyle(
                 fontSize: 11,
                 color: Colors.white.withValues(alpha: 0.8),
               ),
@@ -157,8 +162,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  isOnline ? 'Online' : 'Offline',
-                  style: GoogleFonts.plusJakartaSans(
+                  isOnline ? l10n.online : l10n.offline,
+                  style: context.appTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: isOnline ? Colors.white : Colors.amber.shade200,
@@ -170,7 +175,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
         ],
       ),
       body: assignments.isEmpty
-          ? _buildNoAssignmentsEmptyState()
+          ? _buildNoAssignmentsEmptyState(context)
           : _buildScoresheetContent(
               context: context,
               assignments: assignments,
@@ -183,7 +188,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     );
   }
 
-  Widget _buildNoAssignmentsEmptyState() {
+  Widget _buildNoAssignmentsEmptyState(BuildContext context) {
+    final l10n = context.l10n;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -205,8 +211,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'No Subject Assignments Found',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.noSubjectAssignmentsTitle,
+              style: context.appTextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyDeep,
@@ -215,8 +221,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'No active subject teaching assignments are assigned to your staff profile for this term.',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.noSubjectAssignmentsBody,
+              style: context.appTextStyle(
                 fontSize: 13,
                 color: AppTheme.textMuted,
                 height: 1.4,
@@ -227,7 +233,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(LucideIcons.arrowLeft, size: 16),
-              label: const Text('Return to Home'),
+              label: Text(l10n.returnToHome),
             ),
           ],
         ),
@@ -244,6 +250,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     required int totalPendingCount,
     required bool isOnline,
   }) {
+    final l10n = context.l10n;
     final selectedAssignment = assignments.firstWhere(
       (a) => a.id == _selectedAssignmentId,
       orElse: () => assignments.first,
@@ -257,13 +264,11 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
         ref.watch(isAssignmentSubmittedProvider(selectedAssignment.id));
     final isLocked = isSubmitted || isQueuedOffline;
 
-    // Filter students belonging to this class
     final classStudents = allStudents
         .where((s) => s.classId == selectedAssignment.classId)
         .toList()
       ..sort((a, b) => a.fullName.compareTo(b.fullName));
 
-    // Check active subject enrollments for exceptions
     final classEnrollments = ref.watch(
       classEnrollmentsProvider(ClassTermParams(
         classId: selectedAssignment.classId,
@@ -278,12 +283,10 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
         .map((e) => e.studentId)
         .toSet();
 
-    // Students actively enrolled in this subject offering
     final enrolledStudents = classStudents
         .where((s) => !droppedStudentIds.contains(s.id))
         .toList();
 
-    // Query scores for this assignment
     final scoresList = ref.watch(
       assignmentScoresProvider(AssignmentScoresParams(
         sectionSubjectId: selectedAssignment.sectionSubjectId,
@@ -298,6 +301,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     final completeCount = enrolledStudents
         .where((s) => scoreMap[s.id]?.isComplete == true)
         .length;
+    final rejectedCount = scoresList.where((s) => s.isRejected).length;
 
     return Column(
       children: [
@@ -305,14 +309,14 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
         Container(
           width: double.infinity,
           color: AppTheme.brandRoyalBlue,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (assignments.length > 1) ...[
                 Text(
-                  'SELECT SUBJECT ASSIGNMENT',
-                  style: GoogleFonts.plusJakartaSans(
+                  l10n.selectSubject,
+                  style: context.appTextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Colors.white.withValues(alpha: 0.7),
@@ -326,7 +330,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                     children: assignments.map((a) {
                       final isSelected = a.id == selectedAssignment.id;
                       return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
+                        padding: const EdgeInsetsDirectional.only(end: 8.0),
                         child: ChoiceChip(
                           avatar: a.isSubmitted
                               ? const Icon(LucideIcons.lock, size: 12, color: Colors.white)
@@ -340,7 +344,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                           },
                           selectedColor: AppTheme.crestGold,
                           backgroundColor: Colors.white.withValues(alpha: 0.15),
-                          labelStyle: GoogleFonts.plusJakartaSans(
+                          labelStyle: context.appTextStyle(
                             color: Colors.white,
                             fontSize: 11,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -362,7 +366,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                     ),
                     child: Text(
                       selectedAssignment.subjectCode,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -373,7 +377,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                   Expanded(
                     child: Text(
                       '${selectedAssignment.subjectName} — ${selectedAssignment.className}',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Colors.white.withValues(alpha: 0.95),
@@ -390,7 +394,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
         // Session Status & Queue Controls Banner
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppTheme.cardSurface,
             border: Border(bottom: BorderSide(color: AppTheme.borderNeutral)),
           ),
@@ -401,14 +405,15 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                 children: [
                   Flexible(
                     child: _buildAssignmentStatusBadge(
+                      context: context,
                       isSubmitted: isSubmitted,
                       isQueuedOffline: isQueuedOffline,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '$completeCount / ${enrolledStudents.length} Complete',
-                    style: GoogleFonts.plusJakartaSans(
+                    l10n.completeProgress(completeCount, enrolledStudents.length),
+                    style: context.appTextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: completeCount == enrolledStudents.length && enrolledStudents.isNotEmpty
@@ -420,7 +425,6 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
               ),
               const SizedBox(height: 10),
 
-              // Queue Flush Action Button
               Row(
                 children: [
                   Expanded(
@@ -446,16 +450,16 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                                 if (result.isSuccess) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(
-                                          '${result.syncedCount} score(s) synced to Supabase.'),
+                                      content: Text(l10n.scoresFlushSuccess(result.syncedCount)),
                                       backgroundColor: AppTheme.successGreen,
                                     ),
                                   );
                                 } else {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(result.errorMessage ??
-                                          'Failed to sync scores queue.'),
+                                      content: Text(
+                                        result.errorMessage ?? l10n.scoresFlushFailed,
+                                      ),
                                       backgroundColor: AppTheme.errorRed,
                                     ),
                                   );
@@ -477,13 +481,13 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                             ),
                       label: Text(
                         scoresState.isFlushing
-                            ? 'Syncing Scores...'
+                            ? l10n.syncingScoresDots
                             : !isOnline
-                                ? 'Offline ($totalPendingCount pending)'
+                                ? l10n.offlinePendingCount(totalPendingCount)
                                 : totalPendingCount > 0
-                                    ? 'Sync Pending Scores ($totalPendingCount)'
-                                    : 'All Scores Synced',
-                        style: GoogleFonts.plusJakartaSans(
+                                    ? l10n.syncPendingScores(totalPendingCount)
+                                    : l10n.allScoresSynced,
+                        style: context.appTextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: totalPendingCount > 0
@@ -499,22 +503,32 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
           ),
         ),
 
+        if (rejectedCount > 0)
+          TerminalRejectedBanner(
+            itemLabel: l10n.termLockedItemScore,
+            rejectedCount: rejectedCount,
+          ),
+
         // Students Scoresheet List
         Expanded(
           child: enrolledStudents.isEmpty
               ? Center(
-                  child: Text(
-                    'No enrolled students found in ${selectedAssignment.className}.',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      color: AppTheme.textMuted,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Text(
+                      l10n.noEnrolledStudentsForSubject,
+                      style: context.appTextStyle(
+                        fontSize: 13,
+                        color: AppTheme.textMuted,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 )
               : ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   itemCount: enrolledStudents.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final student = enrolledStudents[index];
                     final record = scoreMap[student.id];
@@ -545,9 +559,11 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
   }
 
   Widget _buildAssignmentStatusBadge({
+    required BuildContext context,
     required bool isSubmitted,
     required bool isQueuedOffline,
   }) {
+    final l10n = context.l10n;
     if (isSubmitted && !isQueuedOffline) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -562,8 +578,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             const Icon(LucideIcons.lock, size: 12, color: AppTheme.successGreen),
             const SizedBox(width: 4),
             Text(
-              'Submitted & Locked',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.submittedAndLocked,
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.successGreen,
@@ -588,8 +604,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             const Icon(LucideIcons.clock, size: 12, color: AppTheme.crestGold),
             const SizedBox(width: 4),
             Text(
-              'Submission Queued (Offline)',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.submissionQueuedOffline,
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.crestGold,
@@ -613,8 +629,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
           const Icon(LucideIcons.penLine, size: 12, color: AppTheme.brandRoyalBlue),
           const SizedBox(width: 4),
           Text(
-            'Draft Mode (Editable)',
-            style: GoogleFonts.plusJakartaSans(
+            l10n.draftModeEditable,
+            style: context.appTextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               color: AppTheme.brandRoyalBlue,
@@ -633,6 +649,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     required String termId,
     required bool isLocked,
   }) {
+    final l10n = context.l10n;
     final ca1Controller = _getCa1Controller(student.id, record?.ca1);
     final ca2Controller = _getCa2Controller(student.id, record?.ca2);
     final examController = _getExamController(student.id, record?.exam);
@@ -660,7 +677,6 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Student Header & Status Badges
           Row(
             children: [
               CircleAvatar(
@@ -668,7 +684,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                 backgroundColor: AppTheme.skySubtle,
                 child: Text(
                   student.fullName.isNotEmpty ? student.fullName[0].toUpperCase() : 'S',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: context.appTextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                     color: AppTheme.brandRoyalBlue,
@@ -682,7 +698,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                   children: [
                     Text(
                       student.fullName,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.navyDeep,
@@ -690,7 +706,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                     ),
                     Text(
                       student.admissionNumber,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 11,
                         color: AppTheme.textMuted,
                       ),
@@ -698,21 +714,19 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                   ],
                 ),
               ),
-              _buildStudentSyncBadge(record),
+              _buildStudentSyncBadge(context, record),
             ],
           ),
           const SizedBox(height: 12),
 
-          // Three Input Fields: CA1 (0-20), CA2 (0-20), Exam (0-60)
           Row(
             children: [
-              // CA1
               Expanded(
                 child: _buildScoreInputField(
-                  label: 'CA 1',
+                  context: context,
+                  label: l10n.ca1Short,
                   maxLabel: '/ 20',
                   controller: ca1Controller,
-                  maxVal: 20.0,
                   isLocked: isLocked,
                   onChanged: (val) {
                     final clamped = ScoreGradeEvaluator.parseAndValidateCa(val);
@@ -732,13 +746,12 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
               ),
               const SizedBox(width: 8),
 
-              // CA2
               Expanded(
                 child: _buildScoreInputField(
-                  label: 'CA 2',
+                  context: context,
+                  label: l10n.ca2Short,
                   maxLabel: '/ 20',
                   controller: ca2Controller,
-                  maxVal: 20.0,
                   isLocked: isLocked,
                   onChanged: (val) {
                     final clamped = ScoreGradeEvaluator.parseAndValidateCa(val);
@@ -758,13 +771,12 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
               ),
               const SizedBox(width: 8),
 
-              // Exam
               Expanded(
                 child: _buildScoreInputField(
-                  label: 'Exam',
+                  context: context,
+                  label: l10n.examShort,
                   maxLabel: '/ 60',
                   controller: examController,
-                  maxVal: 60.0,
                   isLocked: isLocked,
                   onChanged: (val) {
                     final clamped = ScoreGradeEvaluator.parseAndValidateExam(val);
@@ -784,14 +796,11 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
               ),
               const SizedBox(width: 10),
 
-              // Computed Total & Grade Badge
               Container(
                 width: 72,
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 decoration: BoxDecoration(
-                  color: isComplete
-                      ? AppTheme.skySubtle
-                      : AppTheme.canvasNeutral,
+                  color: isComplete ? AppTheme.skySubtle : AppTheme.canvasNeutral,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isComplete
@@ -803,14 +812,14 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                   children: [
                     Text(
                       total != null ? _formatNum(total) : '--',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: total != null ? AppTheme.navyDeep : AppTheme.textMuted,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    _buildGradePill(grade, total != null),
+                    _buildGradePill(context, grade, total != null),
                   ],
                 ),
               ),
@@ -822,10 +831,10 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
   }
 
   Widget _buildScoreInputField({
+    required BuildContext context,
     required String label,
     required String maxLabel,
     required TextEditingController controller,
-    required double maxVal,
     required bool isLocked,
     required ValueChanged<String> onChanged,
   }) {
@@ -837,7 +846,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
           children: [
             Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
+              style: context.appTextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyDeep,
@@ -845,7 +854,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             ),
             Text(
               maxLabel,
-              style: GoogleFonts.plusJakartaSans(
+              style: context.appTextStyle(
                 fontSize: 9,
                 color: AppTheme.textMuted,
               ),
@@ -861,7 +870,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,1}')),
           ],
           textAlign: TextAlign.center,
-          style: GoogleFonts.plusJakartaSans(
+          style: context.appTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.bold,
             color: isLocked ? AppTheme.textMuted : AppTheme.navyDeep,
@@ -869,16 +878,16 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
           decoration: InputDecoration(
             isDense: true,
             hintText: '0',
-            hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppTheme.textMuted),
+            hintStyle: context.appTextStyle(fontSize: 12, color: AppTheme.textMuted),
             filled: true,
             fillColor: isLocked ? AppTheme.canvasNeutral : Colors.white,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: AppTheme.borderNeutral),
+              borderSide: const BorderSide(color: AppTheme.borderNeutral),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: AppTheme.borderNeutral),
+              borderSide: const BorderSide(color: AppTheme.borderNeutral),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -892,7 +901,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     );
   }
 
-  Widget _buildGradePill(String grade, bool hasTotal) {
+  Widget _buildGradePill(BuildContext context, String grade, bool hasTotal) {
     if (!hasTotal || grade == '-') {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -902,7 +911,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
         ),
         child: Text(
           '-',
-          style: GoogleFonts.plusJakartaSans(
+          style: context.appTextStyle(
             fontSize: 10,
             fontWeight: FontWeight.bold,
             color: AppTheme.textMuted,
@@ -932,7 +941,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
       ),
       child: Text(
         grade,
-        style: GoogleFonts.plusJakartaSans(
+        style: context.appTextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,
           color: textColor,
@@ -941,7 +950,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     );
   }
 
-  Widget _buildStudentSyncBadge(SubjectScoreRecord? record) {
+  Widget _buildStudentSyncBadge(BuildContext context, SubjectScoreRecord? record) {
+    final l10n = context.l10n;
     if (record == null || (record.ca1 == null && record.ca2 == null && record.exam == null)) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -951,8 +961,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
           border: Border.all(color: AppTheme.borderNeutral),
         ),
         child: Text(
-          'No Score',
-          style: GoogleFonts.plusJakartaSans(
+          l10n.statusNoScore,
+          style: context.appTextStyle(
             fontSize: 9,
             fontWeight: FontWeight.w600,
             color: AppTheme.textMuted,
@@ -962,79 +972,91 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     }
 
     if (record.isRejected) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: AppTheme.errorRed.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: AppTheme.errorRed),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(LucideIcons.ban, size: 10, color: AppTheme.errorRed),
-            const SizedBox(width: 3),
-            Text(
-              'Rejected (Locked)',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.errorRed,
+      return Tooltip(
+        message: l10n.termLockedBannerMessage(l10n.termLockedItemScore),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppTheme.errorRed.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: AppTheme.errorRed),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.ban, size: 10, color: AppTheme.errorRed),
+              const SizedBox(width: 3),
+              Text(
+                l10n.statusRejectedLocked,
+                style: context.appTextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.errorRed,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
 
     if (record.isFailed) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: AppTheme.errorRed.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: AppTheme.errorRed.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(LucideIcons.circleAlert, size: 10, color: AppTheme.errorRed),
-            const SizedBox(width: 3),
-            Text(
-              'Sync Failed',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.errorRed,
+      final retryHint = record.retryCount > 0
+          ? '\n${l10n.backoffRetryScheduled(record.retryCount)}'
+          : '';
+      return Tooltip(
+        message: '${record.syncError ?? l10n.syncFailedRetryTooltip}$retryHint',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppTheme.errorRed.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: AppTheme.errorRed.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.circleAlert, size: 10, color: AppTheme.errorRed),
+              const SizedBox(width: 3),
+              Text(
+                l10n.statusSyncFailed,
+                style: context.appTextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.errorRed,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
 
     if (record.isPending) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: AppTheme.goldSurface,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: AppTheme.crestGold.withValues(alpha: 0.4)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(LucideIcons.clock, size: 10, color: AppTheme.crestGold),
-            const SizedBox(width: 3),
-            Text(
-              'Pending Sync',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.crestGold,
+      return Tooltip(
+        message: l10n.savedLocallyPendingTooltip,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppTheme.goldSurface,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: AppTheme.crestGold.withValues(alpha: 0.4)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.clock, size: 10, color: AppTheme.crestGold),
+              const SizedBox(width: 3),
+              Text(
+                l10n.statusPendingSync,
+                style: context.appTextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.crestGold,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -1052,8 +1074,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
           const Icon(LucideIcons.check, size: 10, color: AppTheme.successGreen),
           const SizedBox(width: 3),
           Text(
-            'Synced',
-            style: GoogleFonts.plusJakartaSans(
+            l10n.statusSynced,
+            style: context.appTextStyle(
               fontSize: 9,
               fontWeight: FontWeight.bold,
               color: AppTheme.successGreen,
@@ -1072,6 +1094,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     required bool isLocked,
     required bool isSubmitting,
   }) {
+    final l10n = context.l10n;
     if (isLocked) {
       return Container(
         width: double.infinity,
@@ -1083,8 +1106,8 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Scores submitted and locked for report card generation.',
-                style: GoogleFonts.plusJakartaSans(
+                l10n.scoresLockedBanner,
+                style: context.appTextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppTheme.navyDeep,
@@ -1127,7 +1150,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
           onPressed: isSubmitting
               ? null
               : () => _handleSubmitScores(
-                    assignmentId: assignment.id,
+                    assignment: assignment,
                     missingStudents: missingStudents,
                   ),
           icon: isSubmitting
@@ -1139,11 +1162,11 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
               : const Icon(LucideIcons.send, size: 16),
           label: Text(
             isSubmitting
-                ? 'Submitting Scores...'
+                ? l10n.submittingScores
                 : isComplete
-                    ? 'Submit Scores'
-                    : 'Submit Scores (${missingStudents.length} Incomplete)',
-            style: GoogleFonts.plusJakartaSans(
+                    ? l10n.submitScoresAction
+                    : l10n.submitScoresCountIncomplete(missingStudents.length),
+            style: context.appTextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
             ),
@@ -1174,30 +1197,31 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
   }
 
   Future<void> _handleSubmitScores({
-    required String assignmentId,
+    required TeacherSubjectAssignment assignment,
     required List<String> missingStudents,
   }) async {
+    final l10n = context.l10n;
     if (missingStudents.isNotEmpty) {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(
-            'Incomplete Scoresheet',
-            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 16),
+            l10n.incompleteScoresTitle,
+            style: context.appTextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Cannot submit scores. All enrolled students must have complete entries for CA1 (0–20), CA2 (0–20), and Exam (0–60).\n\nIncomplete students (${missingStudents.length}):',
-                style: GoogleFonts.plusJakartaSans(fontSize: 12),
+                '${l10n.incompleteScoresBody}\n\n${l10n.incompleteStudentsCountHeader(missingStudents.length)}',
+                style: context.appTextStyle(fontSize: 12),
               ),
               const SizedBox(height: 8),
               ...missingStudents.take(5).map(
                     (name) => Text(
                       '• $name',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 11,
                         color: AppTheme.errorRed,
                         fontWeight: FontWeight.w600,
@@ -1206,15 +1230,15 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                   ),
               if (missingStudents.length > 5)
                 Text(
-                  'and ${missingStudents.length - 5} more...',
-                  style: GoogleFonts.plusJakartaSans(fontSize: 10, color: AppTheme.textMuted),
+                  l10n.andMoreCount(missingStudents.length - 5),
+                  style: context.appTextStyle(fontSize: 10, color: AppTheme.textMuted),
                 ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Close'),
+              child: Text(l10n.closeLabel),
             ),
           ],
         ),
@@ -1226,17 +1250,17 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          'Submit Scores?',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 16),
+          l10n.confirmSubmissionTitle,
+          style: context.appTextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         content: Text(
-          'Are you sure you want to submit scores for this subject? Once submitted, the scores will be locked and can only be reopened with administrator approval.',
-          style: GoogleFonts.plusJakartaSans(fontSize: 12),
+          l10n.confirmSubmissionBody(assignment.subjectName, assignment.className),
+          style: context.appTextStyle(fontSize: 12),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1244,7 +1268,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Confirm & Submit'),
+            child: Text(l10n.confirmAndSubmit),
           ),
         ],
       ),
@@ -1254,14 +1278,14 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
 
     final result = await ref
         .read(scoresNotifierProvider.notifier)
-        .submitScores(assignmentId: assignmentId);
+        .submitScores(assignmentId: assignment.id);
 
     if (!mounted) return;
 
     if (result.isSuccess) {
       final msg = result.isQueuedOffline
-          ? 'Scores submission queued offline. Will submit automatically when reconnected.'
-          : 'Scores successfully submitted and locked for report card generation.';
+          ? l10n.submissionQueuedOfflineMessage
+          : l10n.submissionSuccessMessage;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
@@ -1272,7 +1296,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.errorMessage ?? 'Submission failed.'),
+          content: Text(result.errorMessage ?? l10n.submissionFailedDefault),
           backgroundColor: AppTheme.errorRed,
         ),
       );

@@ -108,10 +108,10 @@ void main() {
       expect(res40?.grade, 'E');
     });
 
-    test('evaluates Grade F (0.0 - 39.9) -> FAIL / راسب', () {
+    test('evaluates Grade F (0.0 - 39.9) -> POOR / راسب', () {
       final res39 = ScoreGradeEvaluator.evaluateGrade(39.9);
       expect(res39?.grade, 'F');
-      expect(res39?.remark, 'FAIL');
+      expect(res39?.remark, 'POOR');
       expect(res39?.remarkArabic, 'راسب');
 
       final res0 = ScoreGradeEvaluator.evaluateGrade(0.0);

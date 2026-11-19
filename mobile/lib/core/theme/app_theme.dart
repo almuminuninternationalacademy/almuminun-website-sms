@@ -20,8 +20,31 @@ class AppTheme {
   static const Color successGreen = Color(0xFF16A34A);
   static const Color errorRed = Color(0xFFDC2626);
 
-  static ThemeData get lightTheme {
-    final baseTextTheme = GoogleFonts.plusJakartaSansTextTheme();
+  static ThemeData get lightTheme => themeForLocale(const Locale('en'));
+
+  static ThemeData themeForLocale(Locale locale) {
+    final isArabic = locale.languageCode == 'ar';
+    final baseTextTheme = isArabic
+        ? GoogleFonts.ibmPlexSansArabicTextTheme()
+        : GoogleFonts.plusJakartaSansTextTheme();
+
+    TextStyle fontBuilder({
+      Color? color,
+      double? fontSize,
+      FontWeight? fontWeight,
+    }) {
+      return isArabic
+          ? GoogleFonts.ibmPlexSansArabic(
+              color: color,
+              fontSize: fontSize,
+              fontWeight: fontWeight,
+            )
+          : GoogleFonts.plusJakartaSans(
+              color: color,
+              fontSize: fontSize,
+              fontWeight: fontWeight,
+            );
+    }
 
     return ThemeData(
       useMaterial3: true,
@@ -64,7 +87,7 @@ class AppTheme {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.plusJakartaSans(
+        titleTextStyle: fontBuilder(
           color: Colors.white,
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -94,11 +117,11 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: errorRed, width: 2),
         ),
-        hintStyle: GoogleFonts.plusJakartaSans(
+        hintStyle: fontBuilder(
           color: textMuted,
           fontSize: 14,
         ),
-        labelStyle: GoogleFonts.plusJakartaSans(
+        labelStyle: fontBuilder(
           color: navyDeep,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -113,7 +136,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: GoogleFonts.plusJakartaSans(
+          textStyle: fontBuilder(
             fontSize: 15,
             fontWeight: FontWeight.w700,
           ),

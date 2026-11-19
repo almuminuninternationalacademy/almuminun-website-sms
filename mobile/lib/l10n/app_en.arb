@@ -1,0 +1,416 @@
+{
+  "@@locale": "en",
+  "appTitle": "Al-Mu’minun Teacher",
+  "schoolName": "Al-Mu’minun Academy",
+  "schoolArabicMarkaz": "مركز المؤمنين",
+  "splashSubtitle": "The Right Paths — Teacher Portal",
+  "loginSubtitle": "Teacher & Academic Staff Portal",
+  "signIn": "Sign In",
+  "loginDescription": "Enter your registered institutional credentials to access attendance and scoresheets.",
+  "emailAddress": "Email Address",
+  "emailHint": "teacher@almuminun.sch.ng",
+  "emailRequired": "Please enter your email address.",
+  "emailInvalid": "Please enter a valid email format.",
+  "password": "Password",
+  "passwordRequired": "Please enter your password.",
+  "passwordMinLength": "Password must be at least 6 characters.",
+  "authorizedPersonnelFooter": "Authorized school personnel only (NDPA 2023 protected)",
+  "languageEnglish": "EN",
+  "languageArabic": "عربي",
+  "switchLanguageTooltip": "Switch Language (English / العربية)",
+
+  "teacherWorkspace": "Teacher Workspace",
+  "online": "Online",
+  "offline": "Offline",
+  "signOut": "Sign Out",
+  "signOutConfirmTitle": "Sign Out",
+  "signOutConfirmBody": "Are you sure you want to sign out? Your offline data will be cleared from this device for security.",
+  "cancel": "Cancel",
+  "defaultTeacherRole": "Teacher",
+  "sessionTermBanner": "{sessionLabel} • {termName} TERM",
+  "@sessionTermBanner": {
+    "placeholders": {
+      "sessionLabel": { "type": "String" },
+      "termName": { "type": "String" }
+    }
+  },
+  "sessionNotSynced": "Session/Term not synced yet",
+  "cannotRefreshOffline": "Cannot refresh: Device is currently offline.",
+
+  "metricClasses": "Classes",
+  "metricStudents": "Students",
+  "metricSubjects": "Subjects",
+
+  "localHiveData": "Local Hive Data",
+  "statusCached": "Cached",
+  "statusEmpty": "Empty",
+  "neverSynced": "Never synced",
+  "lastSynced": "Last synced: {timestamp}",
+  "@lastSynced": {
+    "placeholders": {
+      "timestamp": { "type": "String" }
+    }
+  },
+  "syncSuccessMessage": "Institutional data synced successfully.",
+  "syncingFromServer": "Syncing from Server...",
+  "offlineConnectToSync": "Offline — Connect to Sync",
+  "syncNow": "Sync Now",
+  "offlineNoCacheTitle": "Offline with No Cached Data",
+  "offlineNoCacheBody": "Your device is offline and has no cached rosters yet. Connect to the internet once and tap \"Sync Now\" to download your classes and students.",
+
+  "offlineWriteQueues": "Offline Write Queues",
+  "outstandingCount": "{count} Outstanding",
+  "@outstandingCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "allSynced": "All Synced",
+  "queueAttendance": "Attendance",
+  "queueTermRemarks": "Term Remarks",
+  "queueSubjectScores": "Subject Scores",
+  "pendingCountBadge": "{count} pending",
+  "@pendingCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "failedCountBadge": "{count} failed",
+  "@failedCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "rejectedCountBadge": "{count} rejected",
+  "@rejectedCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "syncedLabel": "synced",
+  "terminalSyncRejectionBanner": "Terminal Sync Rejection: Some records were rejected because the term was published/locked on the server. Contact the school office if any record needs correcting.",
+  "globalSyncResult": "Global Sync: {synced} synced, {failed} failed, {rejected} rejected.",
+  "@globalSyncResult": {
+    "placeholders": {
+      "synced": { "type": "int" },
+      "failed": { "type": "int" },
+      "rejected": { "type": "int" }
+    }
+  },
+  "syncingAllQueues": "Syncing All Queues...",
+  "offlineReconnectToFlush": "Offline — Reconnect to Flush Queues",
+  "syncEverything": "Sync Everything",
+
+  "assignedClasses": "Assigned Classes",
+  "noClassesCached": "No classes cached yet. Tap \"Sync Now\" to load your class roster.",
+  "noClassesCachedOffline": "No classes cached yet. Connect to the internet and tap \"Sync Now\" to load your class roster.",
+  "studentsEnrolledCount": "{count} students enrolled",
+  "@studentsEnrolledCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "formMasterBadge": "Form Master",
+  "ctaRegister": "Register",
+  "ctaRemarks": "Remarks",
+  "ctaEnrollments": "Enrollments",
+
+  "subjectAssignments": "Subject Assignments",
+  "noSubjectAssignmentsCached": "No subject assignments cached yet.",
+  "statusSubmitted": "Submitted",
+  "statusInProgress": "In Progress",
+
+  "morningRegister": "Morning Register",
+  "formMasterAccessRequired": "Form Master Access Required",
+  "attendanceEmptyBody": "You are not designated as a Form Master for any class in the active academic term. Daily attendance registers are exclusively managed by Form Masters.",
+  "returnToHome": "Return to Home",
+  "classLabel": "Class:",
+  "markAllPresent": "Mark All Present",
+  "allStudentsMarkedPresent": "All students marked present locally.",
+  "totalLabel": "Total",
+  "presentLabel": "Present",
+  "absentLabel": "Absent",
+  "unmarkedLabel": "Unmarked",
+  "notRecorded": "Not Recorded",
+  "pendingSyncCount": "Pending Sync ({count})",
+  "@pendingSyncCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "syncFailedCount": "Sync Failed ({count})",
+  "@syncFailedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "rejectedTermLockedCount": "Rejected (Term Locked) ({count})",
+  "@rejectedTermLockedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "syncedToCloud": "Synced to Cloud",
+  "syncingDots": "Syncing...",
+  "syncPendingAttendance": "Sync Pending Attendance ({count})",
+  "@syncPendingAttendance": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "offlinePendingCount": "Offline ({count} pending)",
+  "@offlinePendingCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "attendanceSyncResult": "Synced {synced}/{total} records.",
+  "@attendanceSyncResult": {
+    "placeholders": {
+      "synced": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "attendanceSyncWithFailures": "Synced {synced}/{total}. {failed} failed (saved locally for retry).",
+  "@attendanceSyncWithFailures": {
+    "placeholders": {
+      "synced": { "type": "int" },
+      "total": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "noStudentsEnrolledInClass": "No students enrolled in {className}.",
+  "@noStudentsEnrolledInClass": {
+    "placeholders": {
+      "className": { "type": "String" }
+    }
+  },
+  "statusUnmarked": "Unmarked",
+  "statusPresent": "Present",
+  "statusAbsent": "Absent",
+  "statusPending": "Pending",
+  "statusFailed": "Failed",
+  "statusSynced": "Synced",
+  "statusRejectedLocked": "Rejected (Locked)",
+  "defaultRejectedTooltip": "This term was published before your device could sync — contact the school office if this record needs correcting.",
+  "termLockedItemAttendance": "attendance record",
+  "termLockedItemRemark": "term remark",
+  "termLockedItemScore": "score entry",
+  "termLockedItemSubmission": "score submission",
+  "termLockedBannerMessage": "This term was published before your device could sync — contact the school office if this {item} needs correcting.",
+  "@termLockedBannerMessage": {
+    "placeholders": {
+      "item": { "type": "String" }
+    }
+  },
+  "backoffRetryScheduled": "Automatic retry scheduled with backoff (attempt {attempt}). Tap Sync to retry immediately.",
+  "@backoffRetryScheduled": {
+    "placeholders": {
+      "attempt": { "type": "int" }
+    }
+  },
+
+  "subjectEnrollments": "Subject Enrollments",
+  "enrollmentMatrixSubtitle": "Enrollment Matrix (Read-Only)",
+  "enrollmentEmptyBody": "Subject enrollment registers are exclusively accessible to designated Form Masters for their assigned classes.",
+  "enrolledSubjectsLabel": "Enrolled",
+  "droppedExceptionsLabel": "Exceptions",
+  "exceptionsOnlyFilter": "Exceptions Only",
+  "@exceptionsOnlyFilter": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noDroppedExceptionsInClass": "No students have dropped subject exceptions in {className}.",
+  "@noDroppedExceptionsInClass": {
+    "placeholders": {
+      "className": { "type": "String" }
+    }
+  },
+  "allEnrolledDefault": "All Enrolled (Default)",
+  "droppedExceptionsBadge": "{count} Dropped Exception",
+  "@droppedExceptionsBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "activeSubjectsCount": "{count} active subjects",
+  "@activeSubjectsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noEnrollmentsCached": "No enrollment data cached for this student yet. Sync while online to view subjects.",
+  "activeEnrolledSubjectsHeading": "Active Enrolled Subjects ({count})",
+  "@activeEnrolledSubjectsHeading": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "droppedSubjectExceptionsHeading": "DROPPED SUBJECT EXCEPTIONS:",
+  "@droppedSubjectExceptionsHeading": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "termRemarks": "Term Remarks",
+  "formMasterComments": "Form Master Comments",
+  "remarksEmptyBody": "You are not designated as a Form Master for any class in the active academic term. Terminal remarks are exclusively managed by Form Masters.",
+  "remarksSavedCount": "{saved} / {total} Saved",
+  "@remarksSavedCount": {
+    "placeholders": {
+      "saved": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "syncPendingRemarks": "Sync Pending Remarks ({count})",
+  "@syncPendingRemarks": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "remarksSyncResult": "Synced {synced}/{total} remarks.",
+  "@remarksSyncResult": {
+    "placeholders": {
+      "synced": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "remarksSyncWithFailures": "Synced {synced}/{total}. {failed} failed (saved locally).",
+  "@remarksSyncWithFailures": {
+    "placeholders": {
+      "synced": { "type": "int" },
+      "total": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "statusNoRemark": "No Remark",
+  "statusPendingSync": "Pending Sync",
+  "statusSyncFailed": "Sync Failed",
+  "quickSuggestion1": "Excellent academic performance and good conduct.",
+  "quickSuggestion2": "Very good effort, keep aiming higher.",
+  "quickSuggestion3": "Satisfactory progress, encourage more focus.",
+  "quickSuggestion4": "Needs improvement in core subjects.",
+  "remarkTextHint": "Enter Form Master term remark for this student...",
+  "saveRemark": "Save Remark",
+  "remarkSavedLocally": "Remark saved locally for {studentName}.",
+  "@remarkSavedLocally": {
+    "placeholders": {
+      "studentName": { "type": "String" }
+    }
+  },
+
+  "scoresheetTitle": "Scoresheet",
+  "scoresheetSubtitle": "Continuous Assessment & Examination",
+  "noSubjectAssignmentsTitle": "No Subject Assignments Found",
+  "noSubjectAssignmentsBody": "You do not have any subject teaching assignments cached for the active academic term.",
+  "assignmentLabel": "Subject:",
+  "submittedAndLocked": "Submitted & Locked",
+  "submissionQueuedOffline": "Submission Queued (Offline)",
+  "draftMode": "Draft Mode",
+  "completeProgress": "{complete} / {total} Complete",
+  "@completeProgress": {
+    "placeholders": {
+      "complete": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "syncPendingScores": "Sync Pending Scores ({count})",
+  "@syncPendingScores": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "submitFinalScores": "Submit Final Scores",
+  "scoresSyncResult": "Synced {synced}/{total} scores.",
+  "@scoresSyncResult": {
+    "placeholders": {
+      "synced": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "scoresSyncWithFailures": "Synced {synced}/{total}. {failed} failed (retained locally).",
+  "@scoresSyncWithFailures": {
+    "placeholders": {
+      "synced": { "type": "int" },
+      "total": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "noEnrolledStudentsForSubject": "No actively enrolled students found for this subject.",
+  "statusNoScore": "No Score",
+  "ca1Label": "CA1 (0–20)",
+  "ca2Label": "CA2 (0–20)",
+  "examLabel": "Exam (0–60)",
+  "totalOutOf100": "Total: {total} / 100",
+  "@totalOutOf100": {
+    "placeholders": {
+      "total": { "type": "String" }
+    }
+  },
+  "gradeLabel": "Grade: {grade} ({remark})",
+  "@gradeLabel": {
+    "placeholders": {
+      "grade": { "type": "String" },
+      "remark": { "type": "String" }
+    }
+  },
+  "incompleteScoresTitle": "Incomplete Scoresheet",
+  "incompleteScoresBody": "All actively enrolled students must have complete CA1 (0–20), CA2 (0–20), and Exam (0–60) scores before submission. The following students are incomplete:",
+  "ok": "OK",
+  "confirmSubmissionTitle": "Submit Scores?",
+  "confirmSubmissionBody": "Once submitted, scores for {subjectName} ({className}) will be locked and cannot be edited without administrator approval.",
+  "@confirmSubmissionBody": {
+    "placeholders": {
+      "subjectName": { "type": "String" },
+      "className": { "type": "String" }
+    }
+  },
+  "confirmSubmitAction": "Submit & Lock",
+  "submissionQueuedOfflineMessage": "Scores submission queued offline. Will submit automatically when reconnected.",
+  "submissionSuccessMessage": "Scores successfully submitted! Assignment is now locked.",
+  "submittingScores": "Submitting Scores...",
+  "selectFormClass": "SELECT FORM CLASS",
+  "termContextActive": "Term context active",
+  "markAction": "Mark",
+  "syncingQueueDots": "Syncing Queue...",
+  "allRecordsSynced": "All Records Synced",
+  "attendanceFlushSuccess": "{count} attendance record(s) synced to server.",
+  "@attendanceFlushSuccess": { "placeholders": { "count": { "type": "int" } } },
+  "attendanceFlushFailed": "Failed to sync attendance queue.",
+  "syncFailedRetryTooltip": "Sync failed — tap Sync to retry",
+  "savedLocallyPendingTooltip": "Saved locally — pending sync to server",
+  "syncedWithServerTooltip": "Synced with server",
+  "allStudentsDefaultDesc": "All students enrolled in section subjects by default",
+  "droppedSuffix": "Dropped",
+  "syncingRemarksDots": "Syncing Remarks...",
+  "allRemarksSynced": "All Remarks Synced",
+  "remarksFlushSuccess": "{count} remark(s) synced to server.",
+  "@remarksFlushSuccess": { "placeholders": { "count": { "type": "int" } } },
+  "remarksFlushFailed": "Failed to sync remarks queue.",
+  "selectSubject": "SELECT SUBJECT ASSIGNMENT",
+  "syncingScoresDots": "Syncing Scores...",
+  "allScoresSynced": "All Scores Synced",
+  "scoresFlushSuccess": "{count} score(s) synced to server.",
+  "@scoresFlushSuccess": { "placeholders": { "count": { "type": "int" } } },
+  "scoresFlushFailed": "Failed to sync scores queue.",
+  "draftModeEditable": "Draft Mode (Editable)",
+  "scoresLockedBanner": "Scores submitted and locked for report card generation.",
+  "submitScoresCountIncomplete": "Submit Scores ({count} Incomplete)",
+  "@submitScoresCountIncomplete": { "placeholders": { "count": { "type": "int" } } },
+  "submitScoresAction": "Submit Scores",
+  "incompleteStudentsCountHeader": "Incomplete students ({count}):",
+  "@incompleteStudentsCountHeader": { "placeholders": { "count": { "type": "int" } } },
+  "andMoreCount": "and {count} more...",
+  "@andMoreCount": { "placeholders": { "count": { "type": "int" } } },
+  "closeLabel": "Close",
+  "confirmAndSubmit": "Confirm & Submit",
+  "submissionFailedDefault": "Submission failed.",
+  "ca1Short": "CA1",
+  "ca2Short": "CA2",
+  "examShort": "Exam",
+  "maxLabel": "Max",
+  "completeBadge": "Complete",
+  "missingBadge": "Incomplete"
+}

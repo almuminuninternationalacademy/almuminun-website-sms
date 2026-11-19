@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/providers/connectivity_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/terminal_rejected_banner.dart';
 import '../../academic/models/assigned_class.dart';
 import '../../academic/models/roster_student.dart';
 import '../../enrollment/providers/enrollment_provider.dart';
@@ -26,13 +27,6 @@ class RemarksScreen extends ConsumerStatefulWidget {
 class _RemarksScreenState extends ConsumerState<RemarksScreen> {
   String? _selectedClassId;
   final Map<String, TextEditingController> _controllers = {};
-
-  static const List<String> _quickSuggestions = [
-    'Excellent academic performance and good conduct.',
-    'Very good effort, keep aiming higher.',
-    'Satisfactory progress, encourage more focus.',
-    'Needs improvement in core subjects.',
-  ];
 
   @override
   void initState() {
@@ -57,6 +51,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final connectivity = ref.watch(connectivityProvider);
     final assignedClasses = ref.watch(assignedClassesListProvider);
     final allRosterStudents = ref.watch(rosterStudentsListProvider);
@@ -84,8 +79,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Term Remarks',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.termRemarks,
+              style: context.appTextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -93,9 +88,12 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
             ),
             Text(
               academicContext != null
-                  ? '${academicContext.sessionLabel} • ${academicContext.termName.toUpperCase()} TERM'
-                  : 'Form Master Comments',
-              style: GoogleFonts.plusJakartaSans(
+                  ? l10n.sessionTermBanner(
+                      academicContext.sessionLabel,
+                      academicContext.termName.toUpperCase(),
+                    )
+                  : l10n.formMasterComments,
+              style: context.appTextStyle(
                 fontSize: 11,
                 color: Colors.white.withValues(alpha: 0.8),
               ),
@@ -103,7 +101,6 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
           ],
         ),
         actions: [
-          // Live Connection Status Pill
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -127,8 +124,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  isOnline ? 'Online' : 'Offline',
-                  style: GoogleFonts.plusJakartaSans(
+                  isOnline ? l10n.online : l10n.offline,
+                  style: context.appTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: isOnline ? Colors.white : Colors.amber.shade300,
@@ -140,7 +137,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
         ],
       ),
       body: formMasterClasses.isEmpty
-          ? _buildNotFormMasterEmptyState()
+          ? _buildNotFormMasterEmptyState(context)
           : _buildRemarksContent(
               context: context,
               formMasterClasses: formMasterClasses,
@@ -153,7 +150,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
     );
   }
 
-  Widget _buildNotFormMasterEmptyState() {
+  Widget _buildNotFormMasterEmptyState(BuildContext context) {
+    final l10n = context.l10n;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -167,7 +165,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                 color: AppTheme.skySubtle,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(
+              child: const Icon(
                 LucideIcons.messageSquareQuote,
                 size: 32,
                 color: AppTheme.brandRoyalBlue,
@@ -175,8 +173,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Form Master Access Required',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.formMasterAccessRequired,
+              style: context.appTextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyDeep,
@@ -185,8 +183,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Term remarks are exclusively authored by designated Form Masters for their homeroom classes.',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.remarksEmptyBody,
+              style: context.appTextStyle(
                 fontSize: 13,
                 color: AppTheme.textMuted,
                 height: 1.4,
@@ -196,8 +194,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
             const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
-              icon: Icon(LucideIcons.arrowLeft, size: 16),
-              label: const Text('Return to Home'),
+              icon: const Icon(LucideIcons.arrowLeft, size: 16),
+              label: Text(l10n.returnToHome),
             ),
           ],
         ),
@@ -214,6 +212,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
     required int totalPendingCount,
     required bool isOnline,
   }) {
+    final l10n = context.l10n;
     final selectedClass = formMasterClasses.firstWhere(
       (c) => c.id == _selectedClassId,
       orElse: () => formMasterClasses.first,
@@ -235,6 +234,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
     };
 
     final savedRemarksCount = remarkMap.values.where((r) => r.remark.trim().isNotEmpty).length;
+    final rejectedCount = classRemarks.where((r) => r.isRejected).length;
 
     return Column(
       children: [
@@ -242,14 +242,14 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
         Container(
           width: double.infinity,
           color: AppTheme.brandRoyalBlue,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (formMasterClasses.length > 1) ...[
                 Text(
-                  'SELECT FORM CLASS',
-                  style: GoogleFonts.plusJakartaSans(
+                  l10n.selectFormClass,
+                  style: context.appTextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Colors.white.withValues(alpha: 0.7),
@@ -263,7 +263,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                     children: formMasterClasses.map((c) {
                       final isSelected = c.id == selectedClass.id;
                       return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
+                        padding: const EdgeInsetsDirectional.only(end: 8.0),
                         child: ChoiceChip(
                           label: Text(c.name),
                           selected: isSelected,
@@ -274,7 +274,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                           },
                           selectedColor: AppTheme.crestGold,
                           backgroundColor: Colors.white.withValues(alpha: 0.15),
-                          labelStyle: GoogleFonts.plusJakartaSans(
+                          labelStyle: context.appTextStyle(
                             color: Colors.white,
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -296,7 +296,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                     ),
                     child: Text(
                       selectedClass.name,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -307,9 +307,12 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                   Expanded(
                     child: Text(
                       academicContext != null
-                          ? '${academicContext.sessionLabel} • ${academicContext.termName.toUpperCase()} TERM'
-                          : 'Term context active',
-                      style: GoogleFonts.plusJakartaSans(
+                          ? l10n.sessionTermBanner(
+                              academicContext.sessionLabel,
+                              academicContext.termName.toUpperCase(),
+                            )
+                          : l10n.termContextActive,
+                      style: context.appTextStyle(
                         fontSize: 11,
                         color: Colors.white.withValues(alpha: 0.9),
                       ),
@@ -325,7 +328,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
         // Session Status & Queue Flush Controls
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppTheme.cardSurface,
             border: Border(bottom: BorderSide(color: AppTheme.borderNeutral)),
           ),
@@ -334,14 +337,13 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Session UI Status Indicator
                   Flexible(
-                    child: _buildSessionStatusBadge(classRemarks, classStudents.length),
+                    child: _buildSessionStatusBadge(context, classRemarks),
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '$savedRemarksCount / ${classStudents.length} Remarks Saved',
-                    style: GoogleFonts.plusJakartaSans(
+                    l10n.remarksSavedCount(savedRemarksCount, classStudents.length),
+                    style: context.appTextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.textMuted,
@@ -351,7 +353,6 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
               ),
               const SizedBox(height: 10),
 
-              // Queue Flush Action Button
               Row(
                 children: [
                   Expanded(
@@ -377,16 +378,16 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                                 if (result.isSuccess) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(
-                                          '${result.syncedCount} remark(s) synced to Supabase.'),
+                                      content: Text(l10n.remarksFlushSuccess(result.syncedCount)),
                                       backgroundColor: AppTheme.successGreen,
                                     ),
                                   );
                                 } else {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(result.errorMessage ??
-                                          'Failed to sync remarks queue.'),
+                                      content: Text(
+                                        result.errorMessage ?? l10n.remarksFlushFailed,
+                                      ),
                                       backgroundColor: AppTheme.errorRed,
                                     ),
                                   );
@@ -408,13 +409,13 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                             ),
                       label: Text(
                         remarksState.isFlushing
-                            ? 'Syncing Remarks...'
+                            ? l10n.syncingRemarksDots
                             : !isOnline
-                                ? 'Offline ($totalPendingCount pending)'
+                                ? l10n.offlinePendingCount(totalPendingCount)
                                 : totalPendingCount > 0
-                                    ? 'Sync Pending Remarks ($totalPendingCount)'
-                                    : 'All Remarks Synced',
-                        style: GoogleFonts.plusJakartaSans(
+                                    ? l10n.syncPendingRemarks(totalPendingCount)
+                                    : l10n.allRemarksSynced,
+                        style: context.appTextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: totalPendingCount > 0
@@ -430,22 +431,32 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
           ),
         ),
 
+        if (rejectedCount > 0)
+          TerminalRejectedBanner(
+            itemLabel: l10n.termLockedItemRemark,
+            rejectedCount: rejectedCount,
+          ),
+
         // Students Remarks Register List
         Expanded(
           child: classStudents.isEmpty
               ? Center(
-                  child: Text(
-                    'No students enrolled in ${selectedClass.name}.',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      color: AppTheme.textMuted,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Text(
+                      l10n.noStudentsEnrolledInClass(selectedClass.name),
+                      style: context.appTextStyle(
+                        fontSize: 13,
+                        color: AppTheme.textMuted,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 )
               : ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   itemCount: classStudents.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final student = classStudents[index];
                     final record = remarkMap[student.id];
@@ -464,7 +475,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
     );
   }
 
-  Widget _buildSessionStatusBadge(List<TermRemarkRecord> records, int totalStudents) {
+  Widget _buildSessionStatusBadge(BuildContext context, List<TermRemarkRecord> records) {
+    final l10n = context.l10n;
     if (records.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -476,11 +488,11 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.circle, size: 12, color: AppTheme.textMuted),
+            const Icon(LucideIcons.circle, size: 12, color: AppTheme.textMuted),
             const SizedBox(width: 4),
             Text(
-              'Not Recorded',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.notRecorded,
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.textMuted,
@@ -510,8 +522,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
             const Icon(LucideIcons.ban, size: 12, color: AppTheme.errorRed),
             const SizedBox(width: 4),
             Text(
-              'Rejected (Term Locked) ($rejectedCount)',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.rejectedTermLockedCount(rejectedCount),
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.errorRed,
@@ -534,11 +546,11 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.triangleAlert, size: 12, color: AppTheme.errorRed),
+            const Icon(LucideIcons.triangleAlert, size: 12, color: AppTheme.errorRed),
             const SizedBox(width: 4),
             Text(
-              'Sync Failed ($failedCount)',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.syncFailedCount(failedCount),
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.errorRed,
@@ -561,11 +573,11 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.clock, size: 12, color: AppTheme.crestGold),
+            const Icon(LucideIcons.clock, size: 12, color: AppTheme.crestGold),
             const SizedBox(width: 4),
             Text(
-              'Pending Sync ($pendingCount)',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.pendingSyncCount(pendingCount),
+              style: context.appTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.crestGold,
@@ -586,11 +598,11 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.circleCheck, size: 12, color: AppTheme.successGreen),
+          const Icon(LucideIcons.circleCheck, size: 12, color: AppTheme.successGreen),
           const SizedBox(width: 4),
           Text(
-            'Synced to Cloud',
-            style: GoogleFonts.plusJakartaSans(
+            l10n.syncedToCloud,
+            style: context.appTextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               color: AppTheme.successGreen,
@@ -608,12 +620,19 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
     required String selectedClassId,
     required dynamic academicContext,
   }) {
+    final l10n = context.l10n;
     final controller = _getController(student.id, record?.remark ?? '');
 
-    // Keep controller in sync with persisted Hive record if not actively editing
     if (record != null && controller.text.isEmpty && record.remark.isNotEmpty) {
       controller.text = record.remark;
     }
+
+    final quickSuggestions = [
+      l10n.quickSuggestion1,
+      l10n.quickSuggestion2,
+      l10n.quickSuggestion3,
+      l10n.quickSuggestion4,
+    ];
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -634,7 +653,6 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Student Header & Badge
           Row(
             children: [
               CircleAvatar(
@@ -642,7 +660,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                 backgroundColor: AppTheme.skySubtle,
                 child: Text(
                   student.fullName.isNotEmpty ? student.fullName[0].toUpperCase() : 'S',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: context.appTextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                     color: AppTheme.brandRoyalBlue,
@@ -656,7 +674,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                   children: [
                     Text(
                       student.fullName,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.navyDeep,
@@ -664,7 +682,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                     ),
                     Text(
                       student.admissionNumber,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 11,
                         color: AppTheme.textMuted,
                       ),
@@ -672,55 +690,53 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                   ],
                 ),
               ),
-              _buildRemarkBadge(record),
+              _buildRemarkBadge(context, record),
             ],
           ),
           const SizedBox(height: 12),
 
-          // Remark Input TextField
           TextField(
             controller: controller,
             maxLines: 2,
-            style: GoogleFonts.plusJakartaSans(fontSize: 13),
+            style: context.appTextStyle(fontSize: 13),
             decoration: InputDecoration(
-              hintText: 'Enter term remark for ${student.fullName.split(' ').first}...',
-              hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppTheme.textMuted),
+              hintText: l10n.remarkTextHint,
+              hintStyle: context.appTextStyle(fontSize: 12, color: AppTheme.textMuted),
               filled: true,
               fillColor: AppTheme.canvasNeutral,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: AppTheme.borderNeutral),
+                borderSide: const BorderSide(color: AppTheme.borderNeutral),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: AppTheme.borderNeutral),
+                borderSide: const BorderSide(color: AppTheme.borderNeutral),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: AppTheme.royalInteractive, width: 1.5),
+                borderSide: const BorderSide(color: AppTheme.royalInteractive, width: 1.5),
               ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
           ),
           const SizedBox(height: 8),
 
-          // Quick Chip Suggestions
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: _quickSuggestions.map((suggestion) {
+              children: quickSuggestions.map((suggestion) {
                 return Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsetsDirectional.only(end: 6),
                   child: ActionChip(
                     label: Text(
                       suggestion,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 10,
                         color: AppTheme.navyDeep,
                       ),
                     ),
                     backgroundColor: AppTheme.canvasNeutral,
-                    side: BorderSide(color: AppTheme.borderNeutral),
+                    side: const BorderSide(color: AppTheme.borderNeutral),
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     onPressed: () {
@@ -734,9 +750,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
           ),
           const SizedBox(height: 10),
 
-          // Save Remark Action Button
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.brandRoyalBlue,
@@ -759,17 +774,17 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Remark saved locally for ${student.fullName}.'),
+                            content: Text(l10n.remarkSavedLocally(student.fullName)),
                             backgroundColor: AppTheme.brandRoyalBlue,
                             duration: const Duration(seconds: 2),
                           ),
                         );
                       }
                     },
-              icon: Icon(LucideIcons.save, size: 13),
+              icon: const Icon(LucideIcons.save, size: 13),
               label: Text(
-                'Save Remark',
-                style: GoogleFonts.plusJakartaSans(
+                l10n.saveRemark,
+                style: context.appTextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                 ),
@@ -781,7 +796,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
     );
   }
 
-  Widget _buildRemarkBadge(TermRemarkRecord? record) {
+  Widget _buildRemarkBadge(BuildContext context, TermRemarkRecord? record) {
+    final l10n = context.l10n;
     if (record == null || record.remark.trim().isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -791,8 +807,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
           border: Border.all(color: AppTheme.borderNeutral),
         ),
         child: Text(
-          'No Remark',
-          style: GoogleFonts.plusJakartaSans(
+          l10n.statusNoRemark,
+          style: context.appTextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w600,
             color: AppTheme.textMuted,
@@ -803,7 +819,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
 
     if (record.isRejected) {
       return Tooltip(
-        message: record.syncError ?? 'Rejected: Term is locked/published on server',
+        message: l10n.termLockedBannerMessage(l10n.termLockedItemRemark),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
@@ -817,8 +833,8 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
               const Icon(LucideIcons.ban, size: 11, color: AppTheme.errorRed),
               const SizedBox(width: 4),
               Text(
-                'Rejected (Locked)',
-                style: GoogleFonts.plusJakartaSans(
+                l10n.statusRejectedLocked,
+                style: context.appTextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.errorRed,
@@ -831,8 +847,11 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
     }
 
     if (record.isFailed) {
+      final retryHint = record.retryCount > 0
+          ? '\n${l10n.backoffRetryScheduled(record.retryCount)}'
+          : '';
       return Tooltip(
-        message: record.syncError ?? 'Sync failed — tap Sync to retry',
+        message: '${record.syncError ?? l10n.syncFailedRetryTooltip}$retryHint',
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
@@ -843,11 +862,11 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.circleAlert, size: 11, color: AppTheme.errorRed),
+              const Icon(LucideIcons.circleAlert, size: 11, color: AppTheme.errorRed),
               const SizedBox(width: 4),
               Text(
-                'Sync Failed',
-                style: GoogleFonts.plusJakartaSans(
+                l10n.statusSyncFailed,
+                style: context.appTextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.errorRed,
@@ -861,7 +880,7 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
 
     if (record.isPending) {
       return Tooltip(
-        message: 'Saved locally — pending sync to server',
+        message: l10n.savedLocallyPendingTooltip,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
@@ -872,11 +891,11 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.clock, size: 11, color: AppTheme.crestGold),
+              const Icon(LucideIcons.clock, size: 11, color: AppTheme.crestGold),
               const SizedBox(width: 4),
               Text(
-                'Pending Sync',
-                style: GoogleFonts.plusJakartaSans(
+                l10n.statusPendingSync,
+                style: context.appTextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.crestGold,
@@ -898,11 +917,11 @@ class _RemarksScreenState extends ConsumerState<RemarksScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.check, size: 11, color: AppTheme.successGreen),
+          const Icon(LucideIcons.check, size: 11, color: AppTheme.successGreen),
           const SizedBox(width: 4),
           Text(
-            'Synced',
-            style: GoogleFonts.plusJakartaSans(
+            l10n.statusSynced,
+            style: context.appTextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
               color: AppTheme.successGreen,

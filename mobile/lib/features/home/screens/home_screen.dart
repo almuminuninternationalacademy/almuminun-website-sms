@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/providers/connectivity_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/language_toggle_pill.dart';
 import '../../academic/models/assigned_class.dart';
 import '../../academic/models/teacher_subject_assignment.dart';
 import '../../auth/providers/auth_notifier.dart';
@@ -14,26 +15,27 @@ import '../../sync/models/queue_sync_status.dart';
 import '../../sync/providers/global_sync_provider.dart';
 import '../../sync/providers/sync_provider.dart';
 
-/// Authenticated home screen for Phase 9.2 (Driven by local Hive data & sync engine).
+/// Authenticated home screen driven by local Hive data & sync engine.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          'Sign Out',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
+          l10n.signOutConfirmTitle,
+          style: context.appTextStyle(fontWeight: FontWeight.bold),
         ),
         content: Text(
-          'Are you sure you want to sign out? Your offline data will be cleared from this device for security.',
-          style: GoogleFonts.plusJakartaSans(fontSize: 13),
+          l10n.signOutConfirmBody,
+          style: context.appTextStyle(fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -41,7 +43,7 @@ class HomeScreen extends ConsumerWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Sign Out'),
+            child: Text(l10n.signOut),
           ),
         ],
       ),
@@ -57,6 +59,7 @@ class HomeScreen extends ConsumerWidget {
     final authState = ref.watch(authNotifierProvider);
     final isOnline = ref.watch(connectivityProvider).isOnline;
     final syncState = ref.watch(syncNotifierProvider);
+    final l10n = context.l10n;
 
     // Watch local Hive data
     final academicContext = ref.watch(activeAcademicContextProvider);
@@ -75,12 +78,18 @@ class HomeScreen extends ConsumerWidget {
 
     final profile = authState.profile;
     final isSyncing = syncState is SyncInProgress;
+    final hasNoCachedData = syncMetadata?.lastSyncedAt == null &&
+        assignedClasses.isEmpty &&
+        subjectAssignments.isEmpty;
 
     return Scaffold(
       backgroundColor: AppTheme.canvasNeutral,
       appBar: AppBar(
-        title: const Text('Teacher Workspace'),
+        title: Text(l10n.teacherWorkspace),
         actions: [
+          const LanguageTogglePill(onDarkBackground: true),
+          const SizedBox(width: 8),
+
           // Live Network Status Badge
           Container(
             margin: const EdgeInsets.symmetric(vertical: 12),
@@ -105,8 +114,8 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  isOnline ? 'Online' : 'Offline',
-                  style: GoogleFonts.plusJakartaSans(
+                  isOnline ? l10n.online : l10n.offline,
+                  style: context.appTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -115,15 +124,15 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
 
           // Logout Action
           IconButton(
-            tooltip: 'Sign Out',
+            tooltip: l10n.signOut,
             icon: const Icon(LucideIcons.logOut, size: 20),
             onPressed: () => _confirmLogout(context, ref),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
@@ -131,8 +140,8 @@ class HomeScreen extends ConsumerWidget {
           onRefresh: () async {
             if (!isOnline) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Cannot refresh: Device is currently offline.'),
+                SnackBar(
+                  content: Text(l10n.cannotRefreshOffline),
                   backgroundColor: AppTheme.errorRed,
                 ),
               );
@@ -152,8 +161,8 @@ class HomeScreen extends ConsumerWidget {
                       AppTheme.navyDeep,
                       AppTheme.brandRoyalBlue,
                     ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
@@ -185,15 +194,15 @@ class HomeScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 profile.fullName,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: context.appTextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
                                 ),
                               ),
                               Text(
-                                profile.jobTitle ?? 'Teacher',
-                                style: GoogleFonts.plusJakartaSans(
+                                profile.jobTitle ?? l10n.defaultTeacherRole,
+                                style: context.appTextStyle(
                                   fontSize: 12,
                                   color: Colors.white70,
                                 ),
@@ -222,9 +231,12 @@ class HomeScreen extends ConsumerWidget {
                           Flexible(
                             child: Text(
                               academicContext != null
-                                  ? '${academicContext.sessionLabel} • ${academicContext.termName.toUpperCase()} TERM'
-                                  : 'Session/Term not synced yet',
-                              style: GoogleFonts.plusJakartaSans(
+                                  ? l10n.sessionTermBanner(
+                                      academicContext.sessionLabel,
+                                      academicContext.termName.toUpperCase(),
+                                    )
+                                  : l10n.sessionNotSynced,
+                              style: context.appTextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
@@ -240,6 +252,56 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
+              // Deliberate Offline-with-no-cached-data warning card
+              if (!isOnline && hasNoCachedData) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.goldSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppTheme.crestGold.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        LucideIcons.wifiOff,
+                        size: 20,
+                        color: AppTheme.crestGold,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.offlineNoCacheTitle,
+                              style: context.appTextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.navyDeep,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.offlineNoCacheBody,
+                              style: context.appTextStyle(
+                                fontSize: 12,
+                                color: AppTheme.navyDeep.withValues(alpha: 0.8),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
               // Sync Control & Status Card
               _buildSyncCard(context, ref, isOnline, isSyncing, syncMetadata, syncState),
               const SizedBox(height: 16),
@@ -253,8 +315,9 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: _buildMetricCard(
+                      context: context,
                       icon: LucideIcons.school,
-                      title: 'Classes',
+                      title: l10n.metricClasses,
                       value: assignedClasses.length.toString(),
                       color: AppTheme.brandRoyalBlue,
                     ),
@@ -262,8 +325,9 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildMetricCard(
+                      context: context,
                       icon: LucideIcons.users,
-                      title: 'Students',
+                      title: l10n.metricStudents,
                       value: rosterStudents.length.toString(),
                       color: AppTheme.skyUniform,
                     ),
@@ -271,8 +335,9 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildMetricCard(
+                      context: context,
                       icon: LucideIcons.bookOpen,
-                      title: 'Subjects',
+                      title: l10n.metricSubjects,
                       value: subjectAssignments.length.toString(),
                       color: AppTheme.crestGold,
                     ),
@@ -282,7 +347,7 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 20),
 
               // Assigned Classes Section
-              _buildClassesSection(context, assignedClasses, rosterStudents),
+              _buildClassesSection(context, assignedClasses, rosterStudents, isOnline),
               const SizedBox(height: 20),
 
               // Subject Assignments Section
@@ -302,10 +367,12 @@ class HomeScreen extends ConsumerWidget {
     dynamic syncMetadata,
     SyncState syncState,
   ) {
+    final l10n = context.l10n;
     final lastSyncedAt = syncMetadata?.lastSyncedAt as DateTime?;
+    final localeCode = Localizations.localeOf(context).languageCode;
     final lastSyncedText = lastSyncedAt != null
-        ? DateFormat('yyyy-MM-dd • hh:mm a').format(lastSyncedAt.toLocal())
-        : 'Never synced';
+        ? DateFormat.yMd(localeCode).add_jm().format(lastSyncedAt.toLocal())
+        : l10n.neverSynced;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -331,8 +398,8 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Local Hive Data',
-                        style: GoogleFonts.plusJakartaSans(
+                        l10n.localHiveData,
+                        style: context.appTextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.navyDeep,
@@ -353,8 +420,8 @@ class HomeScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  lastSyncedAt != null ? 'Cached' : 'Empty',
-                  style: GoogleFonts.plusJakartaSans(
+                  lastSyncedAt != null ? l10n.statusCached : l10n.statusEmpty,
+                  style: context.appTextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: lastSyncedAt != null
@@ -367,8 +434,8 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Last synced: $lastSyncedText',
-            style: GoogleFonts.plusJakartaSans(
+            l10n.lastSynced(lastSyncedText),
+            style: context.appTextStyle(
               fontSize: 12,
               color: AppTheme.textMuted,
             ),
@@ -389,7 +456,7 @@ class HomeScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       syncState.error,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: context.appTextStyle(
                         fontSize: 11,
                         color: AppTheme.errorRed,
                         fontWeight: FontWeight.w500,
@@ -423,8 +490,8 @@ class HomeScreen extends ConsumerWidget {
                           await ref.read(syncNotifierProvider.notifier).performSync();
                       if (context.mounted && result.isSuccess) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Institutional data synced successfully.'),
+                          SnackBar(
+                            content: Text(l10n.syncSuccessMessage),
                             backgroundColor: AppTheme.successGreen,
                           ),
                         );
@@ -442,11 +509,11 @@ class HomeScreen extends ConsumerWidget {
                   : const Icon(LucideIcons.refreshCw, size: 16),
               label: Text(
                 isSyncing
-                    ? 'Syncing from Server...'
+                    ? l10n.syncingFromServer
                     : !isOnline
-                        ? 'Offline — Connect to Sync'
-                        : 'Sync Now',
-                style: GoogleFonts.plusJakartaSans(
+                        ? l10n.offlineConnectToSync
+                        : l10n.syncNow,
+                style: context.appTextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                 ),
@@ -463,6 +530,7 @@ class HomeScreen extends ConsumerWidget {
     WidgetRef ref,
     bool isOnline,
   ) {
+    final l10n = context.l10n;
     final crossQueue = ref.watch(crossQueueSyncStatusProvider);
     final globalSyncState = ref.watch(globalSyncNotifierProvider);
     final isSyncing = globalSyncState.isLoading;
@@ -495,8 +563,8 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Offline Write Queues',
-                        style: GoogleFonts.plusJakartaSans(
+                        l10n.offlineWriteQueues,
+                        style: context.appTextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.navyDeep,
@@ -520,9 +588,9 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 child: Text(
                   crossQueue.hasOutstanding
-                      ? '${crossQueue.totalOutstanding} Outstanding'
-                      : 'All Synced',
-                  style: GoogleFonts.plusJakartaSans(
+                      ? l10n.outstandingCount(crossQueue.totalOutstanding)
+                      : l10n.allSynced,
+                  style: context.appTextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: crossQueue.hasOutstanding
@@ -538,11 +606,39 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: 12),
 
           // Queue Breakdown Rows
-          _buildQueueSummaryRow('Attendance', crossQueue.attendance),
+          _buildQueueSummaryRow(context, l10n.queueAttendance, crossQueue.attendance),
           const SizedBox(height: 6),
-          _buildQueueSummaryRow('Term Remarks', crossQueue.remarks),
+          _buildQueueSummaryRow(context, l10n.queueTermRemarks, crossQueue.remarks),
           const SizedBox(height: 6),
-          _buildQueueSummaryRow('Subject Scores', crossQueue.scores),
+          _buildQueueSummaryRow(context, l10n.queueSubjectScores, crossQueue.scores),
+
+          if (globalSyncState is AsyncError) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppTheme.errorRed.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.errorRed.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.alertTriangle, size: 14, color: AppTheme.errorRed),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      globalSyncState.error.toString(),
+                      style: context.appTextStyle(
+                        fontSize: 11,
+                        color: AppTheme.errorRed,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           if (crossQueue.hasRejections) ...[
             const SizedBox(height: 12),
@@ -554,16 +650,18 @@ class HomeScreen extends ConsumerWidget {
                 border: Border.all(color: AppTheme.errorRed.withValues(alpha: 0.3)),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(LucideIcons.ban, size: 16, color: AppTheme.errorRed),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Terminal Sync Rejection: Some records were rejected because the term was locked/published on the server. Contact the school office for assistance.',
-                      style: GoogleFonts.plusJakartaSans(
+                      l10n.terminalSyncRejectionBanner,
+                      style: context.appTextStyle(
                         fontSize: 11,
                         color: AppTheme.errorRed,
                         fontWeight: FontWeight.w600,
+                        height: 1.35,
                       ),
                     ),
                   ),
@@ -597,9 +695,11 @@ class HomeScreen extends ConsumerWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Global Sync: ${result.syncedCount} synced, '
-                              '${result.failedCount} failed, '
-                              '${result.rejectedCount} rejected.',
+                              l10n.globalSyncResult(
+                                result.syncedCount,
+                                result.failedCount,
+                                result.rejectedCount,
+                              ),
                             ),
                             backgroundColor: result.isSuccess
                                 ? AppTheme.successGreen
@@ -622,11 +722,11 @@ class HomeScreen extends ConsumerWidget {
                   : const Icon(LucideIcons.uploadCloud, size: 16),
               label: Text(
                 isSyncing
-                    ? 'Syncing All Queues...'
+                    ? l10n.syncingAllQueues
                     : !isOnline
-                        ? 'Offline — Reconnect to Flush Queues'
-                        : 'Sync Everything',
-                style: GoogleFonts.plusJakartaSans(
+                        ? l10n.offlineReconnectToFlush
+                        : l10n.syncEverything,
+                style: context.appTextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                 ),
@@ -638,13 +738,18 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildQueueSummaryRow(String name, QueueItemCount queue) {
+  Widget _buildQueueSummaryRow(
+    BuildContext context,
+    String name,
+    QueueItemCount queue,
+  ) {
+    final l10n = context.l10n;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           name,
-          style: GoogleFonts.plusJakartaSans(
+          style: context.appTextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: AppTheme.navyDeep,
@@ -654,14 +759,16 @@ class HomeScreen extends ConsumerWidget {
           children: [
             if (queue.pending > 0)
               _buildSmallBadge(
-                '${queue.pending} pending',
+                context,
+                l10n.pendingCountBadge(queue.pending),
                 AppTheme.goldSurface,
                 AppTheme.crestGold,
               ),
             if (queue.failed > 0) ...[
               const SizedBox(width: 4),
               _buildSmallBadge(
-                '${queue.failed} failed',
+                context,
+                l10n.failedCountBadge(queue.failed),
                 AppTheme.errorRed.withValues(alpha: 0.1),
                 AppTheme.errorRed,
               ),
@@ -669,14 +776,16 @@ class HomeScreen extends ConsumerWidget {
             if (queue.rejected > 0) ...[
               const SizedBox(width: 4),
               _buildSmallBadge(
-                '${queue.rejected} rejected',
+                context,
+                l10n.rejectedCountBadge(queue.rejected),
                 AppTheme.errorRed.withValues(alpha: 0.2),
                 AppTheme.errorRed,
               ),
             ],
             if (queue.totalOutstanding == 0)
               _buildSmallBadge(
-                'synced',
+                context,
+                l10n.syncedLabel,
                 AppTheme.successGreen.withValues(alpha: 0.1),
                 AppTheme.successGreen,
               ),
@@ -686,7 +795,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSmallBadge(String text, Color bg, Color fg) {
+  Widget _buildSmallBadge(BuildContext context, String text, Color bg, Color fg) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -695,7 +804,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       child: Text(
         text,
-        style: GoogleFonts.plusJakartaSans(
+        style: context.appTextStyle(
           fontSize: 10,
           fontWeight: FontWeight.bold,
           color: fg,
@@ -705,6 +814,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _buildMetricCard({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String value,
@@ -723,7 +833,7 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             value,
-            style: GoogleFonts.plusJakartaSans(
+            style: context.appTextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppTheme.navyDeep,
@@ -732,7 +842,7 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: 2),
           Text(
             title,
-            style: GoogleFonts.plusJakartaSans(
+            style: context.appTextStyle(
               fontSize: 11,
               color: AppTheme.textMuted,
             ),
@@ -746,7 +856,9 @@ class HomeScreen extends ConsumerWidget {
     BuildContext context,
     List<AssignedClass> classes,
     List<dynamic> rosterStudents,
+    bool isOnline,
   ) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -755,8 +867,8 @@ class HomeScreen extends ConsumerWidget {
             const Icon(LucideIcons.school, size: 16, color: AppTheme.navyDeep),
             const SizedBox(width: 8),
             Text(
-              'Assigned Classes',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.assignedClasses,
+              style: context.appTextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyDeep,
@@ -775,8 +887,8 @@ class HomeScreen extends ConsumerWidget {
               border: Border.all(color: AppTheme.borderNeutral),
             ),
             child: Text(
-              'No classes cached yet. Tap "Sync Now" to load your class roster.',
-              style: GoogleFonts.plusJakartaSans(
+              isOnline ? l10n.noClassesCached : l10n.noClassesCachedOffline,
+              style: context.appTextStyle(
                 fontSize: 12,
                 color: AppTheme.textMuted,
               ),
@@ -823,7 +935,7 @@ class HomeScreen extends ConsumerWidget {
                           children: [
                             Text(
                               c.name,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: context.appTextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.navyDeep,
@@ -831,8 +943,8 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '$classStudentsCount students enrolled',
-                              style: GoogleFonts.plusJakartaSans(
+                              l10n.studentsEnrolledCount(classStudentsCount),
+                              style: context.appTextStyle(
                                 fontSize: 12,
                                 color: AppTheme.textMuted,
                               ),
@@ -848,8 +960,8 @@ class HomeScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'Form Master',
-                            style: GoogleFonts.plusJakartaSans(
+                            l10n.formMasterBadge,
+                            style: context.appTextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: AppTheme.crestGold,
@@ -880,8 +992,8 @@ class HomeScreen extends ConsumerWidget {
                           onPressed: () => context.push('/attendance?classId=${c.id}'),
                           icon: const Icon(LucideIcons.clipboardCheck, size: 13),
                           label: Text(
-                            'Register',
-                            style: GoogleFonts.plusJakartaSans(
+                            l10n.ctaRegister,
+                            style: context.appTextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -893,7 +1005,7 @@ class HomeScreen extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            side: BorderSide(color: AppTheme.borderNeutral),
+                            side: const BorderSide(color: AppTheme.borderNeutral),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -901,8 +1013,8 @@ class HomeScreen extends ConsumerWidget {
                           onPressed: () => context.push('/remarks?classId=${c.id}'),
                           icon: const Icon(LucideIcons.messageSquareQuote, size: 13),
                           label: Text(
-                            'Remarks',
-                            style: GoogleFonts.plusJakartaSans(
+                            l10n.ctaRemarks,
+                            style: context.appTextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -914,7 +1026,7 @@ class HomeScreen extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            side: BorderSide(color: AppTheme.borderNeutral),
+                            side: const BorderSide(color: AppTheme.borderNeutral),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -922,8 +1034,8 @@ class HomeScreen extends ConsumerWidget {
                           onPressed: () => context.push('/enrollments?classId=${c.id}'),
                           icon: const Icon(LucideIcons.bookOpen, size: 13),
                           label: Text(
-                            'Enrollments',
-                            style: GoogleFonts.plusJakartaSans(
+                            l10n.ctaEnrollments,
+                            style: context.appTextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -944,6 +1056,7 @@ class HomeScreen extends ConsumerWidget {
     BuildContext context,
     List<TeacherSubjectAssignment> assignments,
   ) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -952,8 +1065,8 @@ class HomeScreen extends ConsumerWidget {
             const Icon(LucideIcons.bookOpen, size: 16, color: AppTheme.navyDeep),
             const SizedBox(width: 8),
             Text(
-              'Subject Assignments',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.subjectAssignments,
+              style: context.appTextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyDeep,
@@ -972,8 +1085,8 @@ class HomeScreen extends ConsumerWidget {
               border: Border.all(color: AppTheme.borderNeutral),
             ),
             child: Text(
-              'No subject assignments cached yet.',
-              style: GoogleFonts.plusJakartaSans(
+              l10n.noSubjectAssignmentsCached,
+              style: context.appTextStyle(
                 fontSize: 12,
                 color: AppTheme.textMuted,
               ),
@@ -1018,7 +1131,7 @@ class HomeScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 '${a.subjectCode} — ${a.subjectName}',
-                                style: GoogleFonts.plusJakartaSans(
+                                style: context.appTextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                   color: AppTheme.navyDeep,
@@ -1027,7 +1140,7 @@ class HomeScreen extends ConsumerWidget {
                               const SizedBox(height: 2),
                               Text(
                                 a.className,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: context.appTextStyle(
                                   fontSize: 12,
                                   color: AppTheme.textMuted,
                                 ),
@@ -1045,8 +1158,8 @@ class HomeScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            a.isSubmitted ? 'Submitted' : 'In Progress',
-                            style: GoogleFonts.plusJakartaSans(
+                            a.isSubmitted ? l10n.statusSubmitted : l10n.statusInProgress,
+                            style: context.appTextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: a.isSubmitted

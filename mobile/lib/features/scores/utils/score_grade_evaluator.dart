@@ -120,7 +120,7 @@ class ScoreGradeEvaluator {
     }
     return const GradeResult(
       grade: 'F',
-      remark: 'FAIL',
+      remark: 'POOR',
       remarkArabic: 'راسب',
     );
   }

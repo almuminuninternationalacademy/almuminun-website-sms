@@ -8,6 +8,7 @@ import '../../features/enrollment/models/student_enrollment_record.dart';
 import '../../features/remarks/models/term_remark_record.dart';
 import '../../features/scores/models/subject_score_record.dart';
 import '../../features/sync/models/sync_metadata.dart';
+import '../providers/locale_provider.dart';
 import 'hive_boxes.dart';
 
 class HiveService {
@@ -68,6 +69,7 @@ class HiveService {
       Hive.openBox<TermRemarkRecord>(HiveBoxes.termRemarks),
       Hive.openBox<SubjectScoreRecord>(HiveBoxes.subjectScores),
       Hive.openBox<String>(HiveBoxes.pendingSubmissions),
+      Hive.openBox<dynamic>(appSettingsBoxName),
     ]);
   }
 
