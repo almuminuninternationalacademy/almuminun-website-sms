@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the single source of truth for architectural decisions made on this project. It is meant to be read by AI coding agents (and future contributors) for context awareness before generating code. Update this file every time a new decision is locked in — do not let decisions live only in chat history.
 
-**Last updated:** 2026-11-16 (Multi-Role Workspace Switcher, `getUserWorkspaces` Active-Role Discovery, Scoped Sidebar Navigation & Remembered Workspace Preference)
+**Last updated:** 2026-11-19 (Auto-Derived Per-Subject Remarks from Grade across Web Scoresheet, Report Card PDF, and Flutter Mobile)
 
 ---
 
@@ -173,14 +173,21 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
   - Published status locks editing across teacher workflows.
   - Unpublish via `unpublish_class_term_results` reverts to `scores_complete`.
 
-### Grading & Ranking Standard (Phase 5)
-- **Nigerian Standard Grading Scale:**
-  - 70–100%: **A** (EXCELLENT / ممتاز)
-  - 60–69%: **B** (V.GOOD / جيد جداً)
-  - 50–59%: **C** (GOOD / جيد)
-  - 45–49%: **D** (FAIR / مقبول)
-  - 40–44%: **E** (POOR / ضعيف)
-  - 0–39%: **F** (POOR / راسب)
+### Grading & Ranking Standard (Phase 5, Auto-Remark Locked 2026-11-19)
+- **Nigerian Standard Grading Scale & Auto-Derived Grade → Remark Mapping:**
+  - The per-subject `Remark` column is **automatically derived from the computed Grade** (not manually entered by teachers) across the web score-entry sheet (both draft and submitted states), the generated PDF/HTML report cards, and the Flutter mobile scoresheet (`ScoreGradeEvaluator`). Unscored/blank entries display `—` (or `-` on printed report cards).
+  - Form Master class-level **Term Remarks** (`class_term_remarks`) and Admin/Principal comments remain free-text.
+
+  | Score Range | Grade | Standard Remark (EN) | Arabic Remark (AR) |
+  | :--- | :---: | :--- | :--- |
+  | **70–100%** | **A** | `EXCELLENT` | ممتاز |
+  | **60–69%** | **B** | `V.GOOD` | جيد جداً |
+  | **50–59%** | **C** | `GOOD` | جيد |
+  | **45–49%** | **D** | `FAIR` | مقبول |
+  | **40–44%** | **E** | `POOR` | ضعيف |
+  | **0–39%** | **F** | `POOR` | راسب |
+
+  *(Note: Both `E` and `F` map to `POOR` in English because the official physical report-card template defines 5 English remark tiers: Excellent, V.Good, Good, Fair, Poor.)*
 - **Dynamic Obtainable Marks:** `enrolled_subject_count * 100` dynamically computed per student.
 - **Percentage-Based Ranking:** Class position/rank strictly calculated from student average percentage, never raw total score.
 - **Authentic Arabic-Indic Numerals:** Range `U+0660`–`U+0669` (`٠`–`٩`).
@@ -688,6 +695,14 @@ Building upon the locked mobile architecture and the 144 resolved dependencies i
   - **Verification & Automated Tests (`scripts/test-workspaces.ts`):**
     - Added 54 automated assertions covering all 6 role-combination edge cases, switcher visibility & static HTML rendering, sidebar link scoping, tie-break rules (`admin` → `form_master` → `subject_teacher`), cookie persistence & stale-cookie fallback, and `/portal/admin/*` vs `/portal/teacher/*` route guards.
     - All verification gates passed: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (37/37 routes compiled cleanly), and `npx tsx scripts/test-workspaces.ts` (54/54 tests passing).
+- **2026-11-19:** **Auto-Derived Per-Subject Remarks from Computed Grade (Web + PDF + Mobile):**
+  - **Shared Grade → Remark Mapping:** Added explicit `getRemarkForGrade(grade)` in `src/lib/reports/engine.ts` and `ScoreGradeEvaluator.remarkForGrade(grade)` in `mobile/lib/features/scores/utils/score_grade_evaluator.dart`, mapping the 6 letter grades (`A`–`F`, thresholds `70/60/50/45/40`) to the 5 official report-card remark tiers (`A → EXCELLENT`, `B → V.GOOD`, `C → GOOD`, `D → FAIR`, `E → POOR`, `F → POOR`).
+  - **Web Score-Entry Sheet (`src/components/teacher/score-sheet-manager.tsx`, `src/lib/teacher/actions.ts`):** Removed the manual free-text Remark `<Input>` (`e.g. Good`) and replaced it with a read-only label that updates live as CA1/CA2/Exam change (showing `—` when no score is entered); aligned `ScoreSheetManager` grade thresholds with `getGradeAndRemark` (`70/60/50/45/40`) and enforced server-side remark derivation in `saveScoresDraftAction`.
+  - **Report Card & PDF Consistency (`src/lib/reports/engine.ts`, `src/lib/pdf/templates.ts`, `src/components/reports/report-card-sheet.tsx`):** Removed legacy `sub.remark || ...` fallback so report cards and PDFs always render the grade-derived remark and never surface stale manual text.
+  - **Flutter Mobile Scoresheet (`mobile/lib/features/scores/screens/scoresheet_screen.dart`, `scores_repository.dart`):** Displayed the live read-only auto-derived remark (`EXCELLENT`..`POOR` / Arabic equivalents, `—` when unscored) on each student score card and auto-derived `remark` in `saveScoreDraft`.
+  - **Verification Gates:**
+    - Web: `npx tsx scripts/test-auto-remark.ts` (**17/17** passed), `npx tsx scripts/test-phase5.ts` (**55/55** passed), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (37/37 routes compiled).
+    - Mobile: `flutter analyze` (0 issues), `flutter test` (**135/135** passed), `flutter build bundle` (exit code 0).
 
 
 

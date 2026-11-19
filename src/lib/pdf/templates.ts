@@ -54,8 +54,8 @@ export function generateReportCardHtml({ classInfo, student }: ReportCardTemplat
     classInfo.termName === "first"
       ? "FIRST TERM"
       : classInfo.termName === "second"
-      ? "SECOND TERM"
-      : "THIRD TERM";
+        ? "SECOND TERM"
+        : "THIRD TERM";
   const examTitle = `${termLabel} EXAMINATION ${classInfo.sessionLabel}`;
 
   const phoneNumbers = isPrimary
@@ -72,7 +72,7 @@ export function generateReportCardHtml({ classInfo, student }: ReportCardTemplat
       const caText = sub.caTotal !== null ? String(sub.caTotal) : "-";
       const examText = sub.exam !== null ? String(sub.exam) : "-";
       const totalText = sub.obtained !== null ? String(sub.obtained) : "-";
-      const remarkText = sub.obtained !== null ? (sub.remark || sub.gradeInfo?.remark || "-") : "-";
+      const remarkText = sub.obtained !== null ? (sub.gradeInfo?.remark || "-") : "-";
       const arTotal = sub.obtained !== null ? toArabicNumerals(sub.obtained) : "-";
       const arExam = sub.exam !== null ? toArabicNumerals(sub.exam) : "-";
       const arCa = sub.caTotal !== null ? toArabicNumerals(sub.caTotal) : "-";
@@ -538,15 +538,15 @@ export function generateAdmissionVoucherHtml(app: AdmissionVoucherData): string 
   const logoDataUri = getLogoBase64();
   const dateFormatted = app.createdAt
     ? new Date(app.createdAt).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    })
     : new Date().toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
 
   return `<!DOCTYPE html>
 <html lang="en">

@@ -11,6 +11,7 @@ try {
   execSync("npx tsx scripts/test-phase7.ts", { stdio: "inherit" });
   execSync("npx tsx scripts/test-phase8.ts", { stdio: "inherit" });
   execSync("npx tsx scripts/test-workspaces.ts", { stdio: "inherit" });
+  execSync("npx tsx scripts/test-auto-remark.ts", { stdio: "inherit" });
   console.log("\nAll test suites completed successfully!");
 } catch (err: unknown) {
   console.error("Test runner encountered a failure:", err);

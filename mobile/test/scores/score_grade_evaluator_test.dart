@@ -118,6 +118,16 @@ void main() {
       expect(res0?.grade, 'F');
     });
 
+    test('remarkForGrade maps A-F tiers to the 5 standard remarks', () {
+      expect(ScoreGradeEvaluator.remarkForGrade('A'), 'EXCELLENT');
+      expect(ScoreGradeEvaluator.remarkForGrade('B'), 'V.GOOD');
+      expect(ScoreGradeEvaluator.remarkForGrade('C'), 'GOOD');
+      expect(ScoreGradeEvaluator.remarkForGrade('D'), 'FAIR');
+      expect(ScoreGradeEvaluator.remarkForGrade('E'), 'POOR');
+      expect(ScoreGradeEvaluator.remarkForGrade('F'), 'POOR');
+      expect(ScoreGradeEvaluator.remarkForGrade(null), isNull);
+    });
+
     test('isComplete requires all three components non-null', () {
       expect(ScoreGradeEvaluator.isComplete(null, null, null), isFalse);
       expect(ScoreGradeEvaluator.isComplete(20.0, null, null), isFalse);

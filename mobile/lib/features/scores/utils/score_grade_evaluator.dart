@@ -78,7 +78,25 @@ class ScoreGradeEvaluator {
   /// 50–59%:  C (GOOD / جيد)
   /// 45–49%:  D (FAIR / مقبول)
   /// 40–44%:  E (POOR / ضعيف)
-  /// 0–39%:   F (FAIL / راسب)
+  /// 0–39%:   F (POOR / راسب)
+  static String? remarkForGrade(String? grade) {
+    switch (grade) {
+      case 'A':
+        return 'EXCELLENT';
+      case 'B':
+        return 'V.GOOD';
+      case 'C':
+        return 'GOOD';
+      case 'D':
+        return 'FAIR';
+      case 'E':
+      case 'F':
+        return 'POOR';
+      default:
+        return null;
+    }
+  }
+
   static GradeResult? evaluateGrade(double? total) {
     if (total == null) return null;
     final score = (total * 10).round() / 10;

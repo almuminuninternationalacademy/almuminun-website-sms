@@ -13,56 +13,59 @@ export interface GradeInfo {
 }
 
 /**
+ * Maps an A–F letter grade to the school's 5-tier standard remark
+ * (Excellent / V.Good / Good / Fair / Poor). E and F both map to POOR.
+ */
+export function getRemarkForGrade(grade: GradeInfo["grade"]): {
+  remark: GradeInfo["remark"];
+  remarkArabic: string;
+} {
+  switch (grade) {
+    case "A":
+      return { remark: "EXCELLENT", remarkArabic: "ممتاز" };
+    case "B":
+      return { remark: "V.GOOD", remarkArabic: "جيد جداً" };
+    case "C":
+      return { remark: "GOOD", remarkArabic: "جيد" };
+    case "D":
+      return { remark: "FAIR", remarkArabic: "مقبول" };
+    case "E":
+      return { remark: "POOR", remarkArabic: "ضعيف" };
+    case "F":
+      return { remark: "POOR", remarkArabic: "راسب" };
+  }
+}
+
+/**
  * Nigerian Standard Secondary / Primary Grading Scale
- * 70 - 100%: A (Excellent / ممتاز)
- * 60 - 69%: B (Very Good / جيد جداً)
- * 50 - 59%: C (Good / جيد)
- * 45 - 49%: D (Fair / مقبول)
- * 40 - 44%: E (Pass / ضعيف)
- * 0 - 39%: F (Fail / راسب)
+ * 70 - 100%: A (EXCELLENT / ممتاز)
+ * 60 - 69%: B (V.GOOD / جيد جداً)
+ * 50 - 59%: C (GOOD / جيد)
+ * 45 - 49%: D (FAIR / مقبول)
+ * 40 - 44%: E (POOR / ضعيف)
+ * 0 - 39%: F (POOR / راسب)
  */
 export function getGradeAndRemark(scoreOrPercentage: number): GradeInfo {
   const score = Math.round(scoreOrPercentage * 100) / 100;
 
+  let grade: GradeInfo["grade"];
   if (score >= 70) {
-    return {
-      grade: "A",
-      remark: "EXCELLENT",
-      remarkArabic: "ممتاز",
-    };
+    grade = "A";
+  } else if (score >= 60) {
+    grade = "B";
+  } else if (score >= 50) {
+    grade = "C";
+  } else if (score >= 45) {
+    grade = "D";
+  } else if (score >= 40) {
+    grade = "E";
+  } else {
+    grade = "F";
   }
-  if (score >= 60) {
-    return {
-      grade: "B",
-      remark: "V.GOOD",
-      remarkArabic: "جيد جداً",
-    };
-  }
-  if (score >= 50) {
-    return {
-      grade: "C",
-      remark: "GOOD",
-      remarkArabic: "جيد",
-    };
-  }
-  if (score >= 45) {
-    return {
-      grade: "D",
-      remark: "FAIR",
-      remarkArabic: "مقبول",
-    };
-  }
-  if (score >= 40) {
-    return {
-      grade: "E",
-      remark: "POOR", // Physical report sheet uses POOR for lower brackets
-      remarkArabic: "ضعيف",
-    };
-  }
+
   return {
-    grade: "F",
-    remark: "POOR",
-    remarkArabic: "راسب",
+    grade,
+    ...getRemarkForGrade(grade),
   };
 }
 
@@ -289,7 +292,7 @@ export function computeClassReportCards(
         obtainable: 100,
         obtained,
         gradeInfo,
-        remark: sub.remark || gradeInfo?.remark || null,
+        remark: gradeInfo?.remark ?? null,
       };
     });
 

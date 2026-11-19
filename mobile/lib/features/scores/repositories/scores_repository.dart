@@ -122,6 +122,13 @@ class HiveScoresRepository implements ScoresRepository {
     final clampedCa1 = ScoreGradeEvaluator.clampCa(ca1);
     final clampedCa2 = ScoreGradeEvaluator.clampCa(ca2);
     final clampedExam = ScoreGradeEvaluator.clampExam(exam);
+    final computedTotal = ScoreGradeEvaluator.computeTotal(
+      clampedCa1,
+      clampedCa2,
+      clampedExam,
+    );
+    final derivedRemark =
+        ScoreGradeEvaluator.evaluateGrade(computedTotal)?.remark;
 
     final record = SubjectScoreRecord.create(
       studentId: studentId,
@@ -132,7 +139,7 @@ class HiveScoresRepository implements ScoresRepository {
       ca1: clampedCa1,
       ca2: clampedCa2,
       exam: clampedExam,
-      remark: remark,
+      remark: derivedRemark,
       syncStatus: ScoreSyncStatus.pending,
       updatedAt: DateTime.now(),
     );

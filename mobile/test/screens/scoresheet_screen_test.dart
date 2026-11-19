@@ -179,10 +179,11 @@ void main() {
       expect(find.text('No Score'), findsOneWidget);
       expect(find.text('--'), findsOneWidget); // Total placeholder
       expect(find.text('-'), findsOneWidget); // Grade placeholder
+      expect(find.text('—'), findsOneWidget); // Auto-remark placeholder
 
       // Enter scores: CA1 = 18, CA2 = 19, Exam = 53
       final textFields = find.byType(TextField);
-      expect(textFields, findsNWidgets(3)); // CA1, CA2, Exam
+      expect(textFields, findsNWidgets(3)); // Only CA1, CA2, Exam (Remark is read-only)
 
       await tester.enterText(textFields.at(0), '18');
       await tester.pump(const Duration(milliseconds: 50));
@@ -191,11 +192,19 @@ void main() {
       await tester.enterText(textFields.at(2), '53');
       await tester.pump(const Duration(milliseconds: 50));
 
-      // Total = 90, Grade = A (70-100)
+      // Total = 90, Grade = A (70-100), Auto-remark = EXCELLENT
       expect(find.text('90'), findsOneWidget);
       expect(find.text('A'), findsOneWidget);
+      expect(find.text('EXCELLENT'), findsOneWidget);
       expect(find.text('Pending Sync'), findsOneWidget);
       expect(find.text('1 / 1 Complete'), findsOneWidget);
+
+      // Update Exam = 2 -> Total = 39, Grade = F, Auto-remark = POOR
+      await tester.enterText(textFields.at(2), '2');
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('39'), findsOneWidget);
+      expect(find.text('F'), findsOneWidget);
+      expect(find.text('POOR'), findsOneWidget);
     });
 
     testWidgets('completeness gate blocks submission with dialog when students are incomplete', (tester) async {

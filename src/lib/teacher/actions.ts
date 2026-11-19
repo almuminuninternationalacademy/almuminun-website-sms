@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth, requireRole } from "@/lib/auth/session";
+import { getGradeAndRemark } from "@/lib/reports/engine";
 import {
   attendanceBatchSchema,
   scoreBatchSchema,
@@ -147,17 +148,26 @@ export async function saveScoresDraftAction(
       return { success: true };
     }
 
-    const payload = input.scores.map((s) => ({
-      student_id: s.studentId,
-      section_subject_id: assignment.section_subject_id,
-      term_id: assignment.term_id,
-      ca1: s.ca1,
-      ca2: s.ca2,
-      exam: s.exam,
-      remark: s.remark ?? null,
-      recorded_by: user.id,
-      updated_at: new Date().toISOString(),
-    }));
+    const payload = input.scores.map((s) => {
+      const hasAnyScore = s.ca1 !== null || s.ca2 !== null || s.exam !== null;
+      const computedTotal = hasAnyScore
+        ? (s.ca1 ?? 0) + (s.ca2 ?? 0) + (s.exam ?? 0)
+        : null;
+      const derivedRemark =
+        computedTotal !== null ? getGradeAndRemark(computedTotal).remark : null;
+
+      return {
+        student_id: s.studentId,
+        section_subject_id: assignment.section_subject_id,
+        term_id: assignment.term_id,
+        ca1: s.ca1,
+        ca2: s.ca2,
+        exam: s.exam,
+        remark: derivedRemark,
+        recorded_by: user.id,
+        updated_at: new Date().toISOString(),
+      };
+    });
 
     const { error: upsertErr } = await supabase
       .from("subject_scores")

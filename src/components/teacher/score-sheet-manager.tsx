@@ -17,6 +17,7 @@ import {
   School,
 } from "lucide-react";
 import { saveScoresDraftAction, submitScoresAction } from "@/lib/teacher/actions";
+import { getGradeAndRemark, type GradeInfo } from "@/lib/reports/engine";
 
 export interface EnrolledStudentScore {
   student_id: string;
@@ -113,7 +114,6 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
         ca1: number | null;
         ca2: number | null;
         exam: number | null;
-        remark: string;
       }
     >
   >(() => {
@@ -123,7 +123,6 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
         ca1: number | null;
         ca2: number | null;
         exam: number | null;
-        remark: string;
       }
     > = {};
     activeAssignment.students.forEach((s) => {
@@ -131,7 +130,6 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
         ca1: s.ca1,
         ca2: s.ca2,
         exam: s.exam,
-        remark: s.remark ?? "",
       };
     });
     return initialMap;
@@ -157,50 +155,53 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
     }));
   };
 
-  const handleRemarkChange = (studentId: string, value: string) => {
-    if (isLocked) return;
-    setScoresState((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        remark: value,
-      },
-    }));
-  };
-
-  // Helper to compute total & grade
+  // Helper to compute total, grade & auto-derived remark
   const computeTotal = (ca1: number | null, ca2: number | null, exam: number | null) => {
     if (ca1 === null && ca2 === null && exam === null) return null;
     return (ca1 ?? 0) + (ca2 ?? 0) + (exam ?? 0);
   };
 
-  const getGrade = (total: number | null) => {
-    if (total === null) return { grade: "-", variant: "outline" as const };
-    if (total >= 75) return { grade: "A", variant: "default" as const, color: "text-emerald-600 bg-emerald-500/10 border-emerald-500/30" };
-    if (total >= 65) return { grade: "B", variant: "default" as const, color: "text-blue-600 bg-blue-500/10 border-blue-500/30" };
-    if (total >= 50) return { grade: "C", variant: "default" as const, color: "text-amber-600 bg-amber-500/10 border-amber-500/30" };
-    if (total >= 40) return { grade: "D", variant: "default" as const, color: "text-orange-600 bg-orange-500/10 border-orange-500/30" };
-    return { grade: "F", variant: "default" as const, color: "text-red-600 bg-red-500/10 border-red-500/30" };
+  const GRADE_COLORS: Record<GradeInfo["grade"], string> = {
+    A: "text-emerald-600 bg-emerald-500/10 border-emerald-500/30",
+    B: "text-blue-600 bg-blue-500/10 border-blue-500/30",
+    C: "text-amber-600 bg-amber-500/10 border-amber-500/30",
+    D: "text-orange-600 bg-orange-500/10 border-orange-500/30",
+    E: "text-red-600 bg-red-500/10 border-red-500/30",
+    F: "text-red-600 bg-red-500/10 border-red-500/30",
   };
 
-  const handleSaveDraft = async () => {
-    setIsSavingDraft(true);
-    setFeedback(null);
+  const getGrade = (total: number | null) => {
+    if (total === null) {
+      return { grade: "-", remark: null as string | null, color: "" };
+    }
+    const info = getGradeAndRemark(total);
+    return {
+      grade: info.grade,
+      remark: info.remark,
+      color: GRADE_COLORS[info.grade],
+    };
+  };
 
-    const payload = activeAssignment.students.map((s) => {
-      const state = scoresState[s.student_id] ?? { ca1: null, ca2: null, exam: null, remark: "" };
+  const buildPayload = () =>
+    activeAssignment.students.map((s) => {
+      const state = scoresState[s.student_id] ?? { ca1: null, ca2: null, exam: null };
+      const total = computeTotal(state.ca1, state.ca2, state.exam);
       return {
         studentId: s.student_id,
         ca1: state.ca1,
         ca2: state.ca2,
         exam: state.exam,
-        remark: state.remark || null,
+        remark: total !== null ? getGradeAndRemark(total).remark : null,
       };
     });
 
+  const handleSaveDraft = async () => {
+    setIsSavingDraft(true);
+    setFeedback(null);
+
     const res = await saveScoresDraftAction({
       assignmentId: activeAssignment.id,
-      scores: payload,
+      scores: buildPayload(),
     });
 
     setIsSavingDraft(false);
@@ -240,16 +241,7 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
     setIsSubmitting(true);
     const saveRes = await saveScoresDraftAction({
       assignmentId: activeAssignment.id,
-      scores: activeAssignment.students.map((s) => {
-        const state = scoresState[s.student_id] ?? { ca1: null, ca2: null, exam: null, remark: "" };
-        return {
-          studentId: s.student_id,
-          ca1: state.ca1,
-          ca2: state.ca2,
-          exam: state.exam,
-          remark: state.remark || null,
-        };
-      }),
+      scores: buildPayload(),
     });
 
     if (!saveRes.success) {
@@ -395,7 +387,6 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
                     ca1: student.ca1,
                     ca2: student.ca2,
                     exam: student.exam,
-                    remark: student.remark ?? "",
                   };
                   const total = computeTotal(state.ca1, state.ca2, state.exam);
                   const gradeInfo = getGrade(total);
@@ -464,16 +455,15 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
                         </span>
                       </td>
 
-                      {/* Remark */}
+                      {/* Remark (auto-derived from Grade) */}
                       <td className="py-2 px-3">
-                        <Input
-                          type="text"
-                          placeholder="e.g. Good"
-                          disabled={isLocked}
-                          value={state.remark}
-                          onChange={(e) => handleRemarkChange(student.student_id, e.target.value)}
-                          className="h-7 text-xs p-1.5"
-                        />
+                        {gradeInfo.remark ? (
+                          <span className="inline-block text-xs font-semibold text-foreground">
+                            {gradeInfo.remark}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
                       </td>
                     </tr>
                   );

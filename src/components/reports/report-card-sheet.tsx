@@ -285,7 +285,7 @@ export function ReportCardSheet({
                     <td className="py-1 px-1 text-center font-bold text-[9px] text-slate-800">
                       {hasScore ? (
                         <span>
-                          {sub.remark || sub.gradeInfo?.remark || "-"}
+                          {sub.gradeInfo?.remark || "-"}
                         </span>
                       ) : (
                         <span className="text-slate-400 font-normal">-</span>

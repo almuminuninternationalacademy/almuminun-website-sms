@@ -655,7 +655,11 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
     final examController = _getExamController(student.id, record?.exam);
 
     final total = record?.total;
-    final grade = record?.grade ?? '-';
+    final gradeResult = ScoreGradeEvaluator.evaluateGrade(total);
+    final grade = gradeResult?.grade ?? '-';
+    final derivedRemark = gradeResult == null
+        ? '—'
+        : (context.isArabic ? gradeResult.remarkArabic : gradeResult.remark);
     final isComplete = record?.isComplete == true;
 
     return Container(
@@ -797,7 +801,7 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
               const SizedBox(width: 10),
 
               Container(
-                width: 72,
+                width: 78,
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 decoration: BoxDecoration(
                   color: isComplete ? AppTheme.skySubtle : AppTheme.canvasNeutral,
@@ -820,6 +824,20 @@ class _ScoresheetScreenState extends ConsumerState<ScoresheetScreen> {
                     ),
                     const SizedBox(height: 2),
                     _buildGradePill(context, grade, total != null),
+                    const SizedBox(height: 3),
+                    Text(
+                      derivedRemark,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: context.appTextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                        color: gradeResult != null
+                            ? AppTheme.navyDeep
+                            : AppTheme.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
