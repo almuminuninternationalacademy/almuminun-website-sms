@@ -7,6 +7,7 @@ import {
   type GradeInfo,
 } from "../src/lib/reports/engine";
 import { generateReportCardHtml } from "../src/lib/pdf/templates";
+import { getMissingReportFields } from "../src/lib/reports/missing-fields";
 
 let passed = 0;
 let failed = 0;
@@ -136,6 +137,45 @@ assert(
     !pdfHtml.includes("Manual Good") &&
     !pdfHtml.includes("Stale Remark"),
   "PDF HTML template renders auto-derived remarks and ignores stale manual remarks"
+);
+
+// 3b. No placeholder remarks or placeholder NEXT TERM BEGINS when omitted
+assert(
+  !pdfHtml.includes("To Be Announced") &&
+    !pdfHtml.includes("No remark provided yet.") &&
+    !pdfHtml.includes("Satisfactory academic performance. Keep striving for excellence."),
+  "PDF HTML template leaves missing NEXT TERM BEGINS and comments blank (no placeholders)"
+);
+
+// 3c. Missing report fields helper detects missing resumption date, comments, and scores
+const missing = getMissingReportFields({
+  academicSection: calc.academicSection,
+  nextTermBegins: calc.nextTermBegins,
+  students: calc.students,
+});
+const missingKeys = missing.map((m) => m.key);
+assert(
+  missingKeys.includes("next_term_begins") &&
+    missingKeys.includes("admin_comment") &&
+    missingKeys.includes("subject_scores") &&
+    !missingKeys.includes("teacher_remark"),
+  "getMissingReportFields flags missing resumption date, admin comment, and unscored subjects"
+);
+
+const completeMissing = getMissingReportFields({
+  academicSection: "primary",
+  nextTermBegins: "2027-01-12",
+  students: [
+    {
+      ...student,
+      adminComment: "Promoted to next class.",
+      subjects: student.subjects.filter((s) => s.obtained !== null),
+    },
+  ],
+});
+assert(
+  completeMissing.length === 0,
+  "getMissingReportFields returns empty array when all report fields are complete"
 );
 
 // 4. ScoreSheetManager web component no longer renders an editable remark input

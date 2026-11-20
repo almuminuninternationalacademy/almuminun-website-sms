@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getClassReportCardsData } from "@/lib/reports/actions";
 import { ReportCardSheet } from "@/components/reports/report-card-sheet";
 import { PrintToolbar } from "@/components/reports/print-toolbar";
+import { MissingReportFieldsBanner } from "@/components/reports/missing-report-fields-banner";
+import { getMissingReportFields } from "@/lib/reports/missing-fields";
 
 export const metadata: Metadata = {
   title: "Batch Report Cards Print | Admin Portal",
@@ -36,6 +38,12 @@ export default async function BatchReportCardsPrintPage({ params }: PageProps) {
     notFound();
   }
 
+  const missingItems = getMissingReportFields({
+    academicSection: reportData.academicSection,
+    nextTermBegins: reportData.nextTermBegins,
+    students: reportData.students,
+  });
+
   return (
     <div className="min-h-screen bg-slate-100 print:bg-white print:min-h-0">
       <PrintToolbar
@@ -43,6 +51,11 @@ export default async function BatchReportCardsPrintPage({ params }: PageProps) {
         title={`Batch Report Cards: ${reportData.className}`}
         subtitle={`${reportData.sessionLabel} • ${reportData.termName.toUpperCase()} TERM`}
         documentCount={reportData.students.length}
+      />
+
+      <MissingReportFieldsBanner
+        backHref={`/portal/admin/reports?classId=${classId}`}
+        missingItems={missingItems}
       />
 
       <div className="py-6 print:py-0 space-y-8 print:space-y-0">

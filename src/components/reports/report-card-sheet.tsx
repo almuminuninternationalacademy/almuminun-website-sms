@@ -366,8 +366,8 @@ export function ReportCardSheet({
             </div>
             <div>
               <span className="text-slate-600 text-[9px] block">NEXT TERM BEGINS:</span>
-              <span className="text-blue-950 text-xs font-black">
-                {classInfo.nextTermBegins || "To Be Announced"}
+              <span className="text-blue-950 text-xs font-black min-h-[1rem] inline-block">
+                {classInfo.nextTermBegins || ""}
               </span>
             </div>
           </div>
@@ -380,7 +380,7 @@ export function ReportCardSheet({
                 CLASS TEACHER&apos;S COMMENT:
               </span>
               <p className="italic text-slate-800 min-h-[1.2rem] pt-0.5">
-                {student.formTeacherRemark || "No remark provided yet."}
+                {student.formTeacherRemark || ""}
               </p>
             </div>
 
@@ -390,7 +390,7 @@ export function ReportCardSheet({
                 {isPrimary ? "HEADMASTER / HEADMISTRESS'S COMMENT:" : "PRINCIPAL'S COMMENT:"}
               </span>
               <p className="italic text-slate-800 min-h-[1.2rem] pt-0.5">
-                {student.adminComment || "Satisfactory academic performance. Keep striving for excellence."}
+                {student.adminComment || ""}
               </p>
             </div>
 

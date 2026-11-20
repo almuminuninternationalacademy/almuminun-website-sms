@@ -461,18 +461,18 @@ export function generateReportCardHtml({ classInfo, student }: ReportCardTemplat
           </div>
           <div>
             <span style="color: #64748b; font-size: 8px; display: block;">NEXT TERM BEGINS:</span>
-            <span style="color: #1e3a8a; font-weight: 900; font-size: 10px;">${classInfo.nextTermBegins || "To Be Announced"}</span>
+            <span style="color: #1e3a8a; font-weight: 900; font-size: 10px;">${classInfo.nextTermBegins || "&nbsp;"}</span>
           </div>
         </div>
 
         <div class="comments-box">
           <div class="comment-card">
             <p class="comment-title">CLASS TEACHER'S COMMENT:</p>
-            <p class="comment-text">${student.formTeacherRemark || "No remark provided yet."}</p>
+            <p class="comment-text" style="min-height: 14px;">${student.formTeacherRemark || ""}</p>
           </div>
           <div class="comment-card">
             <p class="comment-title">${isPrimary ? "HEADMASTER / HEADMISTRESS'S COMMENT:" : "PRINCIPAL'S COMMENT:"}</p>
-            <p class="comment-text">${student.adminComment || "Satisfactory academic performance. Keep striving for excellence."}</p>
+            <p class="comment-text" style="min-height: 14px;">${student.adminComment || ""}</p>
           </div>
           ${isPrimary ? `
             <div style="display: flex; align-items: center; gap: 8px; font-size: 9px; font-weight: 700; margin-top: 2px;">
