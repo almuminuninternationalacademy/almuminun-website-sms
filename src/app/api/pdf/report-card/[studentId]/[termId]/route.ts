@@ -5,6 +5,9 @@ import { generateReportCardHtml } from "@/lib/pdf/templates";
 import { renderHtmlToPdf } from "@/lib/pdf/render";
 import { getCachedPdf, storeCachedPdf } from "@/lib/pdf/storage";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 interface RouteParams {
   params: Promise<{
     studentId: string;
@@ -125,8 +128,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       },
     });
 
-    // Store in storage cache asynchronously
-    void storeCachedPdf("report-cards", cacheKey, pdfBuffer);
+    // Store in storage cache before returning in serverless runtime
+    await storeCachedPdf("report-cards", cacheKey, pdfBuffer);
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,

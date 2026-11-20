@@ -6,6 +6,9 @@ import { generateAdmissionVoucherHtml } from "@/lib/pdf/templates";
 import { renderHtmlToPdf } from "@/lib/pdf/render";
 import { getCachedPdf, storeCachedPdf } from "@/lib/pdf/storage";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 interface RouteParams {
   params: Promise<{
     applicationId: string;
@@ -115,7 +118,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       },
     });
 
-    void storeCachedPdf("admission-vouchers", cacheKey, pdfBuffer);
+    await storeCachedPdf("admission-vouchers", cacheKey, pdfBuffer);
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,

@@ -92,11 +92,17 @@ export async function renderHtmlToPdf(
     // Set viewport to standard A4 desktop dimension
     await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 2 });
 
-    // Load HTML content and wait for rendering
+    // Load HTML content without blocking indefinitely on external font CDNs
     await page.setContent(html, {
-      waitUntil: ["load", "domcontentloaded"],
-      timeout: 30000,
+      waitUntil: "domcontentloaded",
+      timeout: 15000,
     });
+
+    // Give web fonts a brief window to settle, then proceed with fallbacks if slow/offline
+    await Promise.race([
+      page.evaluate(() => document.fonts?.ready).catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]);
 
     const pdfUint8Array = await page.pdf({
       format: options.format ?? "A4",
