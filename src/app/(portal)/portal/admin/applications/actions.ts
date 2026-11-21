@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient as createDirectClient, type AuthUser } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireRole } from "@/lib/auth/session";
+import { generateTemporaryPassword } from "@/lib/auth/password";
 
 export interface ConvertApplicationInput {
   applicationId: string;
@@ -22,7 +23,7 @@ export interface ConvertApplicationResult {
     studentName: string;
     parentId: string;
     parentEmail: string;
-    magicLinkUrl?: string | null;
+    temporaryPassword?: string | null;
     isExistingParent: boolean;
   };
 }
@@ -123,6 +124,7 @@ export async function convertApplicationToStudent(
   // 5. Parent Account Creation or Sibling Linking
   let parentId: string;
   let isExistingParent = false;
+  let temporaryPassword: string | null = null;
 
   try {
     // Check if an auth user already exists for this parent email
@@ -178,11 +180,17 @@ export async function convertApplicationToStudent(
         }
       }
     } else {
-      // Create new Auth user with confirmed email
+      // Create new Auth user with confirmed email and auto-generated temporary password
+      temporaryPassword = generateTemporaryPassword();
       const { data: newAuthData, error: createAuthError } =
         await adminClient.auth.admin.createUser({
           email: targetEmail,
+          password: temporaryPassword,
           email_confirm: true,
+          app_metadata: {
+            role: "parent",
+            must_change_password: true,
+          },
           user_metadata: {
             role: "parent",
             full_name: application.parent_full_name,
@@ -202,15 +210,30 @@ export async function convertApplicationToStudent(
       parentId = newAuthData.user.id;
 
       // Create or update matching profiles record (handles trigger-created profile)
-      const { error: profileUpsertErr } = await adminClient.from("profiles").upsert(
+      // Force password change on first login.
+      let { error: profileUpsertErr } = await adminClient.from("profiles").upsert(
         {
           id: parentId,
           full_name: application.parent_full_name,
           phone: application.parent_phone,
           role: "parent",
+          must_change_password: true,
         },
         { onConflict: "id" }
       );
+
+      if (profileUpsertErr && profileUpsertErr.message.includes("must_change_password")) {
+        const retry = await adminClient.from("profiles").upsert(
+          {
+            id: parentId,
+            full_name: application.parent_full_name,
+            phone: application.parent_phone,
+            role: "parent",
+          },
+          { onConflict: "id" }
+        );
+        profileUpsertErr = retry.error;
+      }
 
       if (profileUpsertErr) {
         // Rollback both student and auth user
@@ -257,19 +280,7 @@ export async function convertApplicationToStudent(
       console.warn("Application record update warning:", updateAppError.message);
     }
 
-    // 8. Generate login welcome magiclink for the parent
-    let magicLinkUrl: string | null = null;
-    try {
-      const { data: linkResult } = await adminClient.auth.admin.generateLink({
-        type: "magiclink",
-        email: targetEmail,
-      });
-      magicLinkUrl = linkResult?.properties?.action_link ?? null;
-    } catch (linkGenErr) {
-      console.warn("Magiclink generation notice:", linkGenErr);
-    }
-
-    // 9. Revalidate cache
+    // 8. Revalidate cache
     try {
       revalidatePath("/portal/admin/applications");
       revalidatePath("/portal/admin/students");
@@ -285,7 +296,7 @@ export async function convertApplicationToStudent(
         studentName: newStudent.full_name,
         parentId,
         parentEmail: targetEmail,
-        magicLinkUrl,
+        temporaryPassword,
         isExistingParent,
       },
     };

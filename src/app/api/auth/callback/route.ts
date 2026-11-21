@@ -43,6 +43,16 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error && data.user) {
+      // Preserve explicit password-reset redirect after PKCE code exchange
+      if (next === "/reset-password") {
+        const forwardedHost = request.headers.get("x-forwarded-host");
+        const isLocalEnv = process.env.NODE_ENV === "development";
+        if (!isLocalEnv && forwardedHost) {
+          return NextResponse.redirect(`https://${forwardedHost}/reset-password`);
+        }
+        return NextResponse.redirect(`${origin}/reset-password`);
+      }
+
       // Determine the correct dashboard based on the user's role
       const role = data.user.app_metadata?.role as string | undefined;
 

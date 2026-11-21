@@ -439,6 +439,7 @@ export type Database = {
           full_name: string
           id: string
           job_title: string | null
+          must_change_password: boolean
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
           section_scope:
@@ -450,6 +451,7 @@ export type Database = {
           full_name: string
           id: string
           job_title?: string | null
+          must_change_password?: boolean
           phone?: string | null
           role: Database["public"]["Enums"]["user_role"]
           section_scope?:
@@ -461,6 +463,7 @@ export type Database = {
           full_name?: string
           id?: string
           job_title?: string | null
+          must_change_password?: boolean
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           section_scope?:

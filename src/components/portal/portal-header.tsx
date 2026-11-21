@@ -30,6 +30,7 @@ import {
   BookOpen,
   Calendar,
   Layers,
+  Settings,
 } from "lucide-react";
 
 interface PortalHeaderProps {
@@ -179,6 +180,15 @@ export function PortalHeader({
                 >
                   <User className="h-4 w-4" />
                   <span>Dashboard</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Link
+                  href="/portal/settings"
+                  className="cursor-pointer flex items-center gap-2 w-full"
+                >
+                  <Settings className="h-4 w-4" />
+                  <span>Settings</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />

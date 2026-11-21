@@ -27,6 +27,7 @@ import {
   HeartHandshake,
   Home,
   BookOpen,
+  Settings,
 } from "lucide-react";
 
 const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>> = {
@@ -88,6 +89,23 @@ export function PortalSidebar({ profile, workspaces, lastActiveWorkspace }: Port
               );
             })}
           </nav>
+        </div>
+
+        <div className="pt-4 border-t border-border/50">
+          <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+            Account
+          </div>
+          <Link
+            href="/portal/settings"
+            className={`flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg transition-all ${
+              pathname === "/portal/settings"
+                ? "bg-blue-600 text-white shadow-xs font-semibold"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground"
+            }`}
+          >
+            <Settings className={`h-4 w-4 ${pathname === "/portal/settings" ? "text-white" : "text-muted-foreground"}`} />
+            <span>Settings</span>
+          </Link>
         </div>
       </div>
 

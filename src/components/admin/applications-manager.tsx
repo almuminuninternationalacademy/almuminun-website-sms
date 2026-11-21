@@ -15,6 +15,9 @@ import {
   Mail,
   User,
   AlertCircle,
+  Copy,
+  Check,
+  KeyRound,
 } from "lucide-react";
 import { convertApplicationToStudent } from "@/app/(portal)/portal/admin/applications/actions";
 
@@ -78,8 +81,9 @@ export function ApplicationsManager({
     studentName: string;
     parentEmail: string;
     isExistingParent: boolean;
-    magicLinkUrl?: string | null;
+    temporaryPassword?: string | null;
   } | null>(null);
+  const [copiedPassword, setCopiedPassword] = React.useState(false);
 
   // Filtered applications
   const filteredApps = React.useMemo(() => {
@@ -128,6 +132,7 @@ export function ApplicationsManager({
 
     setIsConverting(true);
     setConversionError(null);
+    setCopiedPassword(false);
 
     const result = await convertApplicationToStudent({
       applicationId: selectedApp.id,
@@ -147,7 +152,7 @@ export function ApplicationsManager({
         studentName: result.data.studentName,
         parentEmail: result.data.parentEmail,
         isExistingParent: result.data.isExistingParent,
-        magicLinkUrl: result.data.magicLinkUrl,
+        temporaryPassword: result.data.temporaryPassword,
       });
 
       // Update state in table
@@ -367,20 +372,46 @@ export function ApplicationsManager({
                   </p>
                 </div>
 
-                {conversionSuccess.magicLinkUrl && (
-                  <div className="p-3 bg-muted rounded-lg text-xs space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-muted-foreground block">
-                      Parent One-Click Sign-In Link:
-                    </span>
-                    <input
-                      type="text"
-                      readOnly
-                      value={conversionSuccess.magicLinkUrl}
-                      className="w-full font-mono text-[11px] p-2 bg-background border border-border rounded"
-                    />
-                    <span className="text-[10px] text-muted-foreground">
-                      You can copy and send this link directly to the parent for instant first login.
-                    </span>
+                {conversionSuccess.temporaryPassword && (
+                  <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg text-xs space-y-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-amber-900 dark:text-amber-200">
+                      <KeyRound className="h-3.5 w-3.5 text-amber-600" />
+                      <span>Temporary Parent Password (Shown Once)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={conversionSuccess.temporaryPassword}
+                        aria-label="Temporary Parent Password"
+                        className="flex-1 font-mono text-sm font-bold tracking-wider p-2 bg-background border border-border rounded"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(conversionSuccess.temporaryPassword!);
+                          setCopiedPassword(true);
+                        }}
+                        className="h-9 text-xs gap-1.5 shrink-0 cursor-pointer"
+                      >
+                        {copiedPassword ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    <p className="text-[11px] text-amber-900/90 dark:text-amber-300 leading-snug">
+                      Share this email and temporary password with the parent (via phone, WhatsApp, or in person). They will be required to set a new password on their first login.
+                    </p>
                   </div>
                 )}
 

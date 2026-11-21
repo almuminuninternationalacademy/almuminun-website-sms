@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the single source of truth for architectural decisions made on this project. It is meant to be read by AI coding agents (and future contributors) for context awareness before generating code. Update this file every time a new decision is locked in — do not let decisions live only in chat history.
 
-**Last updated:** 2026-11-19 (Auto-Derived Per-Subject Remarks from Grade across Web Scoresheet, Report Card PDF, and Flutter Mobile)
+**Last updated:** 2026-11-20 (Parent Email + Password Auth Replacing OTP-Only, Forced First-Login Password Change, Universal `/portal/settings` & Forgot/Reset Password for All Roles)
 
 ---
 
@@ -149,8 +149,8 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
 
 ### Identity & Identifier Scheme
 - **Internal system ID (all roles):** Supabase Auth's UUID.
-- **Login credential:** Teachers/Admin/Staff → email; Parents → **interim: email magic link/OTP** (changed 2026-10-09 — see below); Students → parent-linked account.
-- **Parent auth — interim decision (2026-10-09):** phone+OTP requires a paid third-party SMS provider (Termii/Twilio), which isn't affordable yet. Switching to **Supabase's built-in email auth** (free, no third-party integration) as the launch method for Phase 7 — a parent signs in via magic link or emailed code, using the email already collected at application time. `profiles.phone` is still collected and stored (for future WhatsApp notifications and day-to-day contact) but is not the login credential for now. This is a swap of the Auth *method* only — RLS policies, `parent_students`, and the conversion flow are all unaffected and don't need to change when phone+OTP is reintroduced later once budget allows (existing accounts get the verified phone linked to their existing `auth.users` row rather than re-registering).
+- **Login credential:** Teachers/Admin/Staff → email + password; Parents → email + password (superseded the 2026-10-09 OTP-only interim flow on 2026-11-20 — see below); Students → parent-linked account.
+- **Parent auth — email + password (updated 2026-11-20, superseding 2026-10-09 OTP-only decision):** Phone+OTP still requires a paid third-party SMS provider, so Parent accounts now authenticate with **email + password** using the same Supabase Auth password mechanism and policy (`passwordPolicySchema`: min 8 chars, 1 uppercase, 1 digit) as Staff. During applicant→student conversion (`convertApplicationToStudent`), new parent accounts are provisioned with a cryptographically generated temporary password (`generateTemporaryPassword`) shown once to the admin with a Copy button, and flagged with `must_change_password = true` (`profiles.must_change_password` via migration `013_parent_password_auth.sql` + `app_metadata.must_change_password` fallback). On first login, parents are redirected to `/change-password` before any `/portal/*` route is reachable. Legacy OTP-only parent accounts (with no password set) bootstrap their first password via the universal **Forgot Password** flow (`/forgot-password` → `/api/auth/callback?next=/reset-password` → `/reset-password`). `profiles.phone` remains collected for WhatsApp/phone contact.
 - **Admission Number:** `ALM/<enrollment_year>/<sequence>` (e.g. `ALM/2026/0042`) generated atomically via `admission_counters`. Immutable once assigned.
 - **Application Reference Number (Phase 6):** `APP/<year>/<sequence>` (e.g. `APP/2026/0001`) generated atomically for prospective students upon public application submission.
 
@@ -293,8 +293,8 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
   - Updates `applications` status to `'admitted'` and sets `converted_student_id`.
   - Atomic rollback: If any step fails during conversion, all provisioned records are safely cleaned up.
 
-### 3.4.4 Parent Authentication & Portal Experience
-- **Interim Authentication:** Supabase Auth OTP magic link (`shouldCreateUser: false`) rejecting unregistered emails with actionable guidance to contact the school office.
+### 3.4.4 Parent Authentication & Portal Experience (Updated 2026-11-20)
+- **Email + Password Authentication (Superseding OTP-Only):** Parents sign in at `/login/parent` (or the Parent tab on `/login`) using email + password (`signInWithPassword`). The OTP/magic-link login path (`sendParentOtpAction`, `verifyParentOtpAction`) has been removed. Newly converted parents receive a system-generated temporary password (`must_change_password = true`) and are gated to `/change-password` before accessing `/portal/parent`. Universal `/forgot-password`, `/reset-password`, and `/portal/settings` (Change Password) serve Admin, Teacher, and Parent uniformly.
 - **Portal Pages:**
   - `/portal/parent`: Roster of linked children with grade, admission number, and quick access.
   - `/portal/parent/[studentId]`: Dedicated child academic record view with attendance overview, published-only term results breakdown, and official downloadable PDF report card.
@@ -703,6 +703,11 @@ Building upon the locked mobile architecture and the 144 resolved dependencies i
   - **Verification Gates:**
     - Web: `npx tsx scripts/test-auto-remark.ts` (**17/17** passed), `npx tsx scripts/test-phase5.ts` (**55/55** passed), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (37/37 routes compiled).
     - Mobile: `flutter analyze` (0 issues), `flutter test` (**135/135** passed), `flutter build bundle` (exit code 0).
+- **2026-11-20:** **Parent Email + Password Auth & Universal Settings / Forgot Password (Branch `feat/parent-password-auth-and-settings`):**
+  - **Retired OTP-Only Parent Login:** Removed `sendParentOtpAction`, `verifyParentOtpAction`, and OTP UI from `src/lib/auth/actions.ts` and `src/components/auth/login-form.tsx`. Both Staff and Parent login tabs now authenticate via email + password with a shared `"Forgot password?"` link.
+  - **Conversion-Time Temporary Password & Forced Change Gate:** Updated `convertApplicationToStudent` (`src/app/(portal)/portal/admin/applications/actions.ts`) to provision new parent accounts with `generateTemporaryPassword()` (`src/lib/auth/password.ts`) and `must_change_password: true` (migration `013_parent_password_auth.sql` + `app_metadata` fallback), displaying the temporary password once in `ApplicationsManager` with a Copy button. Enforced `/change-password` redirect in `loginAction` and `PortalLayout` (`src/app/(portal)/portal/layout.tsx`) until cleared.
+  - **Universal Settings & Password Reset (All 3 Roles):** Added `/portal/settings` (`SettingsPanel` with Change Password via `changePasswordAction` verifying current password before `updateUser({ password })`), linked in `PortalHeader` and `PortalSidebar` for Admin, Teacher, and Parent. Added `/forgot-password` (`requestPasswordResetAction` returning a uniform non-leaking response) and `/reset-password` (`resetPasswordAction` via `/api/auth/callback?next=/reset-password`) supporting all 3 roles as well as legacy passwordless parents bootstrapping their first password.
+  - **Verification Gates:** `npx tsx scripts/test-parent-password-auth.ts` (**35/35** passed), `npx tsx scripts/test-phase7.ts` (**16/16** passed), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (all routes compiled cleanly).
 
 
 

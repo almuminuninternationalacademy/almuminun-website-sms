@@ -3,7 +3,8 @@ import type { Database } from "../src/lib/supabase/database.types";
 import { renderHtmlToPdf } from "../src/lib/pdf/render";
 import { generateReportCardHtml, generateAdmissionVoucherHtml } from "../src/lib/pdf/templates";
 import { storeCachedPdf, invalidatePdfCache } from "../src/lib/pdf/storage";
-import { sendParentOtpAction } from "../src/lib/auth/actions";
+import { GENERIC_PASSWORD_RESET_MESSAGE } from "../src/lib/auth/schema";
+import { requestPasswordResetAction } from "../src/lib/auth/actions";
 import { convertApplicationToStudent } from "../src/app/(portal)/portal/admin/applications/actions";
 import * as dotenv from "dotenv";
 
@@ -166,16 +167,16 @@ async function runPhase7Tests() {
   }
 
   // ----------------------------------------------------
-  // TEST GROUP 2: Parent OTP Auth & Security Guards
+  // TEST GROUP 2: Parent Password Reset Non-Leaking Guard
   // ----------------------------------------------------
-  console.log("\n[Group 2] Parent OTP Auth Guard (shouldCreateUser: false):");
+  console.log("\n[Group 2] Parent Password Reset Non-Leaking Guard:");
 
-  // 2.1 Verify that unregistered emails are rejected from parent login
+  // 2.1 Verify that unregistered emails receive a generic non-leaking response
   const nonExistentEmail = `unregistered_parent_${Date.now()}@example.com`;
-  const otpRes = await sendParentOtpAction(nonExistentEmail);
+  const resetRes = await requestPasswordResetAction({ email: nonExistentEmail });
   assert(
-    Boolean(otpRes.error && otpRes.error.includes("No account found for this email")),
-    `Unregistered email is rejected from parent login (${otpRes.error})`
+    Boolean(resetRes.success && resetRes.message === GENERIC_PASSWORD_RESET_MESSAGE),
+    "Unregistered email receives generic non-leaking password reset message"
   );
 
   // ----------------------------------------------------

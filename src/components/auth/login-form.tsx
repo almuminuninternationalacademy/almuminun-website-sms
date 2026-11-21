@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,8 +14,6 @@ import {
 import {
   loginAction,
   initialAdminSetupAction,
-  sendParentOtpAction,
-  verifyParentOtpAction,
 } from "@/lib/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,9 +27,8 @@ import {
   Briefcase,
   AlertCircle,
   Loader2,
-  KeyRound,
-  HeartHandshake,
   ArrowRight,
+  HeartHandshake,
   MailCheck,
   CheckCircle2,
 } from "lucide-react";
@@ -53,11 +51,6 @@ export function LoginForm({
 
   // Role Tab: staff vs parent
   const [roleTab, setRoleTab] = React.useState<"staff" | "parent">(defaultRoleTab);
-
-  // Parent OTP state
-  const [parentEmail, setParentEmail] = React.useState("");
-  const [parentOtpCode, setParentOtpCode] = React.useState("");
-  const [parentOtpSent, setParentOtpSent] = React.useState(false);
 
   // Mode: regular login vs initial setup
   const [mode, setMode] = React.useState<"login" | "setup">(forcedMode ?? "login");
@@ -141,63 +134,6 @@ export function LoginForm({
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to initialize administrator.";
-      setErrorMessage(msg);
-      setIsSubmitting(false);
-    }
-  };
-
-  const onSendParentOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!parentEmail || !parentEmail.includes("@")) {
-      setErrorMessage("Please enter a valid email address.");
-      return;
-    }
-
-    try {
-      setIsSubmitting(true);
-      setErrorMessage(null);
-      setSuccessMessage(null);
-
-      const res = await sendParentOtpAction(parentEmail);
-      setIsSubmitting(false);
-
-      if (res.error) {
-        setErrorMessage(res.error);
-        return;
-      }
-
-      setParentOtpSent(true);
-      setSuccessMessage(res.message || "A verification code or sign-in link has been sent to your email.");
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to send sign-in link.";
-      setErrorMessage(msg);
-      setIsSubmitting(false);
-    }
-  };
-
-  const onVerifyParentOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!parentOtpCode) {
-      setErrorMessage("Please enter the verification code sent to your email.");
-      return;
-    }
-
-    try {
-      setIsSubmitting(true);
-      setErrorMessage(null);
-
-      const res = await verifyParentOtpAction(parentEmail, parentOtpCode);
-      if (res.error) {
-        setErrorMessage(res.error);
-        setIsSubmitting(false);
-        return;
-      }
-
-      setSuccessMessage("Verification successful! Opening Parent Portal...");
-      router.push(res.redirectTo || "/portal/parent");
-      router.refresh();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Verification failed.";
       setErrorMessage(msg);
       setIsSubmitting(false);
     }
@@ -301,119 +237,18 @@ export function LoginForm({
           )}
 
           {/* Mode Switching */}
-          {mode === "login" && roleTab === "parent" ? (
-            /* Parent Portal OTP / Magic Link Form */
-            <div className="space-y-4">
-              {!parentOtpSent ? (
-                <form onSubmit={onSendParentOtp} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="parent-login-email" className="text-xs font-semibold text-foreground/90">
-                      Parent Email Address
-                    </Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="parent-login-email"
-                        type="email"
-                        required
-                        placeholder="parent@example.com"
-                        value={parentEmail}
-                        onChange={(e) => setParentEmail(e.target.value)}
-                        className="pl-9 h-10 transition-colors focus-visible:ring-blue-600"
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Enter the email address registered during your child&apos;s admission.
-                    </p>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full h-10 font-semibold bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white shadow-md shadow-blue-700/20 transition-all cursor-pointer"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Verifying Enrolment...
-                      </>
-                    ) : (
-                      <span className="flex items-center gap-1.5">
-                        <span>Send Sign-in Code / Link</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </span>
-                    )}
-                  </Button>
-                </form>
-              ) : (
-                <form onSubmit={onVerifyParentOtp} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="parent-otp-code" className="text-xs font-semibold text-foreground/90">
-                        Enter Verification Code (OTP)
-                      </Label>
-                      <button
-                        type="button"
-                        onClick={() => setParentOtpSent(false)}
-                        className="text-[11px] text-blue-600 dark:text-sky-400 hover:underline"
-                      >
-                        Change Email
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <KeyRound className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="parent-otp-code"
-                        type="text"
-                        required
-                        placeholder="6-digit verification code"
-                        value={parentOtpCode}
-                        onChange={(e) => setParentOtpCode(e.target.value)}
-                        className="pl-9 h-10 font-mono tracking-widest text-center text-base"
-                        disabled={isSubmitting}
-                      />
-                    </div>
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Check your email ({parentEmail}) for the one-time code or click the sign-in link directly.
-                    </p>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full h-10 font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-md cursor-pointer"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Verifying...
-                      </>
-                    ) : (
-                      "Verify & Enter Parent Portal"
-                    )}
-                  </Button>
-                </form>
-              )}
-
-              <div className="p-3 bg-muted/40 rounded-lg text-[11px] text-muted-foreground leading-snug">
-                <p>
-                  <strong>Note for Parents:</strong> Parent portal access is activated exclusively once an applicant is approved and converted by the school administration. If you have not submitted an admission application for your child, please apply online first.
-                </p>
-              </div>
-            </div>
-          ) : mode === "login" ? (
+          {mode === "login" ? (
             <form id="portal-login-form" onSubmit={handleLoginSubmit(onLogin)} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="login-email" className="text-xs font-semibold text-foreground/90">
-                  Institutional Email
+                  {roleTab === "parent" ? "Parent Email Address" : "Institutional Email"}
                 </Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="login-email"
                     type="email"
-                    placeholder="e.g. director@almuminun.edu"
+                    placeholder={roleTab === "parent" ? "e.g. parent@example.com" : "e.g. director@almuminun.edu"}
                     autoComplete="email"
                     className="pl-9 h-10 transition-colors focus-visible:ring-blue-600"
                     disabled={isSubmitting}
@@ -432,6 +267,12 @@ export function LoginForm({
                   <Label htmlFor="login-password" className="text-xs font-semibold text-foreground/90">
                     Password
                   </Label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -463,10 +304,24 @@ export function LoginForm({
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Signing in...
                   </>
+                ) : roleTab === "parent" ? (
+                  "Sign In to Parent Portal"
                 ) : (
                   "Sign In to Portal"
                 )}
               </Button>
+
+              {roleTab === "parent" && (
+                <div className="p-3 bg-muted/40 rounded-lg text-[11px] text-muted-foreground leading-snug">
+                  <p>
+                    <strong>Note for Parents:</strong> Use the email and temporary password provided by the school administration upon enrollment. If you previously signed in with an email link and have no password yet, use{" "}
+                    <Link href="/forgot-password" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">
+                      Forgot password?
+                    </Link>{" "}
+                    to set your password.
+                  </p>
+                </div>
+              )}
             </form>
           ) : setupSuccessEmail ? (
             /* Setup Confirmation Screen */
