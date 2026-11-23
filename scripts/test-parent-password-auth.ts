@@ -1,8 +1,10 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as dotenv from "dotenv";
+import { NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
+import { updateSession } from "../src/lib/supabase/middleware";
 import { generateTemporaryPassword } from "../src/lib/auth/password";
 import {
   GENERIC_PASSWORD_RESET_MESSAGE,
@@ -175,10 +177,24 @@ async function runTests() {
       fs.existsSync(path.join(process.cwd(), "src/app/(portal)/change-password/page.tsx")),
     "All new routes (/portal/settings, /forgot-password, /reset-password, /change-password) exist"
   );
+  const settingsPanelSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/portal/settings-panel.tsx"),
+    "utf8"
+  );
   assert(
     headerSrc.includes('href="/portal/settings"') &&
       sidebarSrc.includes('href="/portal/settings"'),
     "PortalHeader and PortalSidebar expose /portal/settings for all logged-in roles"
+  );
+  assert(
+    settingsPanelSrc.includes("signOutAction") &&
+      settingsPanelSrc.includes("Log out") &&
+      headerSrc.includes("signOutAction") &&
+      authActionsSrc.includes('scope: "local"') &&
+      authActionsSrc.includes('cookie.name.startsWith("sb-")') &&
+      authActionsSrc.includes('revalidatePath("/portal", "layout")') &&
+      authActionsSrc.includes('redirect("/login")'),
+    "SettingsPanel and PortalHeader share single signOutAction with scope: local, cookie purge, and /login redirect"
   );
   assert(
     callbackSrc.includes('next === "/reset-password"'),
@@ -280,8 +296,49 @@ async function runTests() {
             password: newPwd,
           });
           assert(!e3, `${role} signs in with new password`);
+
+          // Verify server-side session revocation with scope: 'local'
+          const { error: signOutErr } = await roleClient.auth.signOut({ scope: "local" });
+          assert(!signOutErr, `${role} signOut({ scope: 'local' }) succeeds server-side`);
+
+          const { data: postLogoutUser } = await roleClient.auth.getUser();
+          assert(!postLogoutUser.user, `${role} has no active user after signOut`);
+
+          const { data: refreshed } = await roleClient.auth.refreshSession();
+          assert(
+            !refreshed.session,
+            `${role} refresh token is invalidated server-side after signOut`
+          );
         }
       }
+
+      // C. Middleware post-logout protection across all /portal/* routes
+      for (const protectedPath of [
+        "/portal/settings",
+        "/portal/parent",
+        "/portal/teacher",
+        "/portal/admin",
+      ]) {
+        const req = new NextRequest(`http://localhost:3000${protectedPath}`);
+        const res = await updateSession(req);
+        const location = res.headers.get("location") ?? "";
+        assert(
+          res.status === 307 &&
+            location.includes(`/login?next=${encodeURIComponent(protectedPath)}`),
+          `Unauthenticated/post-logout request to ${protectedPath} redirects to /login`
+        );
+      }
+
+      // D. Stale sb-* cookie is purged and redirected to /login
+      const staleReq = new NextRequest("http://localhost:3000/portal/settings", {
+        headers: { cookie: "sb-test-auth-token=stale-revoked-token" },
+      });
+      const staleRes = await updateSession(staleReq);
+      assert(
+        staleRes.status === 307 &&
+          (staleRes.headers.get("location") ?? "").includes("/login"),
+        "Stale sb-* cookie on /portal/settings redirects to /login"
+      );
     } finally {
       for (const id of createdUserIds) {
         await adminClient.from("profiles").delete().eq("id", id);

@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the single source of truth for architectural decisions made on this project. It is meant to be read by AI coding agents (and future contributors) for context awareness before generating code. Update this file every time a new decision is locked in — do not let decisions live only in chat history.
 
-**Last updated:** 2026-11-20 (Parent Email + Password Auth Replacing OTP-Only, Forced First-Login Password Change, Universal `/portal/settings` & Forgot/Reset Password for All Roles)
+**Last updated:** 2026-11-23 (Universal Settings Logout Action with `scope: "local"`, Cookie Purge & Post-Logout Route Guard Verification)
 
 ---
 
@@ -708,6 +708,11 @@ Building upon the locked mobile architecture and the 144 resolved dependencies i
   - **Conversion-Time Temporary Password & Forced Change Gate:** Updated `convertApplicationToStudent` (`src/app/(portal)/portal/admin/applications/actions.ts`) to provision new parent accounts with `generateTemporaryPassword()` (`src/lib/auth/password.ts`) and `must_change_password: true` (migration `013_parent_password_auth.sql` + `app_metadata` fallback), displaying the temporary password once in `ApplicationsManager` with a Copy button. Enforced `/change-password` redirect in `loginAction` and `PortalLayout` (`src/app/(portal)/portal/layout.tsx`) until cleared.
   - **Universal Settings & Password Reset (All 3 Roles):** Added `/portal/settings` (`SettingsPanel` with Change Password via `changePasswordAction` verifying current password before `updateUser({ password })`), linked in `PortalHeader` and `PortalSidebar` for Admin, Teacher, and Parent. Added `/forgot-password` (`requestPasswordResetAction` returning a uniform non-leaking response) and `/reset-password` (`resetPasswordAction` via `/api/auth/callback?next=/reset-password`) supporting all 3 roles as well as legacy passwordless parents bootstrapping their first password.
   - **Verification Gates:** `npx tsx scripts/test-parent-password-auth.ts` (**35/35** passed), `npx tsx scripts/test-phase7.ts` (**16/16** passed), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (all routes compiled cleanly).
+- **2026-11-23:** **Universal Settings Logout Action (`signOutAction` with `scope: "local"`):**
+  - **Settings Logout Section (`src/components/portal/settings-panel.tsx`):** Added a visually separated destructive-styled **Session** card with a **Log out** button at the bottom of `/portal/settings` for Admin, Teacher, and Parent, reusing the single shared `signOutAction` from `src/lib/auth/actions.ts` (same action used by `PortalHeader`; zero duplicate logout implementations).
+  - **Server-Side Revocation & Scope Choice (`src/lib/auth/actions.ts`):** `signOutAction` calls `supabase.auth.signOut({ scope: "local" })`, explicitly clears all `sb-*` auth cookies and `alm_active_workspace`, calls `revalidatePath("/portal", "layout")`, and redirects to `/login`. `scope: "local"` was chosen over `"global"` so logging out on one browser revokes that browser's session/refresh token on Supabase Auth without unexpectedly signing the user out of other active devices (such as a teacher's Flutter mobile app session or a parent's phone).
+  - **Post-Logout Guard Verification (`src/lib/supabase/middleware.ts`):** Verified `updateSession` calls `supabase.auth.getUser()` server-side, purges stale `sb-*` cookies on invalid/revoked tokens, and redirects any unauthenticated `/portal/*` navigation to `/login?next=...`.
+  - **Verification Gates:** `npx tsx scripts/test-parent-password-auth.ts` (**50/50** passed, including 15 new logout, token-revocation, cookie-purge, and middleware-redirect checks across Admin, Teacher, and Parent), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (41/41 routes compiled).
 
 
 
