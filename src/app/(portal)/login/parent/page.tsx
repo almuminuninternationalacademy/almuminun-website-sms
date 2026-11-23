@@ -52,7 +52,7 @@ export default function ParentLoginPage() {
               Parent &amp; Guardian Portal
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto">
-              Secure one-time verification access to your child&apos;s academic journey
+              Sign in with your email and password to access your child&apos;s academic journey
             </p>
           </div>
 

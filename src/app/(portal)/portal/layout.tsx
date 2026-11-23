@@ -1,4 +1,5 @@
 import * as React from "react";
+import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth/session";
 import { getWorkspaceContext } from "@/lib/portal/workspaces.server";
 import { PortalHeader } from "@/components/portal/portal-header";
@@ -14,6 +15,16 @@ export default async function PortalLayout({
     requireAuth(),
     getWorkspaceContext(),
   ]);
+
+  const mustChangePassword = Boolean(
+    profile.must_change_password ||
+      (user.app_metadata?.must_change_password === true &&
+        profile.must_change_password !== false)
+  );
+
+  if (mustChangePassword) {
+    redirect("/change-password");
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50/50 dark:bg-zinc-950 text-foreground">
