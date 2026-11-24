@@ -30,6 +30,17 @@ export const subjectSchema = z.object({
 
 export type SubjectInput = z.infer<typeof subjectSchema>;
 
+export const updateSubjectNameSchema = z.object({
+  subjectId: z.string().uuid("Invalid subject ID"),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Subject name must be at least 2 characters")
+    .max(100, "Subject name is too long"),
+});
+
+export type UpdateSubjectNameInput = z.infer<typeof updateSubjectNameSchema>;
+
 export const sectionOfferingSchema = z.object({
   academicSection: z.enum(["primary", "jss", "sss"]),
   subjectId: z.string().uuid("Invalid subject ID"),

@@ -7,6 +7,7 @@ import {
   sessionSchema,
   classSchema,
   subjectSchema,
+  updateSubjectNameSchema,
   sectionOfferingSchema,
   teacherProvisionSchema,
   formMasterAssignmentSchema,
@@ -16,6 +17,7 @@ import {
   type SessionInput,
   type ClassInput,
   type SubjectInput,
+  type UpdateSubjectNameInput,
   type SectionOfferingInput,
   type TeacherProvisionInput,
   type FormMasterAssignmentInput,
@@ -148,6 +150,33 @@ export async function createSubjectAction(input: SubjectInput): Promise<ActionRe
   }
 
   revalidatePath("/portal/admin/subjects");
+  return { success: true };
+}
+
+export async function updateSubjectNameAction(
+  input: UpdateSubjectNameInput
+): Promise<ActionResult> {
+  await requireRole(["admin"]);
+  const parsed = updateSubjectNameSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid subject name" };
+  }
+
+  const { subjectId, name } = parsed.data;
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("subjects")
+    .update({ name })
+    .eq("id", subjectId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/portal/admin/subjects");
+  revalidatePath("/portal/teacher/scores");
+  revalidatePath("/portal/admin/reports");
   return { success: true };
 }
 
