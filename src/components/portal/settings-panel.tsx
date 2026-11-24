@@ -4,14 +4,14 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/auth/schema";
-import { changePasswordAction } from "@/lib/auth/actions";
+import { changePasswordAction, signOutAction } from "@/lib/auth/actions";
 import type { Profile } from "@/lib/auth/session";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle2, KeyRound, Loader2, Lock, User } from "lucide-react";
+import { AlertCircle, CheckCircle2, KeyRound, Loader2, Lock, LogOut, User } from "lucide-react";
 
 interface SettingsPanelProps {
   profile: Profile;
@@ -20,8 +20,15 @@ interface SettingsPanelProps {
 
 export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isSigningOut, startSignOut] = React.useTransition();
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
+
+  const handleSignOut = () => {
+    startSignOut(async () => {
+      await signOutAction();
+    });
+  };
 
   const {
     register,
@@ -190,7 +197,7 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
 
             <Button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isSigningOut}
               className="h-9 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
             >
               {isSubmitting ? (
@@ -203,6 +210,40 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
               )}
             </Button>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* Session / Log out */}
+      <Card className="border-red-500/30 bg-red-500/[0.03] shadow-xs">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-bold flex items-center gap-2 text-red-700 dark:text-red-400">
+            <LogOut className="h-4 w-4" />
+            <span>Session</span>
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Sign out of your Al-Muminun portal session on this browser. You will be returned to the sign-in page.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={handleSignOut}
+            disabled={isSigningOut || isSubmitting}
+            className="h-9 text-xs font-semibold gap-2 cursor-pointer"
+          >
+            {isSigningOut ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Logging out...
+              </>
+            ) : (
+              <>
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Log out</span>
+              </>
+            )}
+          </Button>
         </CardContent>
       </Card>
     </div>

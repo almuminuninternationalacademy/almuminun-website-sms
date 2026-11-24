@@ -25,7 +25,7 @@ export interface ReportActionResult {
 
 /**
  * Server action: Publish class term results
- * Allows admin to set or override `next_term_begins` date upon publication.
+ * Allows admin to set or override `next_term_begins` date upon publication for public access does not aloow
  */
 export async function publishTermAction(input: PublishTermInput): Promise<ReportActionResult> {
   await requireRole(["admin"]);

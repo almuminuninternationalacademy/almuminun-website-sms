@@ -1,7 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { WORKSPACE_COOKIE } from "@/lib/portal/workspaces";
 import {
   GENERIC_PASSWORD_RESET_MESSAGE,
   loginSchema,
@@ -157,9 +160,25 @@ export async function initialAdminSetupAction(
   return { success: true, redirectTo: "/portal/admin" };
 }
 
+/**
+ * Universal server-side logout action shared by PortalHeader and /portal/settings.
+ * Uses `scope: "local"` so the current session/refresh token is revoked on
+ * Supabase Auth without terminating the user's other active device sessions
+ * (e.g. mobile app or another browser), clears all sb-* and workspace cookies,
+ * invalidates the /portal layout cache, and redirects to /login.
+ */
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
+
+  const cookieStore = await cookies();
+  for (const cookie of cookieStore.getAll()) {
+    if (cookie.name.startsWith("sb-") || cookie.name === WORKSPACE_COOKIE) {
+      cookieStore.delete(cookie.name);
+    }
+  }
+
+  revalidatePath("/portal", "layout");
   redirect("/login");
 }
 

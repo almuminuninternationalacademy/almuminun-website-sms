@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { subjectSchema, type SubjectInput } from "@/lib/admin/schema";
 import {
   createSubjectAction,
+  updateSubjectNameAction,
   addSectionOfferingAction,
   toggleSectionOfferingAction,
   seedDefaultCatalogAction,
@@ -27,6 +28,9 @@ import {
   Layers,
   School,
   Search,
+  Pencil,
+  Check,
+  X,
 } from "lucide-react";
 
 interface CatalogSubject {
@@ -64,6 +68,12 @@ export function SubjectCatalogManager({
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [catalogSearch, setCatalogSearch] = React.useState("");
+  const [editingTarget, setEditingTarget] = React.useState<{
+    subjectId: string;
+    context: string;
+  } | null>(null);
+  const [editingName, setEditingName] = React.useState("");
+  const [isSavingEdit, setIsSavingEdit] = React.useState(false);
 
   // Section Offering Selection Form state
   const [selectedSection, setSelectedSection] = React.useState<"primary" | "jss" | "sss">(
@@ -173,6 +183,45 @@ export function SubjectCatalogManager({
       }
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to update offering status");
+    }
+  };
+
+  const startEditSubject = (subjectId: string, currentName: string, context: string) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setEditingTarget({ subjectId, context });
+    setEditingName(currentName);
+  };
+
+  const cancelEditSubject = () => {
+    setEditingTarget(null);
+    setEditingName("");
+  };
+
+  const saveEditSubject = async (subjectId: string) => {
+    const trimmed = editingName.trim();
+    if (trimmed.length < 2) {
+      setErrorMsg("Subject name must be at least 2 characters.");
+      return;
+    }
+
+    setIsSavingEdit(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await updateSubjectNameAction({ subjectId, name: trimmed });
+      if (res.error) {
+        setErrorMsg(res.error);
+      } else {
+        setSuccessMsg(`Subject renamed to "${trimmed}".`);
+        setEditingTarget(null);
+        setEditingName("");
+        router.refresh();
+      }
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to update subject name");
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -322,17 +371,84 @@ export function SubjectCatalogManager({
                     No matching subjects found.
                   </p>
                 ) : (
-                  filteredCatalog.map((sub) => (
-                    <div
-                      key={sub.id}
-                      className="flex items-center justify-between p-2 rounded-lg border border-border/80 bg-background text-xs"
-                    >
-                      <span className="font-medium text-foreground">{sub.name}</span>
-                      <Badge variant="outline" className="font-mono text-[10px] uppercase font-bold text-blue-600 border-blue-200">
-                        {sub.abbreviation}
-                      </Badge>
-                    </div>
-                  ))
+                  filteredCatalog.map((sub) => {
+                    const isEditing =
+                      editingTarget?.subjectId === sub.id &&
+                      editingTarget.context === "catalog";
+
+                    return (
+                      <div
+                        key={sub.id}
+                        className="flex items-center justify-between gap-2 p-2 rounded-lg border border-border/80 bg-background text-xs"
+                      >
+                        {isEditing ? (
+                          <div className="flex items-center gap-1.5 flex-1">
+                            <Input
+                              value={editingName}
+                              onChange={(e) => setEditingName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void saveEditSubject(sub.id);
+                                } else if (e.key === "Escape") {
+                                  cancelEditSubject();
+                                }
+                              }}
+                              disabled={isSavingEdit}
+                              className="h-7 text-xs flex-1"
+                              aria-label={`Edit name for ${sub.name}`}
+                              autoFocus
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={isSavingEdit}
+                              onClick={() => void saveEditSubject(sub.id)}
+                              className="h-7 w-7 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                              aria-label="Save subject name"
+                            >
+                              {isSavingEdit ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Check className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={isSavingEdit}
+                              onClick={cancelEditSubject}
+                              className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                              aria-label="Cancel editing subject name"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <span className="font-medium text-foreground truncate">{sub.name}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <Badge variant="outline" className="font-mono text-[10px] uppercase font-bold text-blue-600 border-blue-200">
+                                {sub.abbreviation}
+                              </Badge>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => startEditSubject(sub.id, sub.name, "catalog")}
+                                className="h-6 w-6 p-0 text-muted-foreground hover:text-blue-600 cursor-pointer"
+                                aria-label={`Edit ${sub.name}`}
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </CardContent>
@@ -442,46 +558,121 @@ export function SubjectCatalogManager({
                             No subjects offered in this section yet. Select subjects from the catalog above.
                           </div>
                         ) : (
-                          secOfferings.map((item) => (
-                            <div
-                              key={item.id}
-                              className={`flex items-center justify-between p-2.5 rounded-lg border transition-all text-xs ${
-                                item.is_active
-                                  ? "border-border/80 bg-background"
-                                  : "border-dashed border-muted text-muted-foreground bg-muted/20"
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <Badge
-                                  variant="outline"
-                                  className={`font-mono text-[10px] font-bold ${
-                                    item.is_active
-                                      ? "text-emerald-700 bg-emerald-500/10 border-emerald-300"
-                                      : "text-muted-foreground"
-                                  }`}
-                                >
-                                  {item.code}
-                                </Badge>
-                                <span className={`font-medium ${!item.is_active ? "line-through opacity-70" : ""}`}>
-                                  {item.subjects?.name}
-                                </span>
-                              </div>
+                          secOfferings.map((item) => {
+                            const isEditing =
+                              editingTarget?.subjectId === item.subject_id &&
+                              editingTarget.context === item.id;
 
-                              <Button
-                                size="sm"
-                                variant={item.is_active ? "ghost" : "outline"}
-                                onClick={() => onToggleOffering(item.id, item.is_active, item.code)}
-                                className={`h-6 text-[10px] px-2 cursor-pointer ${
+                            return (
+                              <div
+                                key={item.id}
+                                className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border transition-all text-xs ${
                                   item.is_active
-                                    ? "text-red-600 hover:text-red-700 hover:bg-red-50"
-                                    : "text-emerald-600 hover:text-emerald-700"
+                                    ? "border-border/80 bg-background"
+                                    : "border-dashed border-muted text-muted-foreground bg-muted/20"
                                 }`}
                               >
-                                <Power className="h-3 w-3 mr-1" />
-                                {item.is_active ? "Deactivate" : "Activate"}
-                              </Button>
-                            </div>
-                          ))
+                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                  <Badge
+                                    variant="outline"
+                                    className={`font-mono text-[10px] font-bold shrink-0 ${
+                                      item.is_active
+                                        ? "text-emerald-700 bg-emerald-500/10 border-emerald-300"
+                                        : "text-muted-foreground"
+                                    }`}
+                                  >
+                                    {item.code}
+                                  </Badge>
+                                  {isEditing ? (
+                                    <div className="flex items-center gap-1 flex-1">
+                                      <Input
+                                        value={editingName}
+                                        onChange={(e) => setEditingName(e.target.value)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === "Enter") {
+                                            e.preventDefault();
+                                            void saveEditSubject(item.subject_id);
+                                          } else if (e.key === "Escape") {
+                                            cancelEditSubject();
+                                          }
+                                        }}
+                                        disabled={isSavingEdit}
+                                        className="h-7 text-xs flex-1"
+                                        aria-label={`Edit name for ${item.subjects?.name}`}
+                                        autoFocus
+                                      />
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={isSavingEdit}
+                                        onClick={() => void saveEditSubject(item.subject_id)}
+                                        className="h-7 w-7 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                        aria-label="Save subject name"
+                                      >
+                                        {isSavingEdit ? (
+                                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                        ) : (
+                                          <Check className="h-3.5 w-3.5" />
+                                        )}
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={isSavingEdit}
+                                        onClick={cancelEditSubject}
+                                        className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                                        aria-label="Cancel editing subject name"
+                                      >
+                                        <X className="h-3.5 w-3.5" />
+                                      </Button>
+                                    </div>
+                                  ) : (
+                                    <span className={`font-medium truncate ${!item.is_active ? "line-through opacity-70" : ""}`}>
+                                      {item.subjects?.name}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {!isEditing && (
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() =>
+                                        startEditSubject(
+                                          item.subject_id,
+                                          item.subjects?.name ?? "",
+                                          item.id
+                                        )
+                                      }
+                                      className="h-6 text-[10px] px-2 text-muted-foreground hover:text-blue-600 cursor-pointer"
+                                      aria-label={`Edit ${item.subjects?.name}`}
+                                    >
+                                      <Pencil className="h-3 w-3 mr-1" />
+                                      Edit
+                                    </Button>
+
+                                    <Button
+                                      size="sm"
+                                      variant={item.is_active ? "ghost" : "outline"}
+                                      onClick={() => onToggleOffering(item.id, item.is_active, item.code)}
+                                      className={`h-6 text-[10px] px-2 cursor-pointer ${
+                                        item.is_active
+                                          ? "text-red-600 hover:text-red-700 hover:bg-red-50"
+                                          : "text-emerald-600 hover:text-emerald-700"
+                                      }`}
+                                    >
+                                      <Power className="h-3 w-3 mr-1" />
+                                      {item.is_active ? "Deactivate" : "Activate"}
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })
                         )}
                       </div>
                     </TabsContent>
