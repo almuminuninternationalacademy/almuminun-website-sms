@@ -42,6 +42,8 @@ export default async function AdminDashboardPage() {
       ? "Primary Section (Head of Primary)"
       : profile.section_scope === "secondary"
       ? "Secondary Section — JSS & SSS (Principal)"
+      : profile.section_scope === "daarul_quran"
+      ? "Daarul-Qur'an Section (Head of Daarul-Qur'an)"
       : "School-Wide (Director / Full Administration)";
 
   return (

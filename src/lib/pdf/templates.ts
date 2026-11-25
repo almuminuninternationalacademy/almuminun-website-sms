@@ -20,11 +20,24 @@ function getLogoBase64(): string {
   return "";
 }
 
+function getCrestLogoBase64(): string {
+  try {
+    const crestPath = path.join(process.cwd(), "public", "crest-logo.png");
+    if (fs.existsSync(/*turbopackIgnore: true*/ crestPath)) {
+      const buffer = fs.readFileSync(/*turbopackIgnore: true*/ crestPath);
+      return `data:image/png;base64,${buffer.toString("base64")}`;
+    }
+  } catch {
+    // Fallback to primary brand logo if crest file is unavailable
+  }
+  return getLogoBase64();
+}
+
 export interface ReportCardTemplateProps {
   classInfo: {
     classId: string;
     className: string;
-    academicSection: "primary" | "jss" | "sss";
+    academicSection: "primary" | "jss" | "sss" | "daarul_quran";
     termId: string;
     termName: string;
     sessionLabel: string;
@@ -39,15 +52,19 @@ export interface ReportCardTemplateProps {
  */
 export function generateReportCardHtml({ classInfo, student }: ReportCardTemplateProps): string {
   const logoDataUri = getLogoBase64();
+  const crestLogoDataUri = getCrestLogoBase64();
   const isPrimary = classInfo.academicSection === "primary";
 
   // Title selection
-  const titleArabic = "كشف الدرجات";
+  let titleArabic = "كشف الدرجات";
   let titleEnglish = "PRIMARY/NURSERY REPORT SHEET";
   if (classInfo.academicSection === "jss") {
     titleEnglish = "JUNIOR SECONDARY SCHOOL REPORT SHEET";
   } else if (classInfo.academicSection === "sss") {
     titleEnglish = "SENIOR SECONDARY SCHOOL REPORT SHEET";
+  } else if (classInfo.academicSection === "daarul_quran") {
+    titleArabic = "قسم دار القرآن";
+    titleEnglish = "DAARUL-QUR'AN";
   }
 
   const termLabel =
@@ -366,7 +383,7 @@ export function generateReportCardHtml({ classInfo, student }: ReportCardTemplat
             <p class="address">Angwan Gwari New Site Kwamba, Suleja, Niger State.</p>
             <p class="contacts">Tel: ${phoneNumbers} • Email: ${schoolEmail}</p>
           </div>
-          ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : `<div style="width: 68px;"></div>`}
+          ${crestLogoDataUri ? `<img src="${crestLogoDataUri}" class="logo" alt="Al-Muminun Crest" />` : `<div style="width: 68px;"></div>`}
         </div>
 
         <div class="title-banner">
@@ -894,6 +911,390 @@ export function generateAdmissionVoucherHtml(app: AdmissionVoucherData): string 
     <div class="footer">
       <span>Al-Mu’minun International Academy • Kwamba, Suleja, Niger State</span>
       <span>System Engineered by Edgetechnical Solutions Limited • 08102301860</span>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+export interface ParentPortalSlipData {
+  admissionNumber: string;
+  studentName: string;
+  className: string;
+  parentName: string;
+  parentEmail: string;
+  parentPhone?: string | null;
+  temporaryPassword: string;
+  portalUrl: string;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Generate standalone, vector-sharp printable HTML for the Parent Portal
+ * Credentials Slip given to parents after student enrolment.
+ */
+export function generateParentPortalSlipHtml(data: ParentPortalSlipData): string {
+  const logoDataUri = getLogoBase64();
+  const dateFormatted = new Date().toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  const safeStudentName = escapeHtml(data.studentName);
+  const safeAdmissionNumber = escapeHtml(data.admissionNumber);
+  const safeClassName = escapeHtml(data.className);
+  const safeParentName = escapeHtml(data.parentName);
+  const safeParentEmail = escapeHtml(data.parentEmail);
+  const safeParentPhone = data.parentPhone ? escapeHtml(data.parentPhone) : null;
+  const safeTempPassword = escapeHtml(data.temporaryPassword);
+  const safePortalUrl = escapeHtml(data.portalUrl);
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Parent Portal Login Slip - ${safeAdmissionNumber}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .slip-card {
+      border: 2px solid #0f172a;
+      padding: 18px;
+      border-radius: 6px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      gap: 12px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+    }
+    .school-name {
+      font-size: 15px;
+      font-weight: 900;
+      color: #0f172a;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .arabic-name {
+      font-family: 'Amiri', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #b45309;
+      margin-top: 2px;
+    }
+    .school-sub {
+      font-size: 9.5px;
+      color: #475569;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .header-right {
+      text-align: right;
+    }
+    .badge {
+      display: inline-block;
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .issued-date {
+      margin-top: 5px;
+      font-size: 9.5px;
+      color: #475569;
+      font-weight: 600;
+    }
+    .greeting-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    .greeting-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    .info-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .info-cell {
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 8px 10px;
+    }
+    .info-label {
+      font-size: 8.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+    }
+    .info-value {
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .credentials-box {
+      margin-top: 14px;
+      border: 2px solid #b45309;
+      background: #fffbeb;
+      border-radius: 6px;
+      padding: 14px;
+    }
+    .credentials-title {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #92400e;
+      margin-bottom: 10px;
+    }
+    .cred-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px dashed #fcd34d;
+      gap: 12px;
+    }
+    .cred-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .cred-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #78350f;
+    }
+    .cred-val {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+      text-align: right;
+    }
+    .temp-pass-pill {
+      display: inline-block;
+      background: #ffffff;
+      border: 1.5px solid #0f172a;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #0f172a;
+    }
+    .rules-box {
+      margin-top: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+    .rules-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+    .rules-list {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .sub-rules {
+      margin-top: 4px;
+      padding-left: 16px;
+      list-style-type: disc;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .confidential-note {
+      margin-top: 12px;
+      padding: 8px 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #991b1b;
+    }
+    .footer {
+      margin-top: 14px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.5px;
+      color: #64748b;
+      font-weight: 600;
+    }
+    @media print {
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="slip-card">
+    <div class="header">
+      <div class="header-left">
+        ${logoDataUri ? `<img src="${logoDataUri}" alt="Al-Mu'minun Logo" class="logo" />` : ""}
+        <div>
+          <div class="school-name">Al-Mu’minun International Academy</div>
+          <div class="arabic-name">مدرسة المؤمنين العالمية</div>
+          <div class="school-sub">Kwamba, Suleja, Niger State • Parent Portal Access</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="badge">Parent Portal Login Slip</span>
+        <div class="issued-date">Issued: ${dateFormatted}</div>
+      </div>
+    </div>
+
+    <div class="greeting-box">
+      <div class="greeting-title">Dear ${safeParentName},</div>
+      <p>
+        Your child/ward has been officially enrolled at Al-Mu’minun International Academy.
+        Please keep this slip safely — it contains your login details to access your child’s
+        report cards, attendance, and academic progress on the Parent Portal.
+      </p>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-cell">
+        <div class="info-label">Student Full Name</div>
+        <div class="info-value">${safeStudentName}</div>
+      </div>
+      <div class="info-cell">
+        <div class="info-label">Admission Number</div>
+        <div class="info-value mono">${safeAdmissionNumber}</div>
+      </div>
+      <div class="info-cell">
+        <div class="info-label">Assigned Class</div>
+        <div class="info-value">${safeClassName}</div>
+      </div>
+      <div class="info-cell">
+        <div class="info-label">Parent / Guardian</div>
+        <div class="info-value">${safeParentName}</div>
+      </div>
+    </div>
+
+    <div class="credentials-box">
+      <div class="credentials-title">Your Parent Portal Sign-In Details</div>
+      <div class="cred-row">
+        <span class="cred-label">Parent Portal Login Page</span>
+        <span class="cred-val mono">${safePortalUrl}</span>
+      </div>
+      <div class="cred-row">
+        <span class="cred-label">Registered Email Address</span>
+        <span class="cred-val mono">${safeParentEmail}</span>
+      </div>
+      ${
+        safeParentPhone
+          ? `<div class="cred-row">
+        <span class="cred-label">Registered Phone Number (Alternative Login)</span>
+        <span class="cred-val mono">${safeParentPhone}</span>
+      </div>`
+          : ""
+      }
+      <div class="cred-row">
+        <span class="cred-label">Temporary Password (First Login Only)</span>
+        <span class="cred-val"><span class="temp-pass-pill mono">${safeTempPassword}</span></span>
+      </div>
+    </div>
+
+    <div class="rules-box">
+      <div class="rules-title">How to Sign In &amp; Create Your Personal Password</div>
+      <ol class="rules-list">
+        <li>
+          Visit <strong>${safePortalUrl}</strong> and sign in using either your
+          <strong>Email Address</strong>${safeParentPhone ? " or your <strong>Phone Number</strong>" : ""}
+          together with the <strong>Temporary Password</strong> above.
+        </li>
+        <li>
+          On your <strong>first login</strong>, you will be required to replace this temporary password
+          with a new personal password before viewing your child’s portal.
+        </li>
+        <li>
+          <strong>Your new password must contain all of the following:</strong>
+          <ul class="sub-rules">
+            <li>At least <strong>8 characters</strong> in length</li>
+            <li>At least <strong>1 uppercase (CAPITAL) letter</strong> (e.g. A–Z)</li>
+            <li>At least <strong>1 number (digit)</strong> (e.g. 0–9)</li>
+            <li>Must be different from your temporary password</li>
+          </ul>
+        </li>
+        <li>
+          If you ever forget your password later, click <strong>“Forgot password?”</strong> on the login
+          page and enter your registered email address${safeParentPhone ? " or phone number" : ""}.
+        </li>
+      </ol>
+    </div>
+
+    <div class="confidential-note">
+      CONFIDENTIAL: Keep this slip in a safe place and do not share your password with anyone.
+    </div>
+
+    <div class="footer">
+      <span>Al-Mu’minun International Academy • Kwamba, Suleja, Niger State</span>
+      <span>Parent Portal Credentials Slip</span>
     </div>
   </div>
 </body>

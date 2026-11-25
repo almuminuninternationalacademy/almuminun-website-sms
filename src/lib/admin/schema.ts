@@ -13,7 +13,7 @@ export type SessionInput = z.infer<typeof sessionSchema>;
 
 export const classSchema = z.object({
   name: z.string().min(2, "Class name must be at least 2 characters"),
-  academicSection: z.enum(["primary", "jss", "sss"]),
+  academicSection: z.enum(["primary", "jss", "sss", "daarul_quran"]),
   sessionId: z.string().uuid("Invalid session ID"),
 });
 
@@ -42,7 +42,7 @@ export const updateSubjectNameSchema = z.object({
 export type UpdateSubjectNameInput = z.infer<typeof updateSubjectNameSchema>;
 
 export const sectionOfferingSchema = z.object({
-  academicSection: z.enum(["primary", "jss", "sss"]),
+  academicSection: z.enum(["primary", "jss", "sss", "daarul_quran"]),
   subjectId: z.string().uuid("Invalid subject ID"),
 });
 
@@ -55,7 +55,7 @@ export const teacherProvisionSchema = z.object({
   phone: z.string().optional(),
   role: z.enum(["teacher", "admin"]),
   jobTitle: z.string().optional(),
-  sectionScope: z.enum(["all", "primary", "secondary"]).optional(),
+  sectionScope: z.enum(["all", "primary", "secondary", "daarul_quran"]).optional(),
 });
 
 export type TeacherProvisionInput = z.infer<typeof teacherProvisionSchema>;

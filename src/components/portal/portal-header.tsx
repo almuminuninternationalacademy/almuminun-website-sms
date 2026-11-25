@@ -74,6 +74,8 @@ export function PortalHeader({
       ? "Primary Section"
       : profile.section_scope === "secondary"
       ? "Secondary Section"
+      : profile.section_scope === "daarul_quran"
+      ? "Daarul-Qur'an Section"
       : "Full Access (All Sections)";
 
   return (

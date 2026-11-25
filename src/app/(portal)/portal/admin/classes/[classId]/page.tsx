@@ -45,7 +45,14 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
   if (profile.section_scope === "primary" && cls.academic_section !== "primary") {
     notFound();
   }
-  if (profile.section_scope === "secondary" && cls.academic_section === "primary") {
+  if (
+    profile.section_scope === "secondary" &&
+    cls.academic_section !== "jss" &&
+    cls.academic_section !== "sss"
+  ) {
+    notFound();
+  }
+  if (profile.section_scope === "daarul_quran" && cls.academic_section !== "daarul_quran") {
     notFound();
   }
 

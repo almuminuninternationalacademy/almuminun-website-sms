@@ -11,7 +11,7 @@ export interface ReportCardSheetProps {
   classInfo: {
     classId: string;
     className: string;
-    academicSection: "primary" | "jss" | "sss";
+    academicSection: "primary" | "jss" | "sss" | "daarul_quran";
     termId: string;
     termName: string;
     sessionLabel: string;
@@ -30,12 +30,15 @@ export function ReportCardSheet({
   const isPrimary = classInfo.academicSection === "primary";
 
   // Title selection
-  const titleArabic = "كشف الدرجات";
+  let titleArabic = "كشف الدرجات";
   let titleEnglish = "PRIMARY/NURSERY REPORT SHEET";
   if (classInfo.academicSection === "jss") {
     titleEnglish = "JUNIOR SECONDARY SCHOOL REPORT SHEET";
   } else if (classInfo.academicSection === "sss") {
     titleEnglish = "SENIOR SECONDARY SCHOOL REPORT SHEET";
+  } else if (classInfo.academicSection === "daarul_quran") {
+    titleArabic = "قسم دار القرآن";
+    titleEnglish = "DAARUL-QUR'AN";
   }
 
   // Term Title
@@ -120,8 +123,8 @@ export function ReportCardSheet({
             <div className="shrink-0">
               <div className="relative w-16 h-16 sm:w-20 sm:h-20">
                 <Image
-                  src="/brand-logo.png"
-                  alt="Al-Muminun Logo"
+                  src="/crest-logo.png"
+                  alt="Al-Muminun Crest"
                   fill
                   className="object-contain"
                   priority

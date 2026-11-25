@@ -206,10 +206,10 @@ export function LoginForm({
               {setupSuccessEmail
                 ? "Check Your Email"
                 : mode === "setup"
-                ? "System Initial Setup"
-                : roleTab === "parent"
-                ? "Parent & Guardian Portal"
-                : "Staff Portal Login"}
+                  ? "System Initial Setup"
+                  : roleTab === "parent"
+                    ? "Parent & Guardian Portal"
+                    : "Staff Portal Login"}
             </CardTitle>
           </div>
 
@@ -217,10 +217,10 @@ export function LoginForm({
             {setupSuccessEmail
               ? "Please confirm your email address to activate your administrator credentials."
               : mode === "setup"
-              ? "Provision the initial Director / Administrator account for Al-Muminun International Academy."
-              : roleTab === "parent"
-              ? "Access published term report cards, academic grades, and attendance for your enrolled children."
-              : "Enter your institutional credentials to access your administrative or teaching dashboard."}
+                ? "Provision the initial Director / Administrator account for Al-Muminun International Academy."
+                : roleTab === "parent"
+                  ? "Access published term report cards, academic grades, and attendance for your enrolled children."
+                  : "Enter your institutional credentials to access your administrative or teaching dashboard."}
           </CardDescription>
 
           {/* Role Switcher Tabs (Staff vs Parent) */}
@@ -233,11 +233,10 @@ export function LoginForm({
                   setErrorMessage(null);
                   setSuccessMessage(null);
                 }}
-                className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
-                  roleTab === "staff"
-                    ? "bg-background text-foreground shadow-xs font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${roleTab === "staff"
+                  ? "bg-background text-foreground shadow-xs font-bold"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 Staff & Teachers
               </button>
@@ -248,11 +247,10 @@ export function LoginForm({
                   setErrorMessage(null);
                   setSuccessMessage(null);
                 }}
-                className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
-                  roleTab === "parent"
-                    ? "bg-blue-600 text-white shadow-xs font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${roleTab === "parent"
+                  ? "bg-blue-600 text-white shadow-xs font-bold"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 Parents & Guardians
               </button>

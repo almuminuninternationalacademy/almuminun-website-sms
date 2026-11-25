@@ -23,7 +23,7 @@ export default async function AdminClassesPage() {
   let classesData: Array<{
     id: string;
     name: string;
-    academic_section: "primary" | "jss" | "sss";
+    academic_section: "primary" | "jss" | "sss" | "daarul_quran";
     session_id: string;
     student_count: number;
     form_master_name?: string | null;

@@ -18,6 +18,9 @@ import {
   Copy,
   Check,
   KeyRound,
+  Printer,
+  Download,
+  Loader2,
 } from "lucide-react";
 import { convertApplicationToStudent } from "@/app/(portal)/portal/admin/applications/actions";
 
@@ -79,11 +82,17 @@ export function ApplicationsManager({
   const [conversionSuccess, setConversionSuccess] = React.useState<{
     admissionNumber: string;
     studentName: string;
+    className: string;
+    parentName: string;
     parentEmail: string;
+    parentPhone: string;
     isExistingParent: boolean;
     temporaryPassword?: string | null;
   } | null>(null);
   const [copiedPassword, setCopiedPassword] = React.useState(false);
+  const [isDownloadingSlip, setIsDownloadingSlip] = React.useState(false);
+  const [isPrintingSlip, setIsPrintingSlip] = React.useState(false);
+  const [slipError, setSlipError] = React.useState<string | null>(null);
 
   // Filtered applications
   const filteredApps = React.useMemo(() => {
@@ -147,10 +156,15 @@ export function ApplicationsManager({
     if (!result.success || !result.data) {
       setConversionError(result.error || "Failed to convert application.");
     } else {
+      const assignedClass = classes.find((c) => c.id === targetClassId);
+      setSlipError(null);
       setConversionSuccess({
         admissionNumber: result.data.admissionNumber,
         studentName: result.data.studentName,
+        className: assignedClass?.name || selectedApp.applying_for_grade,
+        parentName: result.data.parentName,
         parentEmail: result.data.parentEmail,
+        parentPhone: result.data.parentPhone,
         isExistingParent: result.data.isExistingParent,
         temporaryPassword: result.data.temporaryPassword,
       });
@@ -412,6 +426,129 @@ export function ApplicationsManager({
                     <p className="text-[11px] text-amber-900/90 dark:text-amber-300 leading-snug">
                       Share this email and temporary password with the parent (via phone, WhatsApp, or in person). They will be required to set a new password on their first login.
                     </p>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isPrintingSlip || isDownloadingSlip}
+                        onClick={async () => {
+                          if (!conversionSuccess?.temporaryPassword) return;
+                          setSlipError(null);
+                          const printWindow = window.open("", "_blank", "width=900,height=1000");
+                          if (!printWindow) {
+                            setSlipError("Pop-up blocked. Please allow pop-ups to print the slip.");
+                            return;
+                          }
+                          setIsPrintingSlip(true);
+                          try {
+                            const res = await fetch("/api/pdf/parent-credentials-slip", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                admissionNumber: conversionSuccess.admissionNumber,
+                                studentName: conversionSuccess.studentName,
+                                className: conversionSuccess.className,
+                                parentName: conversionSuccess.parentName,
+                                parentEmail: conversionSuccess.parentEmail,
+                                parentPhone: conversionSuccess.parentPhone,
+                                temporaryPassword: conversionSuccess.temporaryPassword,
+                                portalUrl: `${window.location.origin}/login/parent`,
+                                format: "html",
+                              }),
+                            });
+                            if (!res.ok) {
+                              printWindow.close();
+                              setSlipError("Failed to prepare printable slip.");
+                              return;
+                            }
+                            const html = await res.text();
+                            printWindow.document.open();
+                            printWindow.document.write(html);
+                            printWindow.document.close();
+                            printWindow.focus();
+                            setTimeout(() => {
+                              printWindow.print();
+                            }, 350);
+                          } catch {
+                            printWindow.close();
+                            setSlipError("Failed to print Parent Portal slip.");
+                          } finally {
+                            setIsPrintingSlip(false);
+                          }
+                        }}
+                        className="h-8 text-xs gap-1.5 bg-background cursor-pointer"
+                      >
+                        {isPrintingSlip ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Printer className="h-3.5 w-3.5" />
+                        )}
+                        <span>Print Slip</span>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isDownloadingSlip || isPrintingSlip}
+                        onClick={async () => {
+                          if (!conversionSuccess?.temporaryPassword) return;
+                          setSlipError(null);
+                          setIsDownloadingSlip(true);
+                          try {
+                            const res = await fetch("/api/pdf/parent-credentials-slip", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                admissionNumber: conversionSuccess.admissionNumber,
+                                studentName: conversionSuccess.studentName,
+                                className: conversionSuccess.className,
+                                parentName: conversionSuccess.parentName,
+                                parentEmail: conversionSuccess.parentEmail,
+                                parentPhone: conversionSuccess.parentPhone,
+                                temporaryPassword: conversionSuccess.temporaryPassword,
+                                portalUrl: `${window.location.origin}/login/parent`,
+                                format: "pdf",
+                              }),
+                            });
+                            if (!res.ok) {
+                              setSlipError("Failed to generate PDF slip.");
+                              return;
+                            }
+                            const blob = await res.blob();
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = `AlMuminun_Parent_Portal_Slip_${conversionSuccess.admissionNumber.replace(
+                              /[\/\\]/g,
+                              "_"
+                            )}.pdf`;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            URL.revokeObjectURL(url);
+                          } catch {
+                            setSlipError("Failed to download PDF slip.");
+                          } finally {
+                            setIsDownloadingSlip(false);
+                          }
+                        }}
+                        className="h-8 text-xs gap-1.5 bg-background cursor-pointer"
+                      >
+                        {isDownloadingSlip ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        <span>Download PDF Slip</span>
+                      </Button>
+                    </div>
+                    {slipError && (
+                      <p className="text-[11px] font-medium text-red-600 dark:text-red-400">
+                        {slipError}
+                      </p>
+                    )}
                   </div>
                 )}
 

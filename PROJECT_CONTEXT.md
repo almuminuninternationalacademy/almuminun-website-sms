@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the single source of truth for architectural decisions made on this project. It is meant to be read by AI coding agents (and future contributors) for context awareness before generating code. Update this file every time a new decision is locked in — do not let decisions live only in chat history.
 
-**Last updated:** 2026-11-25 (Parent Phone-Number-as-Alternate-Identifier Login & Password Reset, Canonical Nigerian Phone Normalization, Partial Unique Index)
+**Last updated:** 2026-11-25 (Daarul-Qur'an Section, Head of Daarul-Qur'an Scope, DQ- Subjects & School-Wide Report Card Right Crest Logo)
 
 ---
 
@@ -160,9 +160,13 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
 - **Application Reference Number (Phase 6):** `APP/<year>/<sequence>` (e.g. `APP/2026/0001`) generated atomically for prospective students upon public application submission.
 
 ### Academic Structure: Roles, Subjects, and Enrollment
-- **3 Academic Sections:** `primary` (includes Nursery), `jss`, `sss`.
-- **2 Admin Scopes:** `primary` (Head of Primary) and `secondary` (Principal covers JSS+SSS).
-- **Two-layer subject model:** `subjects` (global catalog) and `section_subjects` (per-section offerings). Default catalog (`012_fix_jss_and_sss_subject_catalog.sql`) seeds 43 unique subjects split accurately into `primary` (20), `jss` (25), and `sss` (28 — including both `Tafsir` and `Al-Qira'ah`, plus Senior Secondary subjects such as `Physics`, `Chemistry`, `Biology`, `Commerce`, `Economics`, `Government`, `Literature in English`, `Arabic Literature`, `Morphology`, and `Balaga`).
+- **4 Academic Sections:** `primary` (includes Nursery), `jss`, `sss`, and `daarul_quran` (Daarul-Qur'an, added 2026-11-25).
+- **3 Admin Scopes:** `primary` (Head of Primary), `secondary` (Principal covers JSS+SSS), and `daarul_quran` (Head of Daarul-Qur'an). Director / Administration Officer (`section_scope = NULL`) keeps full access across all four academic sections.
+- **Daarul-Qur'an Section (`015_daarul_quran_enums.sql`, `016_daarul_quran_section_and_subjects.sql`):**
+  - **Classes (4):** `الحلقة الأولى (Circle 1)`, `الحلقة الثانية (Circle 2)`, `الحلقة الثالثة (Circle 3)`, and `الحلقة الرابعة (Circle 4)`.
+  - **Subjects (6, `DQ-` prefix):** Reuses existing catalog codes `QUR` (`Glorious Qur'an` → `DQ-QUR`), `HAD` (`Hadith` → `DQ-HAD`), `TWD` (`Tawheed` → `DQ-TWD`), and `ARB` (`Arabic Language` → `DQ-ARB`), and adds two new global catalog subjects `TJW` (`Tajweed` → `DQ-TJW`) and `HUR` (`Huroof` → `DQ-HUR`). Uses the same global `CA1 (20) + CA2 (20) + Exam (60) = 100` formula and unified `ALM/<year>/<sequence>` admission numbers.
+  - **Report Card Letterhead & School-Wide Crest (`src/lib/pdf/templates.ts`, `src/components/reports/report-card-sheet.tsx`):** Daarul-Qur'an report cards display `قسم دار القرآن` / `DAARUL-QUR'AN` in the title banner (while Primary/JSS/SSS keep their existing titles). School-wide across all sections, the left header logo remains `public/brand-logo.png` and the right header logo uses the new crest asset `public/crest-logo.png`.
+- **Two-layer subject model:** `subjects` (global catalog) and `section_subjects` (per-section offerings). Default catalog (`012_fix_jss_and_sss_subject_catalog.sql`, extended by `016_daarul_quran_section_and_subjects.sql`) seeds 45 unique subjects across `primary` (20), `jss` (25), `sss` (28), and `daarul_quran` (6).
 - **Multi-Role Workspace Switcher & Active-Role Discovery (`src/lib/portal/workspaces.ts`, `src/lib/portal/workspaces.server.ts`):**
   - A single staff member can concurrently hold up to three functional roles in the active term: **Admin** (`profiles.role === 'admin'`), **Form Master** (`class_teachers` rows > 0 for the active term), and **Subject Teacher** (`teacher_subject_assignments` rows > 0 for the active term).
   - `getUserWorkspaces(userId, profile, activeTermId)` evaluates `{ hasAdminRole, hasFormMasterRole, hasSubjectTeacherRole }` and is wrapped in request-scoped `React.cache()` via `getWorkspaceContext()` so `PortalLayout` (`PortalHeader` + `PortalSidebar`) and page components share a single lookup per request.
@@ -726,6 +730,11 @@ Building upon the locked mobile architecture and the 144 resolved dependencies i
   - **Phone Normalization & Uniqueness (`src/lib/auth/phone.ts`, `supabase/migrations/014_parent_phone_unique_index.sql`):** Added `normalizeNigerianPhone` (canonical `0[789][01]XXXXXXXX`) and `detectParentIdentifier`, normalized `profiles.phone` on applicant→student conversion, and added partial unique index `profiles_parent_phone_unique_idx` + `CHECK` constraint scoped to `role = 'parent'`.
   - **Parent Login & Forgot Password Parity (`src/lib/auth/actions.ts`, `src/lib/auth/rate-limit.ts`, `src/components/auth/login-form.tsx`, `src/components/auth/forgot-password-form.tsx`):** Added `parentLoginSchema` and `parentLoginAction` with server-side phone→email resolution (`resolveParentEmailByPhone`), sliding-window rate limiting (`checkRateLimit`), and identical `GENERIC_INVALID_CREDENTIALS_MESSAGE` for unknown phones and wrong passwords (zero enumeration leak). Updated `/forgot-password` (`forgotPasswordIdentifierSchema` + `requestPasswordResetAction`) for email or phone lookup, and surfaced `profile.phone` read-only in `SettingsPanel` (`/portal/settings`). Admin/Teacher login remains strictly email-only.
   - **Verification Gates:** `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (41/41 routes compiled), `npx tsx scripts/test-parent-phone-auth.ts` (**25/25** passed), `npx tsx scripts/test-parent-password-auth.ts` (**50/50** passed), `npx tsx scripts/test-phase2.ts` (**10/10** passed), `npx tsx scripts/test-phase7.ts` (**16/16** passed).
+- **2026-11-25 (Part A & B):** **Daarul-Qur'an Section + School-Wide Report Card Right Crest Logo:**
+  - **Migrations & Code Prefix (`015_daarul_quran_enums.sql`, `016_daarul_quran_section_and_subjects.sql`):** Extended `academic_section` and `admin_section_scope` enums with `'daarul_quran'`, updated `admin_can_access_section`, `handle_new_user`, and `set_section_subject_code` (`DQ-` prefix), reused `QUR`/`HAD`/`TWD`/`ARB`, added `TJW` (`Tajweed`) and `HUR` (`Huroof`), seeded all 6 `DQ-*` offerings, and seeded the 4 Circle classes (`الحلقة الأولى (Circle 1)` .. `الحلقة الرابعة (Circle 4)`).
+  - **Admin Scope & UI (`src/lib/admin/*`, `src/components/admin/*`, `src/components/portal/portal-header.tsx`):** Added `daarul_quran` support across class management, subject catalog tabs, teacher/admin provisioning (`Head of Daarul-Qur'an`), reports filtering, and header/banner scope labels.
+  - **Report Card Letterhead & School-Wide Right Logo (`public/crest-logo.png`, `src/lib/pdf/templates.ts`, `src/components/reports/report-card-sheet.tsx`):** Added `قسم دار القرآن` / `DAARUL-QUR'AN` letterhead for `daarul_quran` only, and updated the right-hand logo slot across all sections to `public/crest-logo.png` (keeping `public/brand-logo.png` on the left).
+  - **Verification Gates:** `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (42/42 routes compiled), `npx tsx scripts/test-daarul-quran-and-logo.ts` (**18/18** passed), `npx tsx scripts/test-auto-remark.ts` (**20/20** passed).
 
 
 

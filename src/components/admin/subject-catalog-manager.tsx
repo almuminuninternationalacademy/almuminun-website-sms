@@ -43,7 +43,7 @@ interface SectionOfferingItem {
   id: string;
   code: string;
   is_active: boolean;
-  academic_section: "primary" | "jss" | "sss";
+  academic_section: "primary" | "jss" | "sss" | "daarul_quran";
   subject_id: string;
   subjects: {
     name: string;
@@ -76,16 +76,21 @@ export function SubjectCatalogManager({
   const [isSavingEdit, setIsSavingEdit] = React.useState(false);
 
   // Section Offering Selection Form state
-  const [selectedSection, setSelectedSection] = React.useState<"primary" | "jss" | "sss">(
-    profile.section_scope === "secondary" ? "jss" : "primary"
+  const [selectedSection, setSelectedSection] = React.useState<"primary" | "jss" | "sss" | "daarul_quran">(
+    profile.section_scope === "secondary"
+      ? "jss"
+      : profile.section_scope === "daarul_quran"
+      ? "daarul_quran"
+      : "primary"
   );
   const [selectedSubjectId, setSelectedSubjectId] = React.useState<string>("");
 
   // Determine allowed sections based on profile scope
-  const allowedSections: Array<"primary" | "jss" | "sss"> = React.useMemo(() => {
+  const allowedSections: Array<"primary" | "jss" | "sss" | "daarul_quran"> = React.useMemo(() => {
     if (profile.section_scope === "primary") return ["primary"];
     if (profile.section_scope === "secondary") return ["jss", "sss"];
-    return ["primary", "jss", "sss"]; // Director / full admin
+    if (profile.section_scope === "daarul_quran") return ["daarul_quran"];
+    return ["primary", "jss", "sss", "daarul_quran"]; // Director / full admin
   }, [profile.section_scope]);
 
   // Form for creating a new global catalog subject
@@ -480,7 +485,9 @@ export function SubjectCatalogManager({
                     <Label className="text-[11px] font-semibold">Target Section</Label>
                     <select
                       value={selectedSection}
-                      onChange={(e) => setSelectedSection(e.target.value as "primary" | "jss" | "sss")}
+                      onChange={(e) =>
+                        setSelectedSection(e.target.value as "primary" | "jss" | "sss" | "daarul_quran")
+                      }
                       className="w-full h-8 rounded-lg border border-input bg-background px-2 text-xs"
                     >
                       {allowedSections.includes("primary") && (
@@ -491,6 +498,9 @@ export function SubjectCatalogManager({
                       )}
                       {allowedSections.includes("sss") && (
                         <option value="sss">Senior Secondary (SSS)</option>
+                      )}
+                      {allowedSections.includes("daarul_quran") && (
+                        <option value="daarul_quran">Daarul-Qur&apos;an</option>
                       )}
                     </select>
                   </div>
@@ -523,7 +533,7 @@ export function SubjectCatalogManager({
                   ) : (
                     <>
                       <Plus className="mr-1 h-3.5 w-3.5" />
-                      Add to {selectedSection.toUpperCase()} Offering
+                      Add to {selectedSection === "daarul_quran" ? "DQ" : selectedSection.toUpperCase()} Offering
                     </>
                   )}
                 </Button>
@@ -533,9 +543,11 @@ export function SubjectCatalogManager({
               <Tabs
                 defaultValue={allowedSections[0]}
                 className="w-full"
-                onValueChange={(val) => setSelectedSection(val as "primary" | "jss" | "sss")}
+                onValueChange={(val) =>
+                  setSelectedSection(val as "primary" | "jss" | "sss" | "daarul_quran")
+                }
               >
-                <TabsList className="w-full grid grid-cols-3 h-8">
+                <TabsList className="w-full grid grid-cols-4 h-8">
                   <TabsTrigger value="primary" disabled={!allowedSections.includes("primary")} className="text-xs">
                     Primary ({offerings.filter((o) => o.academic_section === "primary").length})
                   </TabsTrigger>
@@ -545,9 +557,12 @@ export function SubjectCatalogManager({
                   <TabsTrigger value="sss" disabled={!allowedSections.includes("sss")} className="text-xs">
                     SSS ({offerings.filter((o) => o.academic_section === "sss").length})
                   </TabsTrigger>
+                  <TabsTrigger value="daarul_quran" disabled={!allowedSections.includes("daarul_quran")} className="text-xs">
+                    Daarul-Qur&apos;an ({offerings.filter((o) => o.academic_section === "daarul_quran").length})
+                  </TabsTrigger>
                 </TabsList>
 
-                {(["primary", "jss", "sss"] as const).map((sec) => {
+                {(["primary", "jss", "sss", "daarul_quran"] as const).map((sec) => {
                   const secOfferings = offerings.filter((o) => o.academic_section === sec);
 
                   return (

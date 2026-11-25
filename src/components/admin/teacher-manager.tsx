@@ -45,13 +45,13 @@ interface TeacherProfile {
 interface ClassItem {
   id: string;
   name: string;
-  academic_section: "primary" | "jss" | "sss";
+  academic_section: "primary" | "jss" | "sss" | "daarul_quran";
 }
 
 interface SectionSubjectItem {
   id: string;
   code: string;
-  academic_section: "primary" | "jss" | "sss";
+  academic_section: "primary" | "jss" | "sss" | "daarul_quran";
   subject_name: string;
 }
 
@@ -363,6 +363,7 @@ export function TeacherManager({
                         <option value="all">School-Wide (All Sections)</option>
                         <option value="primary">Primary Section</option>
                         <option value="secondary">Secondary Section</option>
+                        <option value="daarul_quran">Daarul-Qur&apos;an Section</option>
                       </select>
                     </div>
                   </div>

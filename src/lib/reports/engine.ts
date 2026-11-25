@@ -144,6 +144,10 @@ export const OFFICIAL_SUBJECT_ARABIC: Record<string, string> = {
   PHY: "الفيزياء",
   CHM: "كيمياء",
   CMR: "علم التجارة",
+
+  // Daarul-Qur'an additions
+  TJW: "التجويد",
+  HUR: "الحروف",
 };
 
 /**
@@ -215,7 +219,7 @@ export interface StudentReportCalculation {
 export interface ClassReportCardsCalculation {
   classId: string;
   className: string;
-  academicSection: "primary" | "jss" | "sss";
+  academicSection: "primary" | "jss" | "sss" | "daarul_quran";
   termId: string;
   termName: string;
   sessionLabel: string;
@@ -247,7 +251,7 @@ export function computeClassReportCards(
   classInfo: {
     classId: string;
     className: string;
-    academicSection: "primary" | "jss" | "sss";
+    academicSection: "primary" | "jss" | "sss" | "daarul_quran";
     termId: string;
     termName: string;
     sessionLabel: string;

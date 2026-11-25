@@ -198,8 +198,11 @@ export async function addSectionOfferingAction(input: SectionOfferingInput): Pro
   if (profile.section_scope === "primary" && academicSection !== "primary") {
     return { error: "You only have administrative permissions for the Primary section." };
   }
-  if (profile.section_scope === "secondary" && academicSection === "primary") {
+  if (profile.section_scope === "secondary" && academicSection !== "jss" && academicSection !== "sss") {
     return { error: "You only have administrative permissions for the Secondary section." };
+  }
+  if (profile.section_scope === "daarul_quran" && academicSection !== "daarul_quran") {
+    return { error: "You only have administrative permissions for the Daarul-Qur'an section." };
   }
 
   const supabase = await createClient();

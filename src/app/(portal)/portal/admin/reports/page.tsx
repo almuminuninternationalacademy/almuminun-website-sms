@@ -58,6 +58,8 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     classesQuery = classesQuery.eq("academic_section", "primary");
   } else if (profile?.section_scope === "secondary") {
     classesQuery = classesQuery.in("academic_section", ["jss", "sss"]);
+  } else if (profile?.section_scope === "daarul_quran") {
+    classesQuery = classesQuery.eq("academic_section", "daarul_quran");
   }
 
   const { data: classes } = await classesQuery;
@@ -152,7 +154,12 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
   }));
 
   const sessionLabel = (currentTerm.sessions as { label: string } | null)?.label ?? "Current Session";
-  const sectionHeadTitle = selectedClass.academic_section === "primary" ? "Head of Primary's Comment" : "Principal's Comment";
+  const sectionHeadTitle =
+    selectedClass.academic_section === "primary"
+      ? "Head of Primary's Comment"
+      : selectedClass.academic_section === "daarul_quran"
+      ? "Head of Daarul-Qur'an's Comment"
+      : "Principal's Comment";
 
   const unsubmittedCount = assignments.filter((a) => !a.is_submitted).length;
 

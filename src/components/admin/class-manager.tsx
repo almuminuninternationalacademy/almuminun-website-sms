@@ -18,7 +18,7 @@ import { School, Plus, Users, Loader2, ArrowRight } from "lucide-react";
 interface ClassItem {
   id: string;
   name: string;
-  academic_section: "primary" | "jss" | "sss";
+  academic_section: "primary" | "jss" | "sss" | "daarul_quran";
   session_id: string;
   student_count: number;
   form_master_name?: string | null;
@@ -42,10 +42,11 @@ export function ClassManager({
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
 
-  const allowedSections: Array<"primary" | "jss" | "sss"> = React.useMemo(() => {
+  const allowedSections: Array<"primary" | "jss" | "sss" | "daarul_quran"> = React.useMemo(() => {
     if (profile.section_scope === "primary") return ["primary"];
     if (profile.section_scope === "secondary") return ["jss", "sss"];
-    return ["primary", "jss", "sss"];
+    if (profile.section_scope === "daarul_quran") return ["daarul_quran"];
+    return ["primary", "jss", "sss", "daarul_quran"];
   }, [profile.section_scope]);
 
   const {
@@ -161,6 +162,9 @@ export function ClassManager({
                     {allowedSections.includes("sss") && (
                       <option value="sss">Senior Secondary (SSS)</option>
                     )}
+                    {allowedSections.includes("daarul_quran") && (
+                      <option value="daarul_quran">Daarul-Qur&apos;an</option>
+                    )}
                   </select>
                 </div>
 
@@ -215,7 +219,7 @@ export function ClassManager({
                           variant="outline"
                           className="text-[10px] uppercase font-semibold text-indigo-600 border-indigo-200"
                         >
-                          {cls.academic_section}
+                          {cls.academic_section === "daarul_quran" ? "Daarul-Qur'an" : cls.academic_section}
                         </Badge>
                       </div>
                     </CardHeader>

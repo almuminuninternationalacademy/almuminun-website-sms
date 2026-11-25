@@ -38,7 +38,7 @@ import {
 interface ClassOption {
   id: string;
   name: string;
-  academic_section: "primary" | "jss" | "sss";
+  academic_section: "primary" | "jss" | "sss" | "daarul_quran";
 }
 
 interface StudentDirectoryItem {

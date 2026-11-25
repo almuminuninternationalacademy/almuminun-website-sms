@@ -23,7 +23,9 @@ export interface ConvertApplicationResult {
     studentId: string;
     studentName: string;
     parentId: string;
+    parentName: string;
     parentEmail: string;
+    parentPhone: string;
     temporaryPassword?: string | null;
     isExistingParent: boolean;
   };
@@ -295,6 +297,9 @@ export async function convertApplicationToStudent(
       // Ignored outside Next.js request lifecycle
     }
 
+    const canonicalParentPhone =
+      normalizeNigerianPhone(application.parent_phone) ?? application.parent_phone.trim();
+
     return {
       success: true,
       data: {
@@ -302,7 +307,9 @@ export async function convertApplicationToStudent(
         studentId: newStudent.id,
         studentName: newStudent.full_name,
         parentId,
+        parentName: application.parent_full_name,
         parentEmail: targetEmail,
+        parentPhone: canonicalParentPhone,
         temporaryPassword,
         isExistingParent,
       },

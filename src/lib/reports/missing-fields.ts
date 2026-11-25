@@ -11,7 +11,7 @@ export interface MissingReportFieldItem {
  * optional/expected fields before printing or downloading.
  */
 export function getMissingReportFields(params: {
-  academicSection: "primary" | "jss" | "sss";
+  academicSection: "primary" | "jss" | "sss" | "daarul_quran";
   nextTermBegins: string | null;
   students: StudentReportCalculation[];
 }): MissingReportFieldItem[] {
@@ -20,6 +20,8 @@ export function getMissingReportFields(params: {
   const headTitle =
     academicSection === "primary"
       ? "Headmaster / Headmistress's Comment"
+      : academicSection === "daarul_quran"
+      ? "Head of Daarul-Qur'an's Comment"
       : "Principal's Comment";
 
   if (!nextTermBegins || !nextTermBegins.trim()) {

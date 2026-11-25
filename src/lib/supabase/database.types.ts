@@ -897,8 +897,8 @@ export type Database = {
       }
     }
     Enums: {
-      academic_section: "primary" | "jss" | "sss"
-      admin_section_scope: "primary" | "secondary"
+      academic_section: "primary" | "jss" | "sss" | "daarul_quran"
+      admin_section_scope: "primary" | "secondary" | "daarul_quran"
       attendance_status: "present" | "absent" | "late" | "excused"
       term_name: "first" | "second" | "third"
       term_status: "scores_pending" | "scores_complete" | "published"
@@ -1030,8 +1030,8 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      academic_section: ["primary", "jss", "sss"],
-      admin_section_scope: ["primary", "secondary"],
+      academic_section: ["primary", "jss", "sss", "daarul_quran"],
+      admin_section_scope: ["primary", "secondary", "daarul_quran"],
       attendance_status: ["present", "absent", "late", "excused"],
       term_name: ["first", "second", "third"],
       term_status: ["scores_pending", "scores_complete", "published"],
