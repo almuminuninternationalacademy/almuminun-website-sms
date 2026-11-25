@@ -8,7 +8,7 @@ import { ArrowLeft, BookOpen, Compass } from "lucide-react";
 export const metadata: Metadata = {
   title: "Parent & Guardian Portal Login | Al-Mu'minun",
   description:
-    "Secure email sign-in for parents and guardians to access student report cards, grades, and attendance records.",
+    "Secure email or phone sign-in for parents and guardians to access student report cards, grades, and attendance records.",
 };
 
 export default function ParentLoginPage() {
@@ -52,7 +52,7 @@ export default function ParentLoginPage() {
               Parent &amp; Guardian Portal
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto">
-              Sign in with your email and password to access your child&apos;s academic journey
+              Sign in with your email or phone number and password to access your child&apos;s academic journey
             </p>
           </div>
 

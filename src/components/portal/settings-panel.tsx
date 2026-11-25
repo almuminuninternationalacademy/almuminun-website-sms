@@ -93,6 +93,14 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
             <span className="text-muted-foreground block">Email Address</span>
             <span className="font-semibold text-foreground">{userEmail || "—"}</span>
           </div>
+          {(profile.role === "parent" || profile.phone) && (
+            <div>
+              <span className="text-muted-foreground block">Phone Number</span>
+              <span className="font-semibold text-foreground font-mono">
+                {profile.phone || "Not set"}
+              </span>
+            </div>
+          )}
           <div>
             <span className="text-muted-foreground block">Account Role</span>
             <Badge variant="secondary" className="uppercase text-[10px] font-bold mt-0.5">

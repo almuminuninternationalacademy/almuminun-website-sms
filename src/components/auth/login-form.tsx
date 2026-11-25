@@ -7,14 +7,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   loginSchema,
+  parentLoginSchema,
   initialAdminSetupSchema,
   type LoginInput,
+  type ParentLoginInput,
   type InitialAdminSetupInput,
 } from "@/lib/auth/schema";
 import {
   loginAction,
+  parentLoginAction,
   initialAdminSetupAction,
 } from "@/lib/auth/actions";
+import { detectParentIdentifier } from "@/lib/auth/phone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +26,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import {
   Lock,
   Mail,
+  Phone,
   User,
   ShieldCheck,
   Briefcase,
@@ -58,7 +63,7 @@ export function LoginForm({
   // Initial admin setup completion state (awaiting email confirmation)
   const [setupSuccessEmail, setSetupSuccessEmail] = React.useState<string | null>(null);
 
-  // Standard Login Form
+  // Standard Staff Login Form (email-only)
   const {
     register: registerLogin,
     handleSubmit: handleLoginSubmit,
@@ -70,6 +75,23 @@ export function LoginForm({
       password: "",
     },
   });
+
+  // Parent Login Form (email or Nigerian phone number)
+  const [parentIdentifierValue, setParentIdentifierValue] = React.useState("");
+  const {
+    register: registerParentLogin,
+    handleSubmit: handleParentLoginSubmit,
+    formState: { errors: parentLoginErrors },
+  } = useForm<ParentLoginInput>({
+    resolver: zodResolver(parentLoginSchema),
+    defaultValues: {
+      identifier: "",
+      password: "",
+    },
+  });
+
+  const isParentPhoneInput =
+    detectParentIdentifier(parentIdentifierValue).kind === "phone";
 
   // Initial Admin Setup Form
   const {
@@ -101,6 +123,30 @@ export function LoginForm({
 
       setSuccessMessage("Authentication successful. Redirecting to your dashboard...");
       const nextUrl = searchParams.get("next") || res.redirectTo || "/portal";
+      router.push(nextUrl);
+      router.refresh();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "An unexpected error occurred.";
+      setErrorMessage(msg);
+      setIsSubmitting(false);
+    }
+  };
+
+  const onParentLogin = async (data: ParentLoginInput) => {
+    try {
+      setIsSubmitting(true);
+      setErrorMessage(null);
+      setSuccessMessage(null);
+
+      const res = await parentLoginAction(data);
+      if (res.error) {
+        setErrorMessage(res.error);
+        setIsSubmitting(false);
+        return;
+      }
+
+      setSuccessMessage("Authentication successful. Redirecting to your dashboard...");
+      const nextUrl = searchParams.get("next") || res.redirectTo || "/portal/parent";
       router.push(nextUrl);
       router.refresh();
     } catch (err: unknown) {
@@ -237,18 +283,108 @@ export function LoginForm({
           )}
 
           {/* Mode Switching */}
-          {mode === "login" ? (
+          {mode === "login" && roleTab === "parent" ? (
+            <form id="parent-login-form" onSubmit={handleParentLoginSubmit(onParentLogin)} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="login-parent-identifier" className="text-xs font-semibold text-foreground/90">
+                  Email or Phone Number
+                </Label>
+                <div className="relative">
+                  {isParentPhoneInput ? (
+                    <Phone className="absolute left-3 top-2.5 h-4 w-4 text-blue-600" />
+                  ) : (
+                    <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                  )}
+                  <Input
+                    id="login-parent-identifier"
+                    type="text"
+                    inputMode="email"
+                    placeholder="e.g. parent@example.com or 08031234567"
+                    autoComplete="username"
+                    className="pl-9 h-10 transition-colors focus-visible:ring-blue-600"
+                    disabled={isSubmitting}
+                    {...registerParentLogin("identifier", {
+                      onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                        setParentIdentifierValue(e.target.value),
+                    })}
+                  />
+                </div>
+                {parentLoginErrors.identifier && (
+                  <p className="text-xs text-red-500 font-medium mt-1">
+                    {parentLoginErrors.identifier.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="login-parent-password" className="text-xs font-semibold text-foreground/90">
+                    Password
+                  </Label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="login-parent-password"
+                    type="password"
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    className="pl-9 h-10 transition-colors focus-visible:ring-blue-600"
+                    disabled={isSubmitting}
+                    {...registerParentLogin("password")}
+                  />
+                </div>
+                {parentLoginErrors.password && (
+                  <p className="text-xs text-red-500 font-medium mt-1">
+                    {parentLoginErrors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <Button
+                id="login-submit-button"
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-10 font-semibold bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 text-white shadow-md shadow-blue-700/20 transition-all cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  "Sign In to Parent Portal"
+                )}
+              </Button>
+
+              <div className="p-3 bg-muted/40 rounded-lg text-[11px] text-muted-foreground leading-snug">
+                Sign in with your registered email address or Nigerian phone number (e.g.{" "}
+                <span className="font-mono">0803...</span> or{" "}
+                <span className="font-mono">+234803...</span>). Forgot or setting up your password? Use{" "}
+                <Link href="/forgot-password" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                  Forgot password
+                </Link>
+                .
+              </div>
+            </form>
+          ) : mode === "login" ? (
             <form id="portal-login-form" onSubmit={handleLoginSubmit(onLogin)} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="login-email" className="text-xs font-semibold text-foreground/90">
-                  {roleTab === "parent" ? "Parent Email Address" : "Institutional Email"}
+                  Institutional Email
                 </Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="login-email"
                     type="email"
-                    placeholder={roleTab === "parent" ? "e.g. parent@example.com" : "e.g. director@almuminun.edu"}
+                    placeholder="e.g. director@almuminun.edu"
                     autoComplete="email"
                     className="pl-9 h-10 transition-colors focus-visible:ring-blue-600"
                     disabled={isSubmitting}
@@ -304,8 +440,6 @@ export function LoginForm({
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Signing in...
                   </>
-                ) : roleTab === "parent" ? (
-                  "Sign In to Parent Portal"
                 ) : (
                   "Sign In to Portal"
                 )}

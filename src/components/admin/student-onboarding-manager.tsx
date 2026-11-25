@@ -9,7 +9,12 @@ import {
   type StudentOnboardingInput,
   type BulkStudentRow,
 } from "@/lib/admin/schema";
-import { enrollStudentAction, bulkEnrollStudentsAction } from "@/lib/admin/actions";
+import {
+  enrollStudentAction,
+  bulkEnrollStudentsAction,
+  updateStudentNameAction,
+  deleteStudentAction,
+} from "@/lib/admin/actions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +29,10 @@ import {
   Download,
   Loader2,
   FileSpreadsheet,
+  Pencil,
+  Trash2,
+  Check,
+  X,
 } from "lucide-react";
 
 interface ClassOption {
@@ -58,6 +67,9 @@ export function StudentOnboardingManager({
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [editingStudentId, setEditingStudentId] = React.useState<string | null>(null);
+  const [editingStudentName, setEditingStudentName] = React.useState("");
+  const [busyStudentId, setBusyStudentId] = React.useState<string | null>(null);
   const [classFilter, setClassFilter] = React.useState("");
 
   // Individual Entry Form
@@ -421,28 +433,182 @@ export function StudentOnboardingManager({
                         No students enrolled yet.
                       </p>
                     ) : (
-                      filteredStudents.map((s) => (
-                        <div
-                          key={s.id}
-                          className="p-3 rounded-lg border border-border/80 bg-background flex items-center justify-between text-xs"
-                        >
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
-                              <Badge className="font-mono text-[10px] font-bold bg-blue-600 text-white">
-                                {s.admission_number}
-                              </Badge>
-                              <span className="font-bold text-foreground">{s.full_name}</span>
-                            </div>
-                            <p className="text-[11px] text-muted-foreground">
-                              Class: <span className="font-medium text-foreground">{s.class_name || "Unassigned"}</span> • Admitted: {s.enrollment_year}
-                            </p>
-                          </div>
+                      filteredStudents.map((s) => {
+                        const isEditing = editingStudentId === s.id;
+                        const isBusy = busyStudentId === s.id;
 
-                          <Badge variant="outline" className="text-[10px] font-semibold text-emerald-700 bg-emerald-500/10 border-emerald-300">
-                            {s.enrolled_subject_count} Subjects
-                          </Badge>
-                        </div>
-                      ))
+                        return (
+                          <div
+                            key={s.id}
+                            className="p-3 rounded-lg border border-border/80 bg-background flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="space-y-0.5 flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Badge className="font-mono text-[10px] font-bold bg-blue-600 text-white shrink-0">
+                                  {s.admission_number}
+                                </Badge>
+                                {isEditing ? (
+                                  <div className="flex items-center gap-1 flex-1 min-w-[180px]">
+                                    <Input
+                                      value={editingStudentName}
+                                      onChange={(e) => setEditingStudentName(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          void (async () => {
+                                            const trimmed = editingStudentName.trim();
+                                            if (trimmed.length < 2) {
+                                              setErrorMsg("Student name must be at least 2 characters.");
+                                              return;
+                                            }
+                                            setBusyStudentId(s.id);
+                                            setErrorMsg(null);
+                                            setSuccessMsg(null);
+                                            try {
+                                              const res = await updateStudentNameAction({
+                                                studentId: s.id,
+                                                fullName: trimmed,
+                                              });
+                                              if (res.error) {
+                                                setErrorMsg(res.error);
+                                              } else {
+                                                setSuccessMsg(`Updated student name to "${trimmed}".`);
+                                                setEditingStudentId(null);
+                                                setEditingStudentName("");
+                                                router.refresh();
+                                              }
+                                            } finally {
+                                              setBusyStudentId(null);
+                                            }
+                                          })();
+                                        } else if (e.key === "Escape") {
+                                          setEditingStudentId(null);
+                                          setEditingStudentName("");
+                                        }
+                                      }}
+                                      disabled={isBusy}
+                                      className="h-7 text-xs flex-1"
+                                      autoFocus
+                                    />
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={isBusy}
+                                      onClick={async () => {
+                                        const trimmed = editingStudentName.trim();
+                                        if (trimmed.length < 2) {
+                                          setErrorMsg("Student name must be at least 2 characters.");
+                                          return;
+                                        }
+                                        setBusyStudentId(s.id);
+                                        setErrorMsg(null);
+                                        setSuccessMsg(null);
+                                        try {
+                                          const res = await updateStudentNameAction({
+                                            studentId: s.id,
+                                            fullName: trimmed,
+                                          });
+                                          if (res.error) {
+                                            setErrorMsg(res.error);
+                                          } else {
+                                            setSuccessMsg(`Updated student name to "${trimmed}".`);
+                                            setEditingStudentId(null);
+                                            setEditingStudentName("");
+                                            router.refresh();
+                                          }
+                                        } finally {
+                                          setBusyStudentId(null);
+                                        }
+                                      }}
+                                      className="h-7 w-7 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                      aria-label="Save student name"
+                                    >
+                                      {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={isBusy}
+                                      onClick={() => {
+                                        setEditingStudentId(null);
+                                        setEditingStudentName("");
+                                      }}
+                                      className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                                      aria-label="Cancel editing student name"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <span className="font-bold text-foreground truncate">{s.full_name}</span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-muted-foreground">
+                                Class: <span className="font-medium text-foreground">{s.class_name || "Unassigned"}</span> • Admitted: {s.enrollment_year}
+                              </p>
+                            </div>
+
+                            {!isEditing && (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Badge variant="outline" className="text-[10px] font-semibold text-emerald-700 bg-emerald-500/10 border-emerald-300">
+                                  {s.enrolled_subject_count} Subjects
+                                </Badge>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setErrorMsg(null);
+                                    setSuccessMsg(null);
+                                    setEditingStudentId(s.id);
+                                    setEditingStudentName(s.full_name);
+                                  }}
+                                  className="h-7 w-7 p-0 text-muted-foreground hover:text-blue-600 cursor-pointer"
+                                  aria-label={`Edit ${s.full_name}`}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={isBusy}
+                                  onClick={async () => {
+                                    if (
+                                      !window.confirm(
+                                        `Delete ${s.full_name} (${s.admission_number})? This removes their enrollments, attendance, scores, and remarks.`
+                                      )
+                                    ) {
+                                      return;
+                                    }
+                                    setBusyStudentId(s.id);
+                                    setErrorMsg(null);
+                                    setSuccessMsg(null);
+                                    try {
+                                      const res = await deleteStudentAction({ studentId: s.id });
+                                      if (res.error) {
+                                        setErrorMsg(res.error);
+                                      } else {
+                                        setSuccessMsg(`Deleted ${s.full_name} (${s.admission_number}).`);
+                                        router.refresh();
+                                      }
+                                    } finally {
+                                      setBusyStudentId(null);
+                                    }
+                                  }}
+                                  className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                                  aria-label={`Delete ${s.full_name}`}
+                                >
+                                  {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
                     )}
                   </div>
                 </CardContent>

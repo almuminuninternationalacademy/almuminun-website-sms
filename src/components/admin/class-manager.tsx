@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { School, Plus, Users, Loader2 } from "lucide-react";
+import { School, Plus, Users, Loader2, ArrowRight } from "lucide-react";
 
 interface ClassItem {
   id: string;
@@ -199,35 +200,48 @@ export function ClassManager({
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {classes.map((cls) => (
-                <Card key={cls.id} className="border-border/70 hover:border-indigo-500/40 transition-all">
-                  <CardHeader className="py-3 px-4 pb-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sm text-foreground">{cls.name}</span>
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] uppercase font-semibold text-indigo-600 border-indigo-200"
-                      >
-                        {cls.academic_section}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="py-2 px-4 pt-1 text-xs space-y-1.5">
-                    <div className="flex items-center justify-between text-muted-foreground">
-                      <span className="flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5" />
-                        <span>Enrolled Students</span>
-                      </span>
-                      <span className="font-bold text-foreground">{cls.student_count}</span>
-                    </div>
+                <Link
+                  key={cls.id}
+                  href={`/portal/admin/classes/${cls.id}`}
+                  className="block group focus:outline-none"
+                >
+                  <Card className="border-border/70 group-hover:border-indigo-500/60 group-hover:shadow-sm transition-all cursor-pointer h-full">
+                    <CardHeader className="py-3 px-4 pb-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-sm text-foreground group-hover:text-indigo-600 transition-colors">
+                          {cls.name}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] uppercase font-semibold text-indigo-600 border-indigo-200"
+                        >
+                          {cls.academic_section}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="py-2 px-4 pt-1 text-xs space-y-1.5">
+                      <div className="flex items-center justify-between text-muted-foreground">
+                        <span className="flex items-center gap-1.5">
+                          <Users className="h-3.5 w-3.5" />
+                          <span>Enrolled Students</span>
+                        </span>
+                        <span className="font-bold text-foreground">{cls.student_count}</span>
+                      </div>
 
-                    <div className="pt-1 border-t border-border/40 text-[11px] text-muted-foreground flex items-center justify-between">
-                      <span>Form Master:</span>
-                      <span className="font-medium text-foreground">
-                        {cls.form_master_name || "Unassigned"}
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
+                      <div className="pt-1 border-t border-border/40 text-[11px] text-muted-foreground flex items-center justify-between">
+                        <span>Form Master:</span>
+                        <span className="font-medium text-foreground">
+                          {cls.form_master_name || "Unassigned"}
+                        </span>
+                      </div>
+
+                      <div className="pt-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 flex items-center justify-end gap-1 opacity-80 group-hover:opacity-100">
+                        <span>View Students</span>
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
               ))}
             </div>
           )}

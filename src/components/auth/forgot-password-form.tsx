@@ -4,7 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { forgotPasswordSchema, type ForgotPasswordInput } from "@/lib/auth/schema";
+import {
+  forgotPasswordIdentifierSchema,
+  type ForgotPasswordIdentifierInput,
+} from "@/lib/auth/schema";
 import { requestPasswordResetAction } from "@/lib/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,12 +24,12 @@ export function ForgotPasswordForm() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<ForgotPasswordInput>({
-    resolver: zodResolver(forgotPasswordSchema),
-    defaultValues: { email: "" },
+  } = useForm<ForgotPasswordIdentifierInput>({
+    resolver: zodResolver(forgotPasswordIdentifierSchema),
+    defaultValues: { identifier: "" },
   });
 
-  const onSubmit = async (data: ForgotPasswordInput) => {
+  const onSubmit = async (data: ForgotPasswordIdentifierInput) => {
     setIsSubmitting(true);
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -38,7 +41,7 @@ export function ForgotPasswordForm() {
       } else {
         setSuccessMessage(
           res.message ||
-            "If an account exists for that email address, a password reset link has been sent. Please check your inbox."
+            "If an account exists for that email or phone number, a password reset link has been sent to the registered email address."
         );
       }
     } catch {
@@ -56,7 +59,7 @@ export function ForgotPasswordForm() {
         </div>
         <CardTitle className="text-xl font-bold">Reset Your Password</CardTitle>
         <CardDescription className="text-xs">
-          Enter the email address for your Staff, Admin, or Parent account. We&apos;ll send a link to set a new password.
+          Enter your email address (or registered Nigerian phone number for Parents). We&apos;ll send a link to set a new password.
         </CardDescription>
       </CardHeader>
 
@@ -77,23 +80,24 @@ export function ForgotPasswordForm() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="forgot-email" className="text-xs font-semibold">
-              Email Address
+            <Label htmlFor="forgot-identifier" className="text-xs font-semibold">
+              Email Address or Phone Number
             </Label>
             <div className="relative">
               <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                id="forgot-email"
-                type="email"
-                placeholder="you@example.com"
-                autoComplete="email"
+                id="forgot-identifier"
+                type="text"
+                inputMode="email"
+                placeholder="e.g. you@example.com or 08031234567"
+                autoComplete="username"
                 className="pl-9 h-10"
                 disabled={isSubmitting}
-                {...register("email")}
+                {...register("identifier")}
               />
             </div>
-            {errors.email && (
-              <p className="text-xs text-red-500 font-medium">{errors.email.message}</p>
+            {errors.identifier && (
+              <p className="text-xs text-red-500 font-medium">{errors.identifier.message}</p>
             )}
           </div>
 

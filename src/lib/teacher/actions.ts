@@ -149,10 +149,10 @@ export async function saveScoresDraftAction(
     }
 
     const payload = input.scores.map((s) => {
-      const hasAnyScore = s.ca1 !== null || s.ca2 !== null || s.exam !== null;
-      const computedTotal = hasAnyScore
-        ? (s.ca1 ?? 0) + (s.ca2 ?? 0) + (s.exam ?? 0)
-        : null;
+      const computedTotal =
+        s.ca1 !== null && s.ca2 !== null && s.exam !== null
+          ? s.ca1 + s.ca2 + s.exam
+          : null;
       const derivedRemark =
         computedTotal !== null ? getGradeAndRemark(computedTotal).remark : null;
 

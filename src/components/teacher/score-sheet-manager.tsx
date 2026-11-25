@@ -155,10 +155,10 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
     }));
   };
 
-  // Helper to compute total, grade & auto-derived remark
+  // Helper to compute total, grade & auto-derived remark only after CA1, CA2, and Exam are all entered
   const computeTotal = (ca1: number | null, ca2: number | null, exam: number | null) => {
-    if (ca1 === null && ca2 === null && exam === null) return null;
-    return (ca1 ?? 0) + (ca2 ?? 0) + (exam ?? 0);
+    if (ca1 === null || ca2 === null || exam === null) return null;
+    return ca1 + ca2 + exam;
   };
 
   const GRADE_COLORS: Record<GradeInfo["grade"], string> = {

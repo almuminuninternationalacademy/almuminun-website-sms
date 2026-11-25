@@ -98,3 +98,20 @@ export const bulkStudentRowSchema = z.object({
 });
 
 export type BulkStudentRow = z.infer<typeof bulkStudentRowSchema>;
+
+export const updateStudentNameSchema = z.object({
+  studentId: z.string().uuid("Invalid student ID"),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Student name must be at least 2 characters")
+    .max(120, "Student name is too long"),
+});
+
+export type UpdateStudentNameInput = z.infer<typeof updateStudentNameSchema>;
+
+export const deleteStudentSchema = z.object({
+  studentId: z.string().uuid("Invalid student ID"),
+});
+
+export type DeleteStudentInput = z.infer<typeof deleteStudentSchema>;

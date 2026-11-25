@@ -5,6 +5,7 @@ import { createClient as createDirectClient, type AuthUser } from "@supabase/sup
 import type { Database } from "@/lib/supabase/database.types";
 import { requireRole } from "@/lib/auth/session";
 import { generateTemporaryPassword } from "@/lib/auth/password";
+import { normalizeNigerianPhone } from "@/lib/auth/phone";
 
 export interface ConvertApplicationInput {
   applicationId: string;
@@ -154,6 +155,9 @@ export async function convertApplicationToStudent(
       parentId = existingAuthUser.id;
       isExistingParent = true;
 
+      const canonicalPhone =
+        normalizeNigerianPhone(application.parent_phone) ?? application.parent_phone.trim();
+
       // Verify or upsert the profiles record for this parent
       const { data: existingProfile } = await adminClient
         .from("profiles")
@@ -166,7 +170,7 @@ export async function convertApplicationToStudent(
           {
             id: parentId,
             full_name: application.parent_full_name,
-            phone: application.parent_phone,
+            phone: canonicalPhone,
             role: "parent",
           },
           { onConflict: "id" }
@@ -180,6 +184,9 @@ export async function convertApplicationToStudent(
         }
       }
     } else {
+      const canonicalPhone =
+        normalizeNigerianPhone(application.parent_phone) ?? application.parent_phone.trim();
+
       // Create new Auth user with confirmed email and auto-generated temporary password
       temporaryPassword = generateTemporaryPassword();
       const { data: newAuthData, error: createAuthError } =
@@ -194,7 +201,7 @@ export async function convertApplicationToStudent(
           user_metadata: {
             role: "parent",
             full_name: application.parent_full_name,
-            phone: application.parent_phone,
+            phone: canonicalPhone,
           },
         });
 
@@ -215,7 +222,7 @@ export async function convertApplicationToStudent(
         {
           id: parentId,
           full_name: application.parent_full_name,
-          phone: application.parent_phone,
+          phone: canonicalPhone,
           role: "parent",
           must_change_password: true,
         },
@@ -227,7 +234,7 @@ export async function convertApplicationToStudent(
           {
             id: parentId,
             full_name: application.parent_full_name,
-            phone: application.parent_phone,
+            phone: canonicalPhone,
             role: "parent",
           },
           { onConflict: "id" }

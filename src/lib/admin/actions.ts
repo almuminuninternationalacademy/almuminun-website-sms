@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
 import { requireRole } from "@/lib/auth/session";
 import {
   sessionSchema,
@@ -14,6 +15,8 @@ import {
   subjectTeacherAssignmentSchema,
   studentOnboardingSchema,
   bulkStudentRowSchema,
+  updateStudentNameSchema,
+  deleteStudentSchema,
   type SessionInput,
   type ClassInput,
   type SubjectInput,
@@ -24,6 +27,8 @@ import {
   type SubjectTeacherAssignmentInput,
   type StudentOnboardingInput,
   type BulkStudentRow,
+  type UpdateStudentNameInput,
+  type DeleteStudentInput,
 } from "./schema";
 
 export interface ActionResult<T = unknown> {
@@ -536,4 +541,106 @@ export async function bulkEnrollStudentsAction(
   }
 
   return { success: true, data: { insertedCount: totalInserted } };
+}
+
+/**
+ * [DEV-ONLY] Allow admins to edit a student's full_name during development.
+ * Admission number remains immutable. Remove/restrict before production cutover.
+ */
+export async function updateStudentNameAction(
+  input: UpdateStudentNameInput
+): Promise<ActionResult> {
+  await requireRole(["admin"]);
+  const parsed = updateStudentNameSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid student name" };
+  }
+
+  const { studentId, fullName } = parsed.data;
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("students")
+    .update({ full_name: fullName })
+    .eq("id", studentId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/portal/admin/students");
+  revalidatePath("/portal/admin/classes");
+  revalidatePath("/portal/admin/reports");
+  revalidatePath("/portal/teacher/scores");
+  revalidatePath("/portal/teacher/attendance");
+  revalidatePath("/portal/teacher/remarks");
+  return { success: true };
+}
+
+/**
+ * [DEV-ONLY] Allow admins to delete a student and dependent academic records
+ * during development/testing. Remove before production cutover.
+ */
+export async function deleteStudentAction(
+  input: DeleteStudentInput
+): Promise<ActionResult> {
+  await requireRole(["admin"]);
+  const parsed = deleteStudentSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid student ID" };
+  }
+
+  const { studentId } = parsed.data;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !serviceKey) {
+    return { error: "Server configuration missing for student deletion." };
+  }
+
+  const { createClient: createDirectClient } = await import("@supabase/supabase-js");
+  const adminClient = createDirectClient<Database>(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  // Unlink any converted application row referencing this student
+  const { error: appErr } = await adminClient
+    .from("applications")
+    .update({ converted_student_id: null })
+    .eq("converted_student_id", studentId);
+  if (appErr) {
+    return { error: `Failed to unlink application: ${appErr.message}` };
+  }
+
+  // Delete dependent records that reference students(id) without ON DELETE CASCADE
+  for (const table of [
+    "subject_scores",
+    "attendance",
+    "class_term_remarks",
+    "student_subject_enrollments",
+    "parent_students",
+  ] as const) {
+    const { error: depErr } = await adminClient
+      .from(table)
+      .delete()
+      .eq("student_id", studentId);
+    if (depErr) {
+      return { error: `Failed to clear ${table}: ${depErr.message}` };
+    }
+  }
+
+  const { error: deleteErr } = await adminClient
+    .from("students")
+    .delete()
+    .eq("id", studentId);
+
+  if (deleteErr) {
+    return { error: deleteErr.message };
+  }
+
+  revalidatePath("/portal/admin/students");
+  revalidatePath("/portal/admin/classes");
+  revalidatePath("/portal/admin/reports");
+  revalidatePath("/portal/admin");
+  return { success: true };
 }

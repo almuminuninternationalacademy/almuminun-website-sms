@@ -1,7 +1,11 @@
 import { z } from "zod";
+import { detectParentIdentifier } from "./phone";
+
+export const GENERIC_INVALID_CREDENTIALS_MESSAGE =
+  "Invalid credentials. Please check your details and try again.";
 
 export const GENERIC_PASSWORD_RESET_MESSAGE =
-  "If an account exists for that email address, a password reset link has been sent. Please check your inbox.";
+  "If an account exists for that email or phone number, a password reset link has been sent to the registered email address.";
 
 export const passwordPolicySchema = z
   .string()
@@ -20,6 +24,21 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const parentLoginSchema = z.object({
+  identifier: z
+    .string()
+    .min(1, "Email or phone number is required")
+    .refine(
+      (val) => detectParentIdentifier(val).kind !== "invalid",
+      "Please enter a valid email address or Nigerian phone number (e.g. 08031234567)"
+    ),
+  password: z
+    .string()
+    .min(6, "Password must be at least 6 characters"),
+});
+
+export type ParentLoginInput = z.infer<typeof parentLoginSchema>;
 
 export const initialAdminSetupSchema = z.object({
   fullName: z
@@ -46,6 +65,18 @@ export const forgotPasswordSchema = z.object({
 });
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const forgotPasswordIdentifierSchema = z.object({
+  identifier: z
+    .string()
+    .min(1, "Email or phone number is required")
+    .refine(
+      (val) => detectParentIdentifier(val).kind !== "invalid",
+      "Please enter a valid email address or Nigerian phone number (e.g. 08031234567)"
+    ),
+});
+
+export type ForgotPasswordIdentifierInput = z.infer<typeof forgotPasswordIdentifierSchema>;
 
 export const resetPasswordSchema = z
   .object({

@@ -6,18 +6,25 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { WORKSPACE_COOKIE } from "@/lib/portal/workspaces";
 import {
+  GENERIC_INVALID_CREDENTIALS_MESSAGE,
   GENERIC_PASSWORD_RESET_MESSAGE,
   loginSchema,
+  parentLoginSchema,
   initialAdminSetupSchema,
   forgotPasswordSchema,
+  forgotPasswordIdentifierSchema,
   resetPasswordSchema,
   changePasswordSchema,
   type LoginInput,
+  type ParentLoginInput,
   type InitialAdminSetupInput,
   type ForgotPasswordInput,
+  type ForgotPasswordIdentifierInput,
   type ResetPasswordInput,
   type ChangePasswordInput,
 } from "./schema";
+import { detectParentIdentifier } from "./phone";
+import { checkRateLimit } from "./rate-limit";
 import { checkInitialSetupRequired, requireAuth } from "./session";
 
 export interface AuthActionResult {
@@ -60,6 +67,66 @@ async function clearMustChangePasswordFlag(userId: string): Promise<void> {
     .eq("id", userId);
 }
 
+/**
+ * Resolves a parent account's auth email from a canonical Nigerian phone number
+ * strictly server-side using the service role key. Never returns the email to clients.
+ */
+async function resolveParentEmailByPhone(normalizedPhone: string): Promise<string | null> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) return null;
+
+  const { createClient: createDirectClient } = await import("@supabase/supabase-js");
+  const adminClient = createDirectClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const { data: profile } = await adminClient
+    .from("profiles")
+    .select("id")
+    .eq("role", "parent")
+    .eq("phone", normalizedPhone)
+    .maybeSingle();
+
+  if (!profile?.id) return null;
+
+  const { data: userData } = await adminClient.auth.admin.getUserById(profile.id);
+  const email = userData?.user?.email?.trim().toLowerCase();
+  return email || null;
+}
+
+async function resolvePostLoginRedirect(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  user: { id: string; app_metadata?: Record<string, unknown> }
+): Promise<AuthActionResult> {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+
+  const mustChange = Boolean(
+    profile?.must_change_password ||
+      (user.app_metadata?.must_change_password === true &&
+        profile?.must_change_password !== false)
+  );
+
+  if (mustChange) {
+    return { success: true, redirectTo: "/change-password" };
+  }
+
+  const targetRole =
+    profile?.role || (user.app_metadata?.role as string | undefined);
+
+  if (targetRole === "parent") {
+    return { success: true, redirectTo: "/portal/parent" };
+  }
+
+  // Staff (admin / teacher) land on /portal, which evaluates getUserWorkspaces
+  // and the last-active workspace cookie to route to their primary or remembered tab.
+  return { success: true, redirectTo: "/portal" };
+}
+
 export async function loginAction(input: LoginInput): Promise<AuthActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
@@ -78,32 +145,52 @@ export async function loginAction(input: LoginInput): Promise<AuthActionResult> 
     return { error: error?.message || "Invalid email or password" };
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", data.user.id)
-    .single();
+  return resolvePostLoginRedirect(supabase, data.user);
+}
 
-  const mustChange = Boolean(
-    profile?.must_change_password ||
-      (data.user.app_metadata?.must_change_password === true &&
-        profile?.must_change_password !== false)
-  );
-
-  if (mustChange) {
-    return { success: true, redirectTo: "/change-password" };
+/**
+ * Parent portal login supporting either email or Nigerian phone number + password.
+ * Phone -> email resolution happens strictly server-side; unknown phone numbers
+ * and wrong passwords return the exact same generic error (no enumeration leak).
+ */
+export async function parentLoginAction(input: ParentLoginInput): Promise<AuthActionResult> {
+  const parsed = parentLoginSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? GENERIC_INVALID_CREDENTIALS_MESSAGE };
   }
 
-  const targetRole =
-    profile?.role || (data.user.app_metadata?.role as string | undefined);
-
-  if (targetRole === "parent") {
-    return { success: true, redirectTo: "/portal/parent" };
+  const detected = detectParentIdentifier(parsed.data.identifier);
+  if (detected.kind === "invalid") {
+    return { error: "Please enter a valid email address or Nigerian phone number (e.g. 08031234567)" };
   }
 
-  // Staff (admin / teacher) land on /portal, which evaluates getUserWorkspaces
-  // and the last-active workspace cookie to route to their primary or remembered tab.
-  return { success: true, redirectTo: "/portal" };
+  const rate = checkRateLimit(`parent-login:${detected.value}`);
+  if (!rate.allowed) {
+    return {
+      error: `Too many login attempts. Please wait ${rate.retryAfterSeconds} seconds and try again.`,
+    };
+  }
+
+  const targetEmail =
+    detected.kind === "email"
+      ? detected.value
+      : await resolveParentEmailByPhone(detected.value);
+
+  if (!targetEmail) {
+    return { error: GENERIC_INVALID_CREDENTIALS_MESSAGE };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: targetEmail,
+    password: parsed.data.password,
+  });
+
+  if (error || !data.user) {
+    return { error: GENERIC_INVALID_CREDENTIALS_MESSAGE };
+  }
+
+  return resolvePostLoginRedirect(supabase, data.user);
 }
 
 export async function initialAdminSetupAction(
@@ -184,18 +271,40 @@ export async function signOutAction(): Promise<void> {
 
 /**
  * Universal Forgot Password action for Admin, Teacher, and Parent accounts
- * (including legacy OTP-only parent accounts that have no password set yet).
+ * (including parent lookup by Nigerian phone number and legacy OTP-only parent accounts).
  * Always returns a generic non-leaking response message.
  */
 export async function requestPasswordResetAction(
-  input: ForgotPasswordInput
+  input: ForgotPasswordIdentifierInput | ForgotPasswordInput
 ): Promise<AuthActionResult> {
-  const parsed = forgotPasswordSchema.safeParse(input);
+  const rawIdentifier = "identifier" in input ? input.identifier : input.email;
+  const parsed =
+    "identifier" in input
+      ? forgotPasswordIdentifierSchema.safeParse(input)
+      : forgotPasswordSchema.safeParse(input);
+
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Please enter a valid email address." };
+    return {
+      error:
+        parsed.error.issues[0]?.message ??
+        "Please enter a valid email address or Nigerian phone number.",
+    };
   }
 
-  const cleanEmail = parsed.data.email.trim().toLowerCase();
+  const detected = detectParentIdentifier(rawIdentifier);
+  if (detected.kind === "invalid") {
+    return { error: "Please enter a valid email address or Nigerian phone number." };
+  }
+
+  const rate = checkRateLimit(`password-reset:${detected.value}`);
+  if (!rate.allowed) {
+    // Still return generic success message so rate-limiting cannot be used to probe existence
+    return {
+      success: true,
+      message: GENERIC_PASSWORD_RESET_MESSAGE,
+    };
+  }
+
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ??
     (process.env.VERCEL_URL
@@ -203,10 +312,17 @@ export async function requestPasswordResetAction(
       : "http://localhost:3000");
 
   try {
-    const supabase = await createClient();
-    await supabase.auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: `${siteUrl}/api/auth/callback?next=/reset-password`,
-    });
+    const targetEmail =
+      detected.kind === "email"
+        ? detected.value
+        : await resolveParentEmailByPhone(detected.value);
+
+    if (targetEmail) {
+      const supabase = await createClient();
+      await supabase.auth.resetPasswordForEmail(targetEmail, {
+        redirectTo: `${siteUrl}/api/auth/callback?next=/reset-password`,
+      });
+    }
   } catch {
     // Intentionally swallowed to preserve generic non-leaking response
   }

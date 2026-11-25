@@ -269,8 +269,11 @@ export function computeClassReportCards(
       const caTotal = ca1 !== null || ca2 !== null ? (ca1 ?? 0) + (ca2 ?? 0) : null;
       const exam = sub.exam ?? null;
 
-      // Subject total
-      const obtained = sub.total !== null ? sub.total : caTotal !== null || exam !== null ? (caTotal ?? 0) + (exam ?? 0) : null;
+      // Subject total (computed only once CA1, CA2, and Exam are all entered)
+      const hasAllComponents = ca1 !== null && ca2 !== null && exam !== null;
+      const obtained = hasAllComponents
+        ? (sub.total !== null ? sub.total : ca1 + ca2 + exam)
+        : null;
 
       if (obtained !== null) {
         totalObtained += obtained;
