@@ -1246,14 +1246,13 @@ export function generateParentPortalSlipHtml(data: ParentPortalSlipData): string
         <span class="cred-label">Registered Email Address</span>
         <span class="cred-val mono">${safeParentEmail}</span>
       </div>
-      ${
-        safeParentPhone
-          ? `<div class="cred-row">
+      ${safeParentPhone
+      ? `<div class="cred-row">
         <span class="cred-label">Registered Phone Number (Alternative Login)</span>
         <span class="cred-val mono">${safeParentPhone}</span>
       </div>`
-          : ""
-      }
+      : ""
+    }
       <div class="cred-row">
         <span class="cred-label">Temporary Password (First Login Only)</span>
         <span class="cred-val"><span class="temp-pass-pill mono">${safeTempPassword}</span></span>

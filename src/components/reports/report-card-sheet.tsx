@@ -46,8 +46,8 @@ export function ReportCardSheet({
     classInfo.termName === "first"
       ? "FIRST TERM"
       : classInfo.termName === "second"
-      ? "SECOND TERM"
-      : "THIRD TERM";
+        ? "SECOND TERM"
+        : "THIRD TERM";
   const examTitle = `${termLabel} EXAMINATION ${classInfo.sessionLabel}`;
 
   // Contact details
@@ -60,9 +60,8 @@ export function ReportCardSheet({
 
   return (
     <div
-      className={`relative mx-auto bg-white text-slate-900 border border-slate-300 p-6 md:p-8 max-w-[210mm] min-h-[297mm] flex flex-col justify-between font-sans print:border-none print:p-0 print:m-0 print:max-w-none print:w-full print:min-h-0 ${
-        pageBreakAfter ? "break-after-page print:break-after-page" : ""
-      }`}
+      className={`relative mx-auto bg-white text-slate-900 border border-slate-300 p-6 md:p-8 max-w-[210mm] min-h-[297mm] flex flex-col justify-between font-sans print:border-none print:p-0 print:m-0 print:max-w-none print:w-full print:min-h-0 ${pageBreakAfter ? "break-after-page print:break-after-page" : ""
+        }`}
       style={{
         boxSizing: "border-box",
       }}
@@ -257,9 +256,8 @@ export function ReportCardSheet({
                 return (
                   <tr
                     key={sub.sectionSubjectId}
-                    className={`divide-x divide-slate-300 hover:bg-blue-50/30 transition-colors ${
-                      isEven ? "bg-white" : "bg-slate-50/60"
-                    }`}
+                    className={`divide-x divide-slate-300 hover:bg-blue-50/30 transition-colors ${isEven ? "bg-white" : "bg-slate-50/60"
+                      }`}
                   >
                     {/* 1. English Subject */}
                     <td className="py-1 px-1.5 font-semibold text-slate-900 uppercase">

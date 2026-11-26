@@ -62,8 +62,8 @@ export function ChildRecordView({
     currentTerm.name === "first"
       ? "First Term"
       : currentTerm.name === "second"
-      ? "Second Term"
-      : "Third Term";
+        ? "Second Term"
+        : "Third Term";
 
   return (
     <div className="space-y-6">
@@ -125,11 +125,10 @@ export function ChildRecordView({
       <div className="border-b border-border/60 flex items-center gap-2 overflow-x-auto">
         <button
           onClick={() => setActiveTab("results")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-            activeTab === "results"
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === "results"
               ? "border-blue-600 text-blue-600 dark:text-sky-400 font-extrabold"
               : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
+            }`}
         >
           <Award className="h-4 w-4" />
           <span>Academic Results</span>
@@ -137,11 +136,10 @@ export function ChildRecordView({
 
         <button
           onClick={() => setActiveTab("attendance")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-            activeTab === "attendance"
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === "attendance"
               ? "border-blue-600 text-blue-600 dark:text-sky-400 font-extrabold"
               : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
+            }`}
         >
           <CalendarCheck className="h-4 w-4" />
           <span>Attendance Register</span>
@@ -152,11 +150,10 @@ export function ChildRecordView({
 
         <button
           onClick={() => setActiveTab("report")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-            activeTab === "report"
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === "report"
               ? "border-blue-600 text-blue-600 dark:text-sky-400 font-extrabold"
               : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
+            }`}
         >
           <FileCheck2 className="h-4 w-4" />
           <span>Official Report Card</span>
@@ -229,7 +226,7 @@ export function ChildRecordView({
                     Next Term Begins
                   </span>
                   <span className="text-sm font-bold text-foreground mt-1.5 block">
-                    {nextTermBegins || "To Be Announced"}
+                    {nextTermBegins || "—"}
                   </span>
                   <span className="text-[10px] text-muted-foreground">Resumption Date</span>
                 </div>
@@ -295,18 +292,26 @@ export function ChildRecordView({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
                     Class Teacher&apos;s Remark
                   </span>
-                  <p className="text-xs italic text-foreground leading-relaxed">
-                    &ldquo;{reportCalculation.formTeacherRemark || "Consistent effort and dedication in class."}&rdquo;
-                  </p>
+                  {reportCalculation.formTeacherRemark ? (
+                    <p className="text-xs italic text-foreground leading-relaxed">
+                      &ldquo;{reportCalculation.formTeacherRemark}&rdquo;
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">—</p>
+                  )}
                 </div>
 
                 <div className="p-4 rounded-xl border border-border/60 bg-card space-y-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
                     Principal / Headmaster&apos;s Comment
                   </span>
-                  <p className="text-xs italic text-foreground leading-relaxed">
-                    &ldquo;{reportCalculation.adminComment || "Satisfactory academic performance. Keep striving for excellence."}&rdquo;
-                  </p>
+                  {reportCalculation.adminComment ? (
+                    <p className="text-xs italic text-foreground leading-relaxed">
+                      &ldquo;{reportCalculation.adminComment}&rdquo;
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">—</p>
+                  )}
                 </div>
               </div>
             </div>

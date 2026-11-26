@@ -21,8 +21,8 @@ export function getMissingReportFields(params: {
     academicSection === "primary"
       ? "Headmaster / Headmistress's Comment"
       : academicSection === "daarul_quran"
-      ? "Head of Daarul-Qur'an's Comment"
-      : "Principal's Comment";
+        ? "Head of Daarul-Qur'an's Comment"
+        : "Principal's Comment";
 
   if (!nextTermBegins || !nextTermBegins.trim()) {
     items.push({
