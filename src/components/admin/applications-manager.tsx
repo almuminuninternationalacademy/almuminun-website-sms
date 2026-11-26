@@ -30,7 +30,7 @@ export interface ApplicationItem {
   student_full_name: string;
   date_of_birth: string;
   gender: string;
-  applying_for_section: "primary" | "jss" | "sss";
+  applying_for_section: "primary" | "jss" | "sss" | "daarul_quran";
   applying_for_grade: string;
   parent_full_name: string;
   parent_phone: string;
@@ -231,6 +231,7 @@ export function ApplicationsManager({
             <option value="primary">Primary</option>
             <option value="jss">JSS</option>
             <option value="sss">SSS</option>
+            <option value="daarul_quran">Daarul-Qur&apos;an</option>
           </select>
         </div>
       </div>

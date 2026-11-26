@@ -841,7 +841,7 @@ export function generateAdmissionVoucherHtml(app: AdmissionVoucherData): string 
           <div class="field">
             <span class="field-label">Class / Grade Applied</span>
             <span class="field-val" style="color: #1e3a8a;">
-              ${app.applyingForSection.toUpperCase()} — ${app.applyingForGrade}
+              ${app.applyingForSection === "daarul_quran" ? "DAARUL-QUR'AN" : app.applyingForSection.toUpperCase()} — ${app.applyingForGrade}
             </span>
           </div>
           ${app.previousSchool ? `

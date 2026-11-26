@@ -22,7 +22,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 
-const GRADE_OPTIONS: Record<"primary" | "jss" | "sss", string[]> = {
+const GRADE_OPTIONS: Record<"primary" | "jss" | "sss" | "daarul_quran", string[]> = {
   primary: [
     "Nursery 1",
     "Nursery 2",
@@ -43,6 +43,12 @@ const GRADE_OPTIONS: Record<"primary" | "jss" | "sss", string[]> = {
     "SSS 2 — Commercial / Business",
     "SSS 3 — Senior Candidate",
   ],
+  daarul_quran: [
+    "الحلقة الأولى (Circle 1)",
+    "الحلقة الثانية (Circle 2)",
+    "الحلقة الثالثة (Circle 3)",
+    "الحلقة الرابعة (Circle 4)",
+  ],
 };
 
 export function AdmissionApplicationForm() {
@@ -51,7 +57,7 @@ export function AdmissionApplicationForm() {
   const [submittedRef, setSubmittedRef] = React.useState<string | null>(null);
   const [submittedData, setSubmittedData] = React.useState<ApplicationInput | null>(null);
 
-  const [selectedSection, setSelectedSection] = React.useState<"primary" | "jss" | "sss">("primary");
+  const [selectedSection, setSelectedSection] = React.useState<"primary" | "jss" | "sss" | "daarul_quran">("primary");
 
   const {
     register,
@@ -363,7 +369,7 @@ export function AdmissionApplicationForm() {
           Online Student Admission Application
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Complete the form below to initiate enrollment into Nursery, Primary, JSS, or SSS.
+          Complete the form below to initiate enrollment into Nursery, Primary, JSS, SSS, or Daarul-Qur&apos;an.
         </p>
       </div>
 
@@ -438,7 +444,7 @@ export function AdmissionApplicationForm() {
               className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-500"
               {...register("applyingForSection", {
                 onChange: (e: React.ChangeEvent<HTMLSelectElement>) => {
-                  const val = e.target.value as "primary" | "jss" | "sss";
+                  const val = e.target.value as "primary" | "jss" | "sss" | "daarul_quran";
                   setSelectedSection(val);
                   if (GRADE_OPTIONS[val]) {
                     setValue("applyingForGrade", GRADE_OPTIONS[val][0]);
@@ -449,6 +455,7 @@ export function AdmissionApplicationForm() {
               <option value="primary">Nursery & Primary Section</option>
               <option value="jss">Junior Secondary (JSS 1–3)</option>
               <option value="sss">Senior Secondary (SSS 1–3)</option>
+              <option value="daarul_quran">Daarul-Qur&apos;an (قسم دار القرآن)</option>
             </select>
             {errors.applyingForSection && (
               <p className="text-[11px] text-red-600">{errors.applyingForSection.message}</p>

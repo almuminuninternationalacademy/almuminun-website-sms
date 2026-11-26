@@ -11,7 +11,7 @@ export const applicationSchema = z.object({
   gender: z.enum(["male", "female"], {
     message: "Please select student gender",
   }),
-  applyingForSection: z.enum(["primary", "jss", "sss"], {
+  applyingForSection: z.enum(["primary", "jss", "sss", "daarul_quran"], {
     message: "Please select academic section",
   }),
   applyingForGrade: z
