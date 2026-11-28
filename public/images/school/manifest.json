@@ -1,0 +1,151 @@
+﻿[
+    {
+        "name":  "hero-students-waving",
+        "role":  "Homepage Hero / Admissions Banner",
+        "master":  "/images/school/hero-students-waving.jpg",
+        "webp":  "/images/school/hero-students-waving.webp",
+        "width":  1920,
+        "height":  1078,
+        "master_kb":  637.1,
+        "webp_kb":  177.3
+    },
+    {
+        "name":  "mosque-hero",
+        "role":  "Spiritual Life / Central Mosque Banner",
+        "master":  "/images/school/mosque-hero.jpg",
+        "webp":  "/images/school/mosque-hero.webp",
+        "width":  1200,
+        "height":  896,
+        "master_kb":  680.7,
+        "webp_kb":  116.4
+    },
+    {
+        "name":  "campus-aerial",
+        "role":  "Campus Overview / Aerial Panorama",
+        "master":  "/images/school/campus-aerial.jpg",
+        "webp":  "/images/school/campus-aerial.webp",
+        "width":  1376,
+        "height":  768,
+        "master_kb":  841.0,
+        "webp_kb":  181.6
+    },
+    {
+        "name":  "campus-main-building",
+        "role":  "About Us / Main Academic Building",
+        "master":  "/images/school/campus-main-building.jpg",
+        "webp":  "/images/school/campus-main-building.webp",
+        "width":  1200,
+        "height":  896,
+        "master_kb":  630.6,
+        "webp_kb":  81.4
+    },
+    {
+        "name":  "campus-entrance-gate",
+        "role":  "Contact \u0026 Admissions / Main Gate \u0026 Mosque",
+        "master":  "/images/school/campus-entrance-gate.jpg",
+        "webp":  "/images/school/campus-entrance-gate.webp",
+        "width":  1200,
+        "height":  896,
+        "master_kb":  820.5,
+        "webp_kb":  193.3
+    },
+    {
+        "name":  "campus-hostel",
+        "role":  "Boarding / Hostel Facilities",
+        "master":  "/images/school/campus-hostel.jpg",
+        "webp":  "/images/school/campus-hostel.webp",
+        "width":  1376,
+        "height":  768,
+        "master_kb":  813.2,
+        "webp_kb":  186.4
+    },
+    {
+        "name":  "mosque-signage",
+        "role":  "Mosque \u0026 Islamic Studies Detail",
+        "master":  "/images/school/mosque-signage.jpg",
+        "webp":  "/images/school/mosque-signage.webp",
+        "width":  1200,
+        "height":  896,
+        "master_kb":  273.7,
+        "webp_kb":  107.8
+    },
+    {
+        "name":  "leadership-secretary",
+        "role":  "Leadership / Editorial Wide",
+        "master":  "/images/school/leadership-secretary.jpg",
+        "webp":  "/images/school/leadership-secretary.webp",
+        "width":  1376,
+        "height":  768,
+        "master_kb":  621.9,
+        "webp_kb":  94.4
+    },
+    {
+        "name":  "academics-ict-closeup",
+        "role":  "Academics / ICT Lab Feature",
+        "master":  "/images/school/academics-ict-closeup.jpg",
+        "webp":  "/images/school/academics-ict-closeup.webp",
+        "width":  1600,
+        "height":  834,
+        "master_kb":  360.8,
+        "webp_kb":  47.2
+    },
+    {
+        "name":  "academics-ict-wide",
+        "role":  "Academics / ICT Lab Gallery",
+        "master":  "/images/school/academics-ict-wide.jpg",
+        "webp":  "/images/school/academics-ict-wide.webp",
+        "width":  1600,
+        "height":  898,
+        "master_kb":  449.6,
+        "webp_kb":  63.5
+    },
+    {
+        "name":  "gallery-assembly-front",
+        "role":  "Student Life / Morning Assembly Front",
+        "master":  "/images/school/gallery-assembly-front.jpg",
+        "webp":  "/images/school/gallery-assembly-front.webp",
+        "width":  1600,
+        "height":  739,
+        "master_kb":  513.5,
+        "webp_kb":  125.1
+    },
+    {
+        "name":  "gallery-assembly-side",
+        "role":  "Student Life / Morning Assembly Side",
+        "master":  "/images/school/gallery-assembly-side.jpg",
+        "webp":  "/images/school/gallery-assembly-side.webp",
+        "width":  1600,
+        "height":  891,
+        "master_kb":  584.5,
+        "webp_kb":  121.5
+    },
+    {
+        "name":  "gallery-assembly-staff",
+        "role":  "Student Life / Assembly with Staff",
+        "master":  "/images/school/gallery-assembly-staff.jpg",
+        "webp":  "/images/school/gallery-assembly-staff.webp",
+        "width":  1600,
+        "height":  902,
+        "master_kb":  633.1,
+        "webp_kb":  134.7
+    },
+    {
+        "name":  "gallery-recreation-court",
+        "role":  "Student Life / Recreation \u0026 Table Tennis Court",
+        "master":  "/images/school/gallery-recreation-court.jpg",
+        "webp":  "/images/school/gallery-recreation-court.webp",
+        "width":  1600,
+        "height":  1204,
+        "master_kb":  637.0,
+        "webp_kb":  270.5
+    },
+    {
+        "name":  "leadership-secretary-portrait",
+        "role":  "Leadership Card (4:5 Portrait Crop — Ustaz Abdulazeez Lawal Ameer)",
+        "master":  "/images/school/leadership-secretary.jpg",
+        "webp":  "/images/school/leadership-secretary-portrait.webp",
+        "width":  800,
+        "height":  1000,
+        "webp_kb":  107.9
+    }
+]

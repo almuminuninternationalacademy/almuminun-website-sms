@@ -2,7 +2,7 @@
 
 > **Purpose:** This file is the single source of truth for architectural decisions made on this project. It is meant to be read by AI coding agents (and future contributors) for context awareness before generating code. Update this file every time a new decision is locked in — do not let decisions live only in chat history.
 
-**Last updated:** 2026-11-25 (Daarul-Qur'an Section, Head of Daarul-Qur'an Scope, DQ- Subjects & School-Wide Report Card Right Crest Logo)
+**Last updated:** 2026-11-28 (Integrated School Photography Package Across Marketing Site, CampusGallery Lightbox & Next.js Image Optimization)
 
 ---
 
@@ -735,6 +735,10 @@ Building upon the locked mobile architecture and the 144 resolved dependencies i
   - **Admin Scope & UI (`src/lib/admin/*`, `src/components/admin/*`, `src/components/portal/portal-header.tsx`):** Added `daarul_quran` support across class management, subject catalog tabs, teacher/admin provisioning (`Head of Daarul-Qur'an`), reports filtering, and header/banner scope labels.
   - **Report Card Letterhead & School-Wide Right Logo (`public/crest-logo.png`, `src/lib/pdf/templates.ts`, `src/components/reports/report-card-sheet.tsx`):** Added `قسم دار القرآن` / `DAARUL-QUR'AN` letterhead for `daarul_quran` only, and updated the right-hand logo slot across all sections to `public/crest-logo.png` (keeping `public/brand-logo.png` on the left).
   - **Verification Gates:** `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run build` (42/42 routes compiled), `npx tsx scripts/test-daarul-quran-and-logo.ts` (**18/18** passed), `npx tsx scripts/test-auto-remark.ts` (**20/20** passed).
+- **2026-11-28:** **Public Marketing Site Photography Integration & Next.js Image Config:**
+  - **Asset Package (`public/images/school/`):** Selectively copied WebP/JPG assets and `manifest.json` into `public/images/school/` while deliberately excluding `logo.webp`, `logo.png`, `favicon.ico`, and `apple-touch-icon.png` (and stripping the `logo` entry from `manifest.json`) so existing `public/brand-logo.png`, `public/crest-logo.png`, and `public/favicon.ico` branding assets remain untouched.
+  - **Next.js Image Optimization (`next.config.ts`):** Configured `images.formats` (`["image/avif", "image/webp"]`), `deviceSizes`, and `imageSizes`.
+  - **Marketing Pages & Gallery (`src/app/(marketing)/page.tsx`, `about/page.tsx`, `admissions/page.tsx`, `src/components/marketing/campus-gallery.tsx`):** Wired `hero-students-waving.webp` (priority LCP hero), `mosque-hero.webp` + `mosque-signage.webp` (Spiritual Life), `academics-ict-closeup.webp` + `academics-ict-wide.webp` (ICT & STEM), `leadership-secretary-portrait.webp` (`4:5` portrait card for Ustaz Abdulazeez Lawal Ameer), `campus-main-building.webp` + `campus-aerial.webp` + `campus-hostel.webp` (About & Boarding), `campus-entrance-gate.webp` (Admissions), and the 4 gallery images (`gallery-assembly-*`, `gallery-recreation-court.webp`) into `CampusGallery` with a responsive grid and keyboard-accessible lightbox.
 
 
 

@@ -97,49 +97,63 @@ export default function AboutPage() {
         </div>
 
         {/* Visual Box */}
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 shadow-lg space-y-6">
-          <div className="relative w-24 h-24 mx-auto">
+        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-lg">
+          <div className="relative aspect-[4/3] w-full">
             <Image
-              src="/brand-logo.png"
-              alt="School Emblem"
-              fill
-              className="object-contain"
+              src="/images/school/campus-main-building.webp"
+              alt="Main academic building of Al-Mu'minun International Academy in Kwamba, Suleja"
+              width={1200}
+              height={896}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="w-full h-full object-cover"
             />
           </div>
+          <div className="p-6 sm:p-8 space-y-5">
+            <div className="flex items-center gap-4">
+              <div className="relative w-14 h-14 shrink-0">
+                <Image
+                  src="/brand-logo.png"
+                  alt="School Emblem"
+                  fill
+                  sizes="56px"
+                  className="object-contain"
+                />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white uppercase">
+                  Al-Mu’minun International Academy
+                </h3>
+                <p className="text-xs text-sky-600 dark:text-sky-400 font-semibold">
+                  Suleja, Niger State • Federal Republic of Nigeria
+                </p>
+              </div>
+            </div>
 
-          <div className="text-center space-y-1">
-            <h3 className="text-lg font-black text-slate-900 dark:text-white uppercase">
-              Al-Mu’minun International Academy
-            </h3>
-            <p className="text-xs text-sky-600 dark:text-sky-400 font-semibold">
-              Suleja, Niger State • Federal Republic of Nigeria
-            </p>
-          </div>
-
-          <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
-            <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-slate-400 font-medium">Founder & Director:</span>
-              <span className="font-bold text-slate-800 dark:text-slate-200">
-                Alhaji Yusuf Abdussalam Jabratah
-              </span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-slate-400 font-medium">Institutional Motto:</span>
-              <span className="font-bold text-slate-800 dark:text-slate-200">
-                Knowledge is Light (العلم نور)
-              </span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-slate-400 font-medium">Tahfeez Milestone:</span>
-              <span className="font-bold text-amber-600 dark:text-amber-400">
-                9 Huffaz Memorizers Graduated
-              </span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="text-slate-400 font-medium">School District:</span>
-              <span className="font-bold text-slate-800 dark:text-slate-200">
-                Kwamba, Suleja (910101)
-              </span>
+            <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
+              <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                <span className="text-slate-400 font-medium">Founder &amp; Director:</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  Alhaji Yusuf Abdussalam Jabratah
+                </span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                <span className="text-slate-400 font-medium">Institutional Motto:</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  Knowledge is Light (العلم نور)
+                </span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
+                <span className="text-slate-400 font-medium">Tahfeez Milestone:</span>
+                <span className="font-bold text-amber-600 dark:text-amber-400">
+                  9 Huffaz Memorizers Graduated
+                </span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span className="text-slate-400 font-medium">School District:</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  Kwamba, Suleja (910101)
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -168,7 +182,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 5. School Facilities */}
+      {/* 5. Campus Overview & School Facilities */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <span className="text-xs font-extrabold uppercase tracking-widest text-sky-600 dark:text-sky-400">
@@ -177,6 +191,53 @@ export default function AboutPage() {
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
             Purpose-Built for Holistic Development
           </h2>
+        </div>
+
+        {/* Aerial Campus Overview */}
+        <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <Image
+            src="/images/school/campus-aerial.webp"
+            alt="Aerial overview of the Al-Mu'minun International Academy campus in Kwamba, Suleja"
+            width={1376}
+            height={768}
+            sizes="(max-width: 1280px) 100vw, 1232px"
+            className="w-full h-auto max-h-[420px] object-cover"
+          />
+          <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Kwamba Campus Panorama
+              </h3>
+              <p className="text-xs text-slate-500">
+                Purpose-built academic blocks, central mosque, ICT labs, and supervised boarding halls.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Boarding & Hostel Highlight */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs">
+          <div className="lg:col-span-6 overflow-hidden rounded-2xl">
+            <Image
+              src="/images/school/campus-hostel.webp"
+              alt="Secure student boarding and hostel facilities at Al-Mu'minun International Academy"
+              width={1376}
+              height={768}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="w-full h-auto object-cover"
+            />
+          </div>
+          <div className="lg:col-span-6 space-y-3">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+              Boarding &amp; Welfare
+            </span>
+            <h3 className="text-xl font-black text-slate-900 dark:text-white">
+              Safe, Disciplined Residential Hostels
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Separate, supervised hostels for male and female scholars with 24/7 welfare care, structured prep hours, and early-morning Tahfeez &amp; Muraja&apos;ah routines.
+            </p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

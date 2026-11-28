@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampusLocationCard } from "@/components/marketing/campus-location-card";
+import { CampusGallery } from "@/components/marketing/campus-gallery";
 import { NewsCard } from "@/components/marketing/news-card";
 import { getPublishedPosts } from "@/lib/marketing/actions";
 
@@ -26,10 +27,18 @@ export default async function HomePage() {
   return (
     <div className="space-y-16 sm:space-y-24 pb-20">
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-blue-950 via-slate-900 to-slate-950 text-white pt-16 sm:pt-24 pb-20 sm:pb-32 px-4 sm:px-6">
-        {/* Subtle Background Glows */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-blue-600/15 blur-[120px] pointer-events-none rounded-full" />
-        <div className="absolute bottom-0 right-10 w-80 h-80 bg-amber-500/10 blur-[100px] pointer-events-none rounded-full" />
+      <section className="relative overflow-hidden bg-slate-950 text-white pt-16 sm:pt-24 pb-20 sm:pb-32 px-4 sm:px-6">
+        {/* Full-Width Hero Background Photo (LCP / Priority) */}
+        <Image
+          src="/images/school/hero-students-waving.webp"
+          alt="Students of Al-Mu'minun International Academy smiling and waving on campus in Kwamba, Suleja"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-blue-950/82 to-slate-950/65" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/40" />
 
         <div className="relative max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-12 sm:gap-16">
           {/* Hero Left Content */}
@@ -104,8 +113,8 @@ export default async function HomePage() {
                   src="/brand-logo.png"
                   alt="Al-Mu’minun Emblem"
                   fill
+                  sizes="112px"
                   className="object-contain"
-                  priority
                 />
               </div>
 
@@ -269,6 +278,68 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* 3B. SPIRITUAL LIFE & CENTRAL MOSQUE */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+              Spiritual Life &amp; Tarbiyah
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+              Rooted in Daily Worship, Tahfeez &amp; Moral Character
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Our central school mosque serves as the spiritual heart of campus life—hosting congregational prayers, daily Qur&apos;anic memorization circles, and Daarul-Qur&apos;an instruction.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-7 relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+            <div className="relative aspect-[4/3] w-full">
+              <Image
+                src="/images/school/mosque-hero.webp"
+                alt="Central Mosque at Al-Mu'minun International Academy, Kwamba, Suleja"
+                width={1200}
+                height={896}
+                sizes="(max-width: 1024px) 100vw, 58vw"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-5 right-5 text-white">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                  Central Campus Mosque
+                </span>
+                <p className="text-sm sm:text-base font-bold mt-0.5">
+                  Congregational Prayers &amp; Tahfeez al-Qur&apos;an Circles
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl">
+              <Image
+                src="/images/school/mosque-signage.webp"
+                alt="Islamic studies and mosque inscription signage at Al-Mu'minun International Academy"
+                width={1200}
+                height={896}
+                sizes="(max-width: 1024px) 100vw, 40vw"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="space-y-1.5 px-1">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Daarul-Qur&apos;an &amp; Islamic Studies
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Dedicated Hifz, Tajweed, Hadith, and Tawheed mentorship guided by qualified scholars in a serene, disciplined setting.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 4. ACADEMIC SECTIONS SHOWCASE */}
       <section className="bg-slate-100/70 dark:bg-slate-900/40 py-16 sm:py-20 border-y border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
@@ -363,7 +434,104 @@ export default async function HomePage() {
               </ul>
             </div>
           </div>
+
+          {/* Academics & ICT Feature Pairing */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pt-4">
+            <div className="lg:col-span-7 overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <Image
+                src="/images/school/academics-ict-closeup.webp"
+                alt="Students practicing computer literacy and digital skills in the Al-Mu'minun ICT laboratory"
+                width={1600}
+                height={834}
+                sizes="(max-width: 1024px) 100vw, 58vw"
+                className="w-full h-auto object-cover"
+              />
+            </div>
+            <div className="lg:col-span-5 space-y-4">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+                <Image
+                  src="/images/school/academics-ict-wide.webp"
+                  alt="Wide view of the computer and ICT laboratory at Al-Mu'minun International Academy"
+                  width={1600}
+                  height={898}
+                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  className="w-full h-auto object-cover"
+                />
+              </div>
+              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:text-sky-400">
+                  Digital &amp; STEM Readiness
+                </span>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Modern ICT &amp; Computer-Based Testing Lab
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Hands-on computing workstations equipping Primary and Secondary scholars for digital literacy, coding, and UTME/CBT examinations.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
+      </section>
+
+      {/* 4B. LEADERSHIP SPOTLIGHT */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-10 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div className="md:col-span-4 lg:col-span-3 mx-auto w-full max-w-[280px]">
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 shadow-md">
+              <Image
+                src="/images/school/leadership-secretary-portrait.webp"
+                alt="Ustaz Abdulazeez Lawal Ameer, School Secretary of Al-Mu'minun International Academy"
+                width={800}
+                height={1000}
+                sizes="(max-width: 768px) 280px, 260px"
+                className="w-full h-full object-cover object-top"
+              />
+            </div>
+          </div>
+
+          <div className="md:col-span-8 lg:col-span-9 space-y-3 text-center md:text-left">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-sky-600 dark:text-sky-400">
+              Institutional Leadership
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+              Ustaz Abdulazeez Lawal Ameer
+            </h2>
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              School Secretary • Al-Mu&apos;minun International Academy
+            </p>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+              Overseeing daily academic administration, parent engagement, and institutional standards across Nursery, Primary, Secondary, and Daarul-Qur&apos;an departments—ensuring every child receives structured mentorship in faith and modern learning.
+            </p>
+            <div className="pt-1">
+              <Link href="/about">
+                <Button variant="outline" size="sm" className="text-xs font-bold gap-1.5 cursor-pointer">
+                  <span>Meet Our Leadership &amp; Story</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4C. CAMPUS LIFE & GALLERY */}
+      <section id="gallery" className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-sky-600 dark:text-sky-400">
+              Campus Life
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+              Moments From Our School Community
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              Click any photograph to view full size.
+            </p>
+          </div>
+        </div>
+
+        <CampusGallery />
       </section>
 
       {/* 5. SCHOOL GEODATA & LOCATION CARD */}

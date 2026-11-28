@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Sparkles,
   Search,
@@ -27,8 +28,16 @@ export default function AdmissionsPage() {
       />
 
       {/* 1. Header Banner */}
-      <section className="bg-gradient-to-b from-blue-950 via-slate-900 to-slate-950 text-white py-16 sm:py-24 px-4 sm:px-6 text-center print:hidden">
-        <div className="max-w-4xl mx-auto space-y-4">
+      <section className="relative overflow-hidden bg-slate-950 text-white py-16 sm:py-24 px-4 sm:px-6 text-center print:hidden">
+        <Image
+          src="/images/school/campus-entrance-gate.webp"
+          alt="Main entrance gate of Al-Mu'minun International Academy welcoming prospective families in Suleja"
+          fill
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-blue-950/80 to-slate-950/90" />
+        <div className="relative max-w-4xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-900/60 border border-blue-700/60 text-sky-200 text-xs font-semibold">
             <Sparkles className="h-3.5 w-3.5 text-amber-400" />
             <span>2026/2027 Academic Year Intake Now Open</span>
