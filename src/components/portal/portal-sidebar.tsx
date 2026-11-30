@@ -28,6 +28,7 @@ import {
   Home,
   BookOpen,
   Settings,
+  User,
 } from "lucide-react";
 
 const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>> = {
@@ -95,17 +96,30 @@ export function PortalSidebar({ profile, workspaces, lastActiveWorkspace }: Port
           <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
             Account
           </div>
-          <Link
-            href="/portal/settings"
-            className={`flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg transition-all ${
-              pathname === "/portal/settings"
-                ? "bg-blue-600 text-white shadow-xs font-semibold"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground"
-            }`}
-          >
-            <Settings className={`h-4 w-4 ${pathname === "/portal/settings" ? "text-white" : "text-muted-foreground"}`} />
-            <span>Settings</span>
-          </Link>
+          <div className="space-y-1">
+            <Link
+              href="/portal/profile"
+              className={`flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg transition-all ${
+                pathname === "/portal/profile"
+                  ? "bg-blue-600 text-white shadow-xs font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
+            >
+              <User className={`h-4 w-4 ${pathname === "/portal/profile" ? "text-white" : "text-muted-foreground"}`} />
+              <span>My Profile</span>
+            </Link>
+            <Link
+              href="/portal/settings"
+              className={`flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg transition-all ${
+                pathname === "/portal/settings"
+                  ? "bg-blue-600 text-white shadow-xs font-semibold"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
+            >
+              <Settings className={`h-4 w-4 ${pathname === "/portal/settings" ? "text-white" : "text-muted-foreground"}`} />
+              <span>Settings</span>
+            </Link>
+          </div>
         </div>
       </div>
 

@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -31,6 +32,8 @@ import {
   Calendar,
   Layers,
   Settings,
+  ChevronDown,
+  LayoutDashboard,
 } from "lucide-react";
 
 interface PortalHeaderProps {
@@ -138,49 +141,74 @@ export function PortalHeader({
         </div>
 
         {/* User Profile & Actions */}
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex flex-col items-end text-right">
-            <span className="text-xs font-semibold text-foreground leading-tight">
-              {profile.full_name}
+        <div className="flex items-center gap-2">
+          <Link
+            href="/portal/profile"
+            aria-label="View my profile"
+            title="View my profile"
+            className="flex items-center gap-2.5 rounded-full py-0.5 pl-2 pr-0.5 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/40"
+          >
+            <div className="hidden sm:flex flex-col items-end text-right">
+              <span className="text-xs font-semibold text-foreground leading-tight">
+                {profile.full_name}
+              </span>
+              <span className="text-[11px] text-muted-foreground capitalize flex items-center gap-1">
+                {profile.role === "admin" ? (
+                  <Shield className="h-2.5 w-2.5 text-blue-600" />
+                ) : (
+                  <BookOpen className="h-2.5 w-2.5 text-emerald-600" />
+                )}
+                {roleLabel}
+              </span>
+            </div>
+
+            <span className="relative h-9 w-9 rounded-full bg-blue-600/10 text-blue-700 dark:text-blue-400 hover:bg-blue-600/20 font-bold text-xs ring-1 ring-blue-600/20 flex items-center justify-center transition-colors">
+              {profile.full_name.charAt(0).toUpperCase()}
             </span>
-            <span className="text-[11px] text-muted-foreground capitalize flex items-center gap-1">
-              {profile.role === "admin" ? (
-                <Shield className="h-2.5 w-2.5 text-blue-600" />
-              ) : (
-                <BookOpen className="h-2.5 w-2.5 text-emerald-600" />
-              )}
-              {roleLabel}
-            </span>
-          </div>
+          </Link>
 
           <DropdownMenu>
-            <DropdownMenuTrigger className="relative h-9 w-9 rounded-full bg-blue-600/10 text-blue-700 dark:text-blue-400 hover:bg-blue-600/20 font-bold text-xs ring-1 ring-blue-600/20 flex items-center justify-center cursor-pointer transition-colors outline-none">
-              {profile.full_name.charAt(0).toUpperCase()}
+            <DropdownMenuTrigger
+              aria-label="Account menu"
+              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center cursor-pointer transition-colors outline-none"
+            >
+              <ChevronDown className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 mt-1">
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-semibold leading-none">{profile.full_name}</p>
-                  <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
-                  <div className="pt-1.5 flex items-center gap-1.5">
-                    <Badge variant="secondary" className="text-[10px] uppercase font-semibold">
-                      {profile.role}
-                    </Badge>
-                    {profile.job_title && (
-                      <span className="text-[11px] text-muted-foreground">
-                        {profile.job_title}
-                      </span>
-                    )}
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-semibold leading-none">{profile.full_name}</p>
+                    <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
+                    <div className="pt-1.5 flex items-center gap-1.5">
+                      <Badge variant="secondary" className="text-[10px] uppercase font-semibold">
+                        {profile.role}
+                      </Badge>
+                      {profile.job_title && (
+                        <span className="text-[11px] text-muted-foreground">
+                          {profile.job_title}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </DropdownMenuLabel>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
               <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <Link
+                  href="/portal/profile"
+                  className="cursor-pointer flex items-center gap-2 w-full"
+                >
+                  <User className="h-4 w-4" />
+                  <span>My Profile</span>
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem>
                 <Link
                   href={homeHref}
                   className="cursor-pointer flex items-center gap-2 w-full"
                 >
-                  <User className="h-4 w-4" />
+                  <LayoutDashboard className="h-4 w-4" />
                   <span>Dashboard</span>
                 </Link>
               </DropdownMenuItem>
