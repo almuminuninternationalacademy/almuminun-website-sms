@@ -92,10 +92,10 @@ export async function upsertAttendanceAction(
  * Save draft scores (CA1, CA2, Exam, Remark) without submitting
  */
 export async function saveScoresDraftAction(
-  rawInput: ScoreBatchInput
+  rawInput: ScoreBatchInput,
+  options?: { skipRevalidate?: boolean }
 ): Promise<ActionResult> {
   try {
-    const { user, profile } = await requireAuth();
     const parse = scoreBatchSchema.safeParse(rawInput);
     if (!parse.success) {
       return { success: false, error: parse.error.issues[0]?.message ?? "Invalid input" };
@@ -103,12 +103,15 @@ export async function saveScoresDraftAction(
     const input = parse.data;
     const supabase = await createClient();
 
-    // Check assignment details
-    const { data: assignment, error: assignErr } = await supabase
-      .from("teacher_subject_assignments")
-      .select("id, teacher_id, section_subject_id, class_id, term_id, is_submitted")
-      .eq("id", input.assignmentId)
-      .single();
+    // Run auth + assignment lookup in parallel (getCurrentUser/getCurrentProfile are request-cached)
+    const [{ user, profile }, { data: assignment, error: assignErr }] = await Promise.all([
+      requireAuth(),
+      supabase
+        .from("teacher_subject_assignments")
+        .select("id, teacher_id, section_subject_id, class_id, term_id, is_submitted")
+        .eq("id", input.assignmentId)
+        .single(),
+    ]);
 
     if (assignErr || !assignment) {
       return { success: false, error: "Subject assignment not found." };
@@ -177,7 +180,9 @@ export async function saveScoresDraftAction(
       return { success: false, error: upsertErr.message };
     }
 
-    revalidatePath("/portal/teacher/scores");
+    if (!options?.skipRevalidate) {
+      revalidatePath("/portal/teacher/scores");
+    }
     return { success: true };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to save draft scores" };

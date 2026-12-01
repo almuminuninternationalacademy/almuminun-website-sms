@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ListChecks, AlertCircle, Info, Loader2, Check } from "lucide-react";
@@ -89,8 +90,11 @@ export function EnrollmentGridManager({
         else reverted.delete(sectionSubjectId);
         return { ...prev, [studentId]: reverted };
       });
-      setErrorMessage(res.error ?? "Failed to update enrollment.");
+      const errMsg = res.error ?? "Failed to update enrollment.";
+      setErrorMessage(errMsg);
+      toast.error(errMsg);
     } else {
+      toast.success(nextActive ? "Student re-enrolled in subject." : "Subject dropped for student.");
       router.refresh();
     }
   };

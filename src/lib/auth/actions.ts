@@ -101,7 +101,7 @@ async function resolvePostLoginRedirect(
 ): Promise<AuthActionResult> {
   const { data: profile } = await supabase
     .from("profiles")
-    .select("*")
+    .select("role, must_change_password")
     .eq("id", user.id)
     .single();
 

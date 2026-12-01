@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -82,10 +83,14 @@ export function AttendanceManager({
 
     setIsSaving(false);
     if (res.success) {
-      setSaveMessage({ type: "success", text: `Attendance for ${selectedDate} saved successfully!` });
+      const msg = `Attendance for ${selectedDate} saved successfully!`;
+      setSaveMessage({ type: "success", text: msg });
+      toast.success(msg);
       router.refresh();
     } else {
-      setSaveMessage({ type: "error", text: res.error ?? "Failed to save attendance." });
+      const errMsg = res.error ?? "Failed to save attendance.";
+      setSaveMessage({ type: "error", text: errMsg });
+      toast.error(errMsg);
     }
   };
 

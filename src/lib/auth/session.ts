@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
@@ -5,7 +6,11 @@ import type { Database } from "@/lib/supabase/database.types";
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type UserRole = Database["public"]["Enums"]["user_role"];
 
-export async function getCurrentUser() {
+/**
+ * Per-request memoised auth lookup so middleware/layout/page/action helpers
+ * never issue duplicate supabase.auth.getUser() network round trips.
+ */
+export const getCurrentUser = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -17,9 +22,12 @@ export async function getCurrentUser() {
   }
 
   return user;
-}
+});
 
-export async function getCurrentProfile(): Promise<Profile | null> {
+/**
+ * Per-request memoised profile lookup reusing the cached getCurrentUser().
+ */
+export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const user = await getCurrentUser();
   if (!user) {
     return null;
@@ -60,7 +68,7 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   }
 
   return profile;
-}
+});
 
 export async function checkInitialSetupRequired(): Promise<boolean> {
   const supabase = await createClient();

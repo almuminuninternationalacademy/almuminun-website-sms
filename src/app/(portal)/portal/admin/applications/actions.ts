@@ -92,16 +92,41 @@ export async function convertApplicationToStudent(
     };
   }
 
-  // 3. Atomically generate admission number from database sequence
-  const { data: admissionNumber, error: admError } = await adminClient.rpc(
-    "generate_admission_number",
-    { p_year: enrollmentYear }
-  );
+  // 3. Atomically generate admission number AND scan existing auth users in parallel
+  const findExistingAuthUser = async (): Promise<{ user?: AuthUser; error?: string }> => {
+    const perPage = 1_000;
+    for (let page = 1; ; page += 1) {
+      const { data: userList, error: listError } = await adminClient.auth.admin.listUsers({
+        page,
+        perPage,
+      });
+      if (listError) {
+        return { error: listError.message };
+      }
+      const match = userList.users.find((u) => u.email?.toLowerCase() === targetEmail);
+      if (match) return { user: match };
+      if (userList.users.length < perPage || page * perPage >= userList.total) {
+        return {};
+      }
+    }
+  };
+
+  const [{ data: admissionNumber, error: admError }, authLookup] = await Promise.all([
+    adminClient.rpc("generate_admission_number", { p_year: enrollmentYear }),
+    findExistingAuthUser(),
+  ]);
 
   if (admError || !admissionNumber) {
     return {
       success: false,
       error: `Failed to generate admission number: ${admError?.message || "Sequence error"}`,
+    };
+  }
+
+  if (authLookup.error) {
+    return {
+      success: false,
+      error: `Auth service check failed: ${authLookup.error}`,
     };
   }
 
@@ -130,28 +155,7 @@ export async function convertApplicationToStudent(
   let temporaryPassword: string | null = null;
 
   try {
-    // Check if an auth user already exists for this parent email
-    const perPage = 1_000;
-    let existingAuthUser: AuthUser | undefined;
-
-    for (let page = 1; ; page += 1) {
-      const { data: userList, error: listError } = await adminClient.auth.admin.listUsers({ page, perPage });
-      if (listError) {
-        // Clean up orphaned student record before reporting failure
-        await adminClient.from("students").delete().eq("id", newStudent.id);
-        return {
-          success: false,
-          error: `Auth service check failed: ${listError.message}`,
-        };
-      }
-
-      existingAuthUser = userList.users.find(
-        (user) => user.email?.toLowerCase() === targetEmail
-      );
-      if (existingAuthUser || userList.users.length < perPage || page * perPage >= userList.total) {
-        break;
-      }
-    }
+    const existingAuthUser = authLookup.user;
 
     if (existingAuthUser) {
       parentId = existingAuthUser.id;
@@ -255,18 +259,28 @@ export async function convertApplicationToStudent(
       }
     }
 
-    // 6. Link parent to student in parent_students
+    // 6 & 7. Link parent to student and mark application admitted in parallel
     const relLabel = relationship?.trim() || "Parent/Guardian";
-    const { error: linkError } = await adminClient
-      .from("parent_students")
-      .upsert(
-        {
-          parent_id: parentId,
-          student_id: newStudent.id,
-          relationship: relLabel,
-        },
-        { onConflict: "parent_id,student_id" }
-      );
+    const [{ error: linkError }, { error: updateAppError }] = await Promise.all([
+      adminClient
+        .from("parent_students")
+        .upsert(
+          {
+            parent_id: parentId,
+            student_id: newStudent.id,
+            relationship: relLabel,
+          },
+          { onConflict: "parent_id,student_id" }
+        ),
+      adminClient
+        .from("applications")
+        .update({
+          status: "admitted",
+          converted_student_id: newStudent.id,
+          parent_email: targetEmail,
+        })
+        .eq("id", applicationId),
+    ]);
 
     if (linkError) {
       return {
@@ -274,16 +288,6 @@ export async function convertApplicationToStudent(
         error: `Failed to link student to parent in parent_students: ${linkError.message}`,
       };
     }
-
-    // 7. Update application status to 'admitted' and store converted_student_id
-    const { error: updateAppError } = await adminClient
-      .from("applications")
-      .update({
-        status: "admitted",
-        converted_student_id: newStudent.id,
-        parent_email: targetEmail,
-      })
-      .eq("id", applicationId);
 
     if (updateAppError) {
       console.warn("Application record update warning:", updateAppError.message);
@@ -323,4 +327,73 @@ export async function convertApplicationToStudent(
           : "Unexpected error during application conversion.",
     };
   }
+}
+
+export interface RejectApplicationResult {
+  success: boolean;
+  error?: string;
+}
+
+/**
+ * Server action: Record a final rejection decision on a pending/under-review application.
+ * Visible to the parent on the public application status checker.
+ */
+export async function rejectApplicationAction(
+  applicationId: string
+): Promise<RejectApplicationResult> {
+  await requireRole(["admin"]);
+
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(applicationId)) {
+    return { success: false, error: "Invalid application identifier." };
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) {
+    return { success: false, error: "Server service configuration missing." };
+  }
+
+  const adminClient = createDirectClient<Database>(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const { data: app, error: fetchError } = await adminClient
+    .from("applications")
+    .select("id, status, converted_student_id")
+    .eq("id", applicationId)
+    .single();
+
+  if (fetchError || !app) {
+    return { success: false, error: fetchError?.message || "Application not found." };
+  }
+
+  if (app.converted_student_id || app.status === "admitted") {
+    return {
+      success: false,
+      error: "An already admitted application cannot be rejected.",
+    };
+  }
+
+  if (app.status === "rejected") {
+    return { success: true };
+  }
+
+  const { error: updateError } = await adminClient
+    .from("applications")
+    .update({ status: "rejected" })
+    .eq("id", applicationId);
+
+  if (updateError) {
+    return { success: false, error: updateError.message };
+  }
+
+  try {
+    revalidatePath("/portal/admin/applications");
+  } catch {
+    // Ignored outside Next.js request lifecycle
+  }
+
+  return { success: true };
 }

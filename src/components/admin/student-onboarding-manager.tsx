@@ -4,6 +4,8 @@ import * as React from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   studentOnboardingSchema,
   type StudentOnboardingInput,
@@ -71,6 +73,8 @@ export function StudentOnboardingManager({
   const [editingStudentName, setEditingStudentName] = React.useState("");
   const [busyStudentId, setBusyStudentId] = React.useState<string | null>(null);
   const [classFilter, setClassFilter] = React.useState("");
+  const [isBulkConfirmOpen, setIsBulkConfirmOpen] = React.useState(false);
+  const [deleteCandidate, setDeleteCandidate] = React.useState<StudentDirectoryItem | null>(null);
 
   // Individual Entry Form
   const {
@@ -103,15 +107,18 @@ export function StudentOnboardingManager({
       const res = await enrollStudentAction(data);
       if (res.error) {
         setErrorMsg(res.error);
+        toast.error(res.error);
       } else if (res.data) {
-        setSuccessMsg(
-          `Student "${data.fullName}" successfully enrolled! Permanent Admission Number: ${res.data.admissionNumber}`
-        );
+        const msg = `Student "${data.fullName}" enrolled! Admission Number: ${res.data.admissionNumber}`;
+        setSuccessMsg(msg);
+        toast.success(msg);
         resetIndividual({ fullName: "", classId: data.classId, enrollmentYear: data.enrollmentYear });
         router.refresh();
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to enroll student");
+      const msg = err instanceof Error ? err.message : "Failed to enroll student";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -191,44 +198,82 @@ export function StudentOnboardingManager({
     reader.readAsText(file);
   };
 
-  const onBulkSubmit = async () => {
-    const validRows = parsedRows.filter((r) => r.valid);
-    if (validRows.length === 0) {
+  const validBulkRows = React.useMemo(
+    () => parsedRows.filter((r) => r.valid),
+    [parsedRows]
+  );
+
+  const bulkClassBreakdown = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of validBulkRows) {
+      const matched = classes.find((c) => c.name.toLowerCase() === row.className.toLowerCase());
+      const label = matched?.name ?? row.className;
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([classLabel, count]) => ({
+        label: classLabel,
+        value: `${count} ${count === 1 ? "student" : "students"}`,
+      }));
+  }, [validBulkRows, classes]);
+
+  const handleRequestBulkImport = () => {
+    if (validBulkRows.length === 0) {
       setErrorMsg("No valid student rows to import.");
       return;
     }
+    setErrorMsg(null);
+    setIsBulkConfirmOpen(true);
+  };
 
-    // Build classMapByName
+  const handleConfirmBulkImport = async () => {
+    if (validBulkRows.length === 0) {
+      return { error: "No valid student rows to import." };
+    }
+
     const classMapByName: Record<string, string> = {};
     for (const c of classes) {
       classMapByName[c.name.toLowerCase()] = c.id;
       classMapByName[c.name] = c.id;
     }
 
-    setIsSubmitting(true);
     setErrorMsg(null);
     setSuccessMsg(null);
-    try {
-      const payload: BulkStudentRow[] = validRows.map((r) => ({
-        fullName: r.fullName,
-        className: r.className,
-        enrollmentYear: r.enrollmentYear,
-      }));
 
-      const res = await bulkEnrollStudentsAction(payload, classMapByName);
-      if (res.error) {
-        setErrorMsg(res.error);
-      } else if (res.data) {
-        setSuccessMsg(`Successfully imported ${res.data.insertedCount} students!`);
-        setCsvText("");
-        setParsedRows([]);
-        router.refresh();
-      }
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to import students");
-    } finally {
-      setIsSubmitting(false);
+    const payload: BulkStudentRow[] = validBulkRows.map((r) => ({
+      fullName: r.fullName,
+      className: r.className,
+      enrollmentYear: r.enrollmentYear,
+    }));
+
+    const res = await bulkEnrollStudentsAction(payload, classMapByName);
+    if (res.error) {
+      return { error: res.error };
     }
+    if (res.data) {
+      const msg = `Successfully imported ${res.data.insertedCount} students with permanent admission numbers.`;
+      setSuccessMsg(msg);
+      toast.success(msg);
+      setCsvText("");
+      setParsedRows([]);
+      router.refresh();
+    }
+  };
+
+  const handleConfirmDeleteStudent = async () => {
+    if (!deleteCandidate) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const res = await deleteStudentAction({ studentId: deleteCandidate.id });
+    if (res.error) {
+      return { error: res.error };
+    }
+    const msg = `Deleted ${deleteCandidate.full_name} (${deleteCandidate.admission_number}).`;
+    setSuccessMsg(msg);
+    toast.success(msg);
+    setDeleteCandidate(null);
+    router.refresh();
   };
 
   const downloadSampleCsv = () => {
@@ -576,29 +621,7 @@ export function StudentOnboardingManager({
                                   size="sm"
                                   variant="ghost"
                                   disabled={isBusy}
-                                  onClick={async () => {
-                                    if (
-                                      !window.confirm(
-                                        `Delete ${s.full_name} (${s.admission_number})? This removes their enrollments, attendance, scores, and remarks.`
-                                      )
-                                    ) {
-                                      return;
-                                    }
-                                    setBusyStudentId(s.id);
-                                    setErrorMsg(null);
-                                    setSuccessMsg(null);
-                                    try {
-                                      const res = await deleteStudentAction({ studentId: s.id });
-                                      if (res.error) {
-                                        setErrorMsg(res.error);
-                                      } else {
-                                        setSuccessMsg(`Deleted ${s.full_name} (${s.admission_number}).`);
-                                        router.refresh();
-                                      }
-                                    } finally {
-                                      setBusyStudentId(null);
-                                    }
-                                  }}
+                                  onClick={() => setDeleteCandidate(s)}
                                   className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer"
                                   aria-label={`Delete ${s.full_name}`}
                                 >
@@ -718,18 +741,12 @@ export function StudentOnboardingManager({
                   </div>
 
                   <Button
-                    onClick={onBulkSubmit}
-                    disabled={isSubmitting || parsedRows.filter((r) => r.valid).length === 0}
+                    type="button"
+                    onClick={handleRequestBulkImport}
+                    disabled={validBulkRows.length === 0}
                     className="w-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                   >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                        Importing Students...
-                      </>
-                    ) : (
-                      `Import ${parsedRows.filter((r) => r.valid).length} Valid Students`
-                    )}
+                    {`Import ${validBulkRows.length} Valid ${validBulkRows.length === 1 ? "Student" : "Students"}`}
                   </Button>
                 </div>
               </div>
@@ -737,6 +754,47 @@ export function StudentOnboardingManager({
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Terminal Confirmation: Bulk CSV Import */}
+      <ConfirmDialog
+        open={isBulkConfirmOpen}
+        onOpenChange={setIsBulkConfirmOpen}
+        title={`Import ${validBulkRows.length} ${validBulkRows.length === 1 ? "student" : "students"}?`}
+        description="This will enroll all valid CSV rows and generate permanent, immutable admission numbers (ALM/YYYY/XXXX) for each student."
+        details={[
+          { label: "Total Students", value: `${validBulkRows.length}` },
+          ...bulkClassBreakdown,
+        ]}
+        confirmLabel={`Import ${validBulkRows.length} Students`}
+        onConfirm={handleConfirmBulkImport}
+      />
+
+      {/* Terminal Confirmation: [DEV-ONLY] Delete Student */}
+      <ConfirmDialog
+        open={Boolean(deleteCandidate)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteCandidate(null);
+        }}
+        title={
+          deleteCandidate
+            ? `Permanently delete ${deleteCandidate.full_name}?`
+            : "Permanently delete student?"
+        }
+        description="This permanently deletes the student and all associated enrollments, attendance, scores, and remarks. This action cannot be undone."
+        details={
+          deleteCandidate
+            ? [
+                { label: "Student", value: deleteCandidate.full_name },
+                { label: "Admission No.", value: deleteCandidate.admission_number },
+                { label: "Class", value: deleteCandidate.class_name ?? "Unassigned" },
+              ]
+            : undefined
+        }
+        confirmLabel="Permanently Delete"
+        variant="destructive"
+        requireTypedText={deleteCandidate?.admission_number}
+        onConfirm={handleConfirmDeleteStudent}
+      />
     </div>
   );
 }

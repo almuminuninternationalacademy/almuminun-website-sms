@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { updateStudentNameAction, deleteStudentAction } from "@/lib/admin/actions";
 import { Check, Loader2, Pencil, Search, Trash2, Users, X } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 export interface ClassRosterStudent {
   id: string;
@@ -27,6 +29,7 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editingName, setEditingName] = React.useState("");
   const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = React.useState<ClassRosterStudent | null>(null);
   const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const filtered = React.useMemo(() => {
@@ -63,8 +66,11 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
       const res = await updateStudentNameAction({ studentId, fullName: trimmed });
       if (res.error) {
         setFeedback({ type: "error", text: res.error });
+        toast.error(res.error);
       } else {
-        setFeedback({ type: "success", text: `Updated student name to "${trimmed}".` });
+        const msg = `Updated student name to "${trimmed}".`;
+        setFeedback({ type: "success", text: msg });
+        toast.success(msg);
         setEditingId(null);
         setEditingName("");
         router.refresh();
@@ -74,28 +80,18 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
     }
   };
 
-  const handleDelete = async (student: ClassRosterStudent) => {
-    if (
-      !window.confirm(
-        `Delete ${student.full_name} (${student.admission_number})? This removes their enrollments, attendance, scores, and remarks.`
-      )
-    ) {
-      return;
-    }
-
-    setBusyId(student.id);
+  const handleConfirmDelete = async () => {
+    if (!deleteCandidate) return;
     setFeedback(null);
-    try {
-      const res = await deleteStudentAction({ studentId: student.id });
-      if (res.error) {
-        setFeedback({ type: "error", text: res.error });
-      } else {
-        setFeedback({ type: "success", text: `Deleted ${student.full_name} (${student.admission_number}).` });
-        router.refresh();
-      }
-    } finally {
-      setBusyId(null);
+    const res = await deleteStudentAction({ studentId: deleteCandidate.id });
+    if (res.error) {
+      return { error: res.error };
     }
+    const msg = `Deleted ${deleteCandidate.full_name} (${deleteCandidate.admission_number}).`;
+    setFeedback({ type: "success", text: msg });
+    toast.success(msg);
+    setDeleteCandidate(null);
+    router.refresh();
   };
 
   return (
@@ -240,7 +236,7 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
                             size="sm"
                             variant="ghost"
                             disabled={isBusy}
-                            onClick={() => void handleDelete(student)}
+                            onClick={() => setDeleteCandidate(student)}
                             className="h-7 px-2 text-[11px] text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer"
                             aria-label={`Delete ${student.full_name}`}
                           >
@@ -263,6 +259,32 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteCandidate)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteCandidate(null);
+        }}
+        title={
+          deleteCandidate
+            ? `Permanently delete ${deleteCandidate.full_name}?`
+            : "Permanently delete student?"
+        }
+        description="This permanently deletes the student and all associated enrollments, attendance, scores, and remarks. This action cannot be undone."
+        details={
+          deleteCandidate
+            ? [
+                { label: "Student", value: deleteCandidate.full_name },
+                { label: "Admission No.", value: deleteCandidate.admission_number },
+                { label: "Class", value: className },
+              ]
+            : undefined
+        }
+        confirmLabel="Permanently Delete"
+        variant="destructive"
+        requireTypedText={deleteCandidate?.admission_number}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { getWorkspaceContext } from "@/lib/portal/workspaces.server";
 import { PortalHeader } from "@/components/portal/portal-header";
 import { PortalSidebar } from "@/components/portal/portal-sidebar";
 import { WorkspaceTracker } from "@/components/portal/workspace-tracker";
+import { Toaster } from "@/components/ui/sonner";
 
 export default async function PortalLayout({
   children,
@@ -60,6 +61,7 @@ export default async function PortalLayout({
           </span>
         </div>
       </footer>
+      <Toaster richColors position="top-right" />
     </div>
   );
 }

@@ -20,6 +20,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { publishTermAction, unpublishTermAction } from "@/lib/reports/actions";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 interface TermPublishingCardProps {
   classId: string;
@@ -46,15 +48,14 @@ export function TermPublishingCard({
 }: TermPublishingCardProps) {
   const router = useRouter();
   const [resumptionDate, setResumptionDate] = React.useState(nextTermBegins ?? "");
-  const [isPublishing, setIsPublishing] = React.useState(false);
+  const [isPublishConfirmOpen, setIsPublishConfirmOpen] = React.useState(false);
   const [isUnpublishing, setIsUnpublishing] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const isPublished = termStatus === "published";
   const isReady = termStatus === "scores_complete";
 
-  const handlePublish = async () => {
-    setIsPublishing(true);
+  const handleConfirmPublish = async () => {
     setFeedback(null);
 
     const res = await publishTermAction({
@@ -63,20 +64,17 @@ export function TermPublishingCard({
       nextTermBegins: resumptionDate.trim() ? resumptionDate.trim() : undefined,
     });
 
-    setIsPublishing(false);
-    if (res.success) {
-      setFeedback({ type: "success", text: res.message || "Class term successfully published!" });
-      router.refresh();
-    } else {
-      setFeedback({ type: "error", text: res.error || "Failed to publish." });
+    if (!res.success) {
+      return { error: res.error || "Failed to publish term results." };
     }
+
+    const msg = res.message || `Published ${className} (${termName} Term) results.`;
+    setFeedback({ type: "success", text: msg });
+    toast.success(msg);
+    router.refresh();
   };
 
   const handleUnpublish = async () => {
-    if (!window.confirm("Are you sure you want to unpublish this class term? This will reopen score editing for staff.")) {
-      return;
-    }
-
     setIsUnpublishing(true);
     setFeedback(null);
 
@@ -87,10 +85,14 @@ export function TermPublishingCard({
 
     setIsUnpublishing(false);
     if (res.success) {
-      setFeedback({ type: "success", text: res.message || "Class term unpublished." });
+      const msg = res.message || `Unpublished ${className} (${termName} Term).`;
+      setFeedback({ type: "success", text: msg });
+      toast.success(msg);
       router.refresh();
     } else {
-      setFeedback({ type: "error", text: res.error || "Failed to unpublish." });
+      const errMsg = res.error || "Failed to unpublish.";
+      setFeedback({ type: "error", text: errMsg });
+      toast.error(errMsg);
     }
   };
 
@@ -167,7 +169,7 @@ export function TermPublishingCard({
               type="date"
               value={resumptionDate}
               onChange={(e) => setResumptionDate(e.target.value)}
-              disabled={isPublishing || isUnpublishing}
+              disabled={isUnpublishing}
               className="h-9 text-xs"
               placeholder="YYYY-MM-DD"
             />
@@ -198,7 +200,7 @@ export function TermPublishingCard({
                 size="sm"
                 onClick={handleUnpublish}
                 disabled={isUnpublishing}
-                className="h-9 text-xs font-semibold text-amber-700 hover:text-amber-800 border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5"
+                className="h-9 text-xs font-semibold text-amber-700 hover:text-amber-800 border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5 cursor-pointer"
               >
                 {isUnpublishing ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -209,22 +211,32 @@ export function TermPublishingCard({
               </Button>
             ) : (
               <Button
-                onClick={handlePublish}
-                disabled={isPublishing}
+                onClick={() => setIsPublishConfirmOpen(true)}
                 size="sm"
-                className="h-9 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 shadow-xs"
+                className="h-9 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 shadow-xs cursor-pointer"
               >
-                {isPublishing ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Lock className="h-3.5 w-3.5" />
-                )}
+                <Lock className="h-3.5 w-3.5" />
                 <span>Publish Term Results</span>
               </Button>
             )}
           </div>
         </div>
       </CardContent>
+
+      <ConfirmDialog
+        open={isPublishConfirmOpen}
+        onOpenChange={setIsPublishConfirmOpen}
+        title={`Publish ${className} results?`}
+        description={`Results and report cards for ${className} (${sessionLabel}, ${termName} Term) will become visible to parents immediately and score editing will be locked.`}
+        details={[
+          { label: "Class", value: className },
+          { label: "Session & Term", value: `${sessionLabel} • ${termName} Term` },
+          { label: "Students", value: `${totalStudents}` },
+          { label: "Resumption Date", value: resumptionDate.trim() || "Not set" },
+        ]}
+        confirmLabel="Publish Results"
+        onConfirm={handleConfirmPublish}
+      />
     </Card>
   );
 }

@@ -21,8 +21,14 @@ import {
   Printer,
   Download,
   Loader2,
+  XCircle,
 } from "lucide-react";
-import { convertApplicationToStudent } from "@/app/(portal)/portal/admin/applications/actions";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import {
+  convertApplicationToStudent,
+  rejectApplicationAction,
+} from "@/app/(portal)/portal/admin/applications/actions";
 
 export interface ApplicationItem {
   id: string;
@@ -78,6 +84,8 @@ export function ApplicationsManager({
   const [relationship, setRelationship] = React.useState<string>("Parent/Guardian");
   const [parentEmail, setParentEmail] = React.useState<string>("");
   const [isConverting, setIsConverting] = React.useState(false);
+  const [isEnrolConfirmOpen, setIsEnrolConfirmOpen] = React.useState(false);
+  const [rejectCandidate, setRejectCandidate] = React.useState<ApplicationItem | null>(null);
   const [conversionError, setConversionError] = React.useState<string | null>(null);
   const [conversionSuccess, setConversionSuccess] = React.useState<{
     admissionNumber: string;
@@ -125,7 +133,7 @@ export function ApplicationsManager({
     setTargetClassId(matchingClass ? matchingClass.id : classes[0]?.id || "");
   };
 
-  const handleConvert = async (e: React.FormEvent) => {
+  const handleConvert = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedApp) return;
 
@@ -138,6 +146,13 @@ export function ApplicationsManager({
       setConversionError("A valid parent email address is required to provision the parent portal account.");
       return;
     }
+
+    setConversionError(null);
+    setIsEnrolConfirmOpen(true);
+  };
+
+  const handleConfirmEnrol = async () => {
+    if (!selectedApp) return;
 
     setIsConverting(true);
     setConversionError(null);
@@ -154,39 +169,61 @@ export function ApplicationsManager({
     setIsConverting(false);
 
     if (!result.success || !result.data) {
-      setConversionError(result.error || "Failed to convert application.");
-    } else {
-      const assignedClass = classes.find((c) => c.id === targetClassId);
-      setSlipError(null);
-      setConversionSuccess({
-        admissionNumber: result.data.admissionNumber,
-        studentName: result.data.studentName,
-        className: assignedClass?.name || selectedApp.applying_for_grade,
-        parentName: result.data.parentName,
-        parentEmail: result.data.parentEmail,
-        parentPhone: result.data.parentPhone,
-        isExistingParent: result.data.isExistingParent,
-        temporaryPassword: result.data.temporaryPassword,
-      });
-
-      // Update state in table
-      setApplications((prev) =>
-        prev.map((a) =>
-          a.id === selectedApp.id
-            ? {
-                ...a,
-                status: "admitted",
-                converted_student_id: result.data!.studentId,
-                parent_email: result.data!.parentEmail,
-                students: {
-                  admission_number: result.data!.admissionNumber,
-                  full_name: result.data!.studentName,
-                },
-              }
-            : a
-        )
-      );
+      const errMsg = result.error || "Failed to convert application.";
+      setConversionError(errMsg);
+      return { error: errMsg };
     }
+
+    const assignedClass = classes.find((c) => c.id === targetClassId);
+    setSlipError(null);
+    setConversionSuccess({
+      admissionNumber: result.data.admissionNumber,
+      studentName: result.data.studentName,
+      className: assignedClass?.name || selectedApp.applying_for_grade,
+      parentName: result.data.parentName,
+      parentEmail: result.data.parentEmail,
+      parentPhone: result.data.parentPhone,
+      isExistingParent: result.data.isExistingParent,
+      temporaryPassword: result.data.temporaryPassword,
+    });
+
+    // Update state in table
+    setApplications((prev) =>
+      prev.map((a) =>
+        a.id === selectedApp.id
+          ? {
+              ...a,
+              status: "admitted",
+              converted_student_id: result.data!.studentId,
+              parent_email: result.data!.parentEmail,
+              students: {
+                admission_number: result.data!.admissionNumber,
+                full_name: result.data!.studentName,
+              },
+            }
+          : a
+      )
+    );
+    toast.success(
+      `Enrolled ${result.data.studentName} (${result.data.admissionNumber}).`
+    );
+  };
+
+  const handleConfirmReject = async () => {
+    if (!rejectCandidate) return;
+    const res = await rejectApplicationAction(rejectCandidate.id);
+    if (!res.success) {
+      return { error: res.error || "Failed to reject application." };
+    }
+    setApplications((prev) =>
+      prev.map((a) =>
+        a.id === rejectCandidate.id ? { ...a, status: "rejected" } : a
+      )
+    );
+    toast.success(
+      `Application ${rejectCandidate.reference_number} (${rejectCandidate.student_full_name}) marked as rejected.`
+    );
+    setRejectCandidate(null);
   };
 
   return (
@@ -329,16 +366,28 @@ export function ApplicationsManager({
                       </Button>
                     </a>
 
-                    {/* Convert to Student Button */}
-                    {!isAdmitted && (
-                      <Button
-                        onClick={() => openConversionModal(app)}
-                        size="sm"
-                        className="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs gap-1.5 shadow-xs"
-                      >
-                        <UserCheck className="h-3.5 w-3.5 text-amber-300" />
-                        <span>Convert to Student</span>
-                      </Button>
+                    {/* Convert to Student & Reject Buttons */}
+                    {!isAdmitted && app.status !== "rejected" && (
+                      <>
+                        <Button
+                          onClick={() => openConversionModal(app)}
+                          size="sm"
+                          className="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <UserCheck className="h-3.5 w-3.5 text-amber-300" />
+                          <span>Convert to Student</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setRejectCandidate(app)}
+                          className="text-xs font-semibold gap-1.5 border-red-300 text-[#DC2626] hover:bg-red-50 hover:text-[#B91C1C] dark:hover:bg-red-950/30 cursor-pointer"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          <span>Reject</span>
+                        </Button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -662,7 +711,10 @@ export function ApplicationsManager({
                     className="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs gap-1.5"
                   >
                     {isConverting ? (
-                      <span>Enrolling & Provisioning...</span>
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Enrolling &amp; Provisioning...</span>
+                      </>
                     ) : (
                       <>
                         <Sparkles className="h-3.5 w-3.5 text-amber-300" />
@@ -676,6 +728,55 @@ export function ApplicationsManager({
           </div>
         </div>
       )}
+
+      {/* Terminal Confirmation: Confirm & Enrol Student */}
+      {selectedApp && (
+        <ConfirmDialog
+          open={isEnrolConfirmOpen}
+          onOpenChange={setIsEnrolConfirmOpen}
+          title={`Enrol ${selectedApp.student_full_name}?`}
+          description="This creates a permanent, immutable admission number (ALM/YYYY/XXXX) and provisions a parent portal login account."
+          details={[
+            { label: "Candidate", value: selectedApp.student_full_name },
+            { label: "Reference", value: selectedApp.reference_number },
+            {
+              label: "Target Class",
+              value: classes.find((c) => c.id === targetClassId)?.name || selectedApp.applying_for_grade,
+            },
+            { label: "Enrollment Year", value: String(enrollmentYear) },
+            { label: "Parent Email", value: parentEmail },
+          ]}
+          confirmLabel="Confirm & Enrol Student"
+          onConfirm={handleConfirmEnrol}
+        />
+      )}
+
+      {/* Terminal Confirmation: Reject Application */}
+      <ConfirmDialog
+        open={Boolean(rejectCandidate)}
+        onOpenChange={(open) => {
+          if (!open) setRejectCandidate(null);
+        }}
+        title={
+          rejectCandidate
+            ? `Reject ${rejectCandidate.student_full_name}'s application?`
+            : "Reject application?"
+        }
+        description="This records a final rejection decision that the parent will immediately see on the public application status checker."
+        details={
+          rejectCandidate
+            ? [
+                { label: "Candidate", value: rejectCandidate.student_full_name },
+                { label: "Reference", value: rejectCandidate.reference_number },
+                { label: "Applying For", value: rejectCandidate.applying_for_grade },
+                { label: "Parent / Guardian", value: rejectCandidate.parent_full_name },
+              ]
+            : undefined
+        }
+        confirmLabel="Reject Application"
+        variant="destructive"
+        onConfirm={handleConfirmReject}
+      />
     </div>
   );
 }

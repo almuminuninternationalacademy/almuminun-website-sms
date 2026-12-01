@@ -64,9 +64,8 @@ export function PortalSidebar({ profile, workspaces, lastActiveWorkspace }: Port
     <aside className="w-64 shrink-0 border-r border-border/60 bg-card/60 backdrop-blur-xs flex flex-col justify-between p-4 hidden md:flex min-h-[calc(100vh-4rem)]">
       <div className="space-y-6">
         <div>
-          <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center justify-between">
+          <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
             <span>{heading}</span>
-            <span className="text-[10px] text-blue-600 font-semibold lowercase">v0.2-shell</span>
           </div>
 
           <nav className="space-y-1" data-testid="workspace-sidebar">

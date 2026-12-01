@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, CheckCircle2, Plus, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
 interface SessionWithTerms {
   id: string;
@@ -39,7 +41,12 @@ export function SessionManager({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
-  const [activeSessionId, setActiveSessionId] = React.useState<string | null>(null);
+  const [pendingTermSwitch, setPendingTermSwitch] = React.useState<{
+    sessionId: string;
+    termId: string;
+    termName: string;
+    sessionLabel: string;
+  } | null>(null);
 
   const {
     register,
@@ -63,35 +70,39 @@ export function SessionManager({
       const res = await createSessionAction(data);
       if (res.error) {
         setErrorMsg(res.error);
+        toast.error(res.error);
       } else {
-        setSuccessMsg(`Academic Session "${data.label}" successfully created!`);
+        const msg = `Academic Session "${data.label}" successfully created!`;
+        setSuccessMsg(msg);
+        toast.success(msg);
         reset();
         router.refresh();
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to create session");
+      const msg = err instanceof Error ? err.message : "Failed to create session";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleActivateTerm = async (sessionId: string, termId: string, termName: string, sessionLabel: string) => {
-    setActiveSessionId(sessionId + termId);
+  const handleConfirmActivateTerm = async () => {
+    if (!pendingTermSwitch) return;
     setErrorMsg(null);
     setSuccessMsg(null);
-    try {
-      const res = await setActiveSessionAndTermAction(sessionId, termId);
-      if (res.error) {
-        setErrorMsg(res.error);
-      } else {
-        setSuccessMsg(`Active session updated to ${sessionLabel} (${termName.toUpperCase()} TERM).`);
-        router.refresh();
-      }
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to update active term");
-    } finally {
-      setActiveSessionId(null);
+
+    const { sessionId, termId, termName, sessionLabel } = pendingTermSwitch;
+    const res = await setActiveSessionAndTermAction(sessionId, termId);
+    if (res.error) {
+      return { error: res.error };
     }
+
+    const msg = `Active session switched to ${sessionLabel} (${termName.toUpperCase()} TERM).`;
+    setSuccessMsg(msg);
+    toast.success(msg);
+    setPendingTermSwitch(null);
+    router.refresh();
   };
 
   return (
@@ -266,7 +277,6 @@ export function SessionManager({
                     <div className="grid grid-cols-3 gap-2">
                       {session.terms.map((term) => {
                         const isThisTermActive = session.is_current && term.is_current;
-                        const isPending = activeSessionId === session.id + term.id;
 
                         return (
                           <div
@@ -289,21 +299,22 @@ export function SessionManager({
                             <Button
                               size="sm"
                               variant={isThisTermActive ? "secondary" : "outline"}
-                              disabled={isThisTermActive || isPending}
-                              onClick={() => handleActivateTerm(session.id, term.id, term.name, session.label)}
+                              disabled={isThisTermActive}
+                              onClick={() =>
+                                setPendingTermSwitch({
+                                  sessionId: session.id,
+                                  termId: term.id,
+                                  termName: term.name,
+                                  sessionLabel: session.label,
+                                })
+                              }
                               className={`h-7 text-[10px] font-semibold w-full cursor-pointer ${
                                 isThisTermActive
                                   ? "text-emerald-700 dark:text-emerald-300 font-bold"
                                   : "hover:bg-blue-600 hover:text-white"
                               }`}
                             >
-                              {isPending ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : isThisTermActive ? (
-                                "Active Term"
-                              ) : (
-                                "Switch To Term"
-                              )}
+                              {isThisTermActive ? "Active Term" : "Switch To Term"}
                             </Button>
                           </div>
                         );
@@ -316,6 +327,35 @@ export function SessionManager({
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingTermSwitch)}
+        onOpenChange={(open) => {
+          if (!open) setPendingTermSwitch(null);
+        }}
+        title={
+          pendingTermSwitch
+            ? `Switch school to ${pendingTermSwitch.sessionLabel} (${pendingTermSwitch.termName.toUpperCase()} TERM)?`
+            : "Switch active session/term?"
+        }
+        description="Switching the active session and term moves the entire school — all teachers, the mobile app, and parents — to the selected term immediately."
+        details={
+          pendingTermSwitch
+            ? [
+                {
+                  label: "Current Active Term",
+                  value: currentSession
+                    ? `${currentSession.label} • ${currentTermName ? `${currentTermName} Term` : "None"}`
+                    : "None",
+                },
+                { label: "New Session", value: pendingTermSwitch.sessionLabel },
+                { label: "New Active Term", value: `${pendingTermSwitch.termName.toUpperCase()} TERM` },
+              ]
+            : undefined
+        }
+        confirmLabel="Switch Active Term"
+        onConfirm={handleConfirmActivateTerm}
+      />
     </div>
   );
 }

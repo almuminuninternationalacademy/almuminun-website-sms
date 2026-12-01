@@ -124,7 +124,6 @@ export function LoginForm({
       setSuccessMessage("Authentication successful. Redirecting to your dashboard...");
       const nextUrl = searchParams.get("next") || res.redirectTo || "/portal";
       router.push(nextUrl);
-      router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "An unexpected error occurred.";
       setErrorMessage(msg);
@@ -148,7 +147,6 @@ export function LoginForm({
       setSuccessMessage("Authentication successful. Redirecting to your dashboard...");
       const nextUrl = searchParams.get("next") || res.redirectTo || "/portal/parent";
       router.push(nextUrl);
-      router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "An unexpected error occurred.";
       setErrorMessage(msg);

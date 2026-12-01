@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -82,11 +84,10 @@ export function ScoreSheetManager({
                 key={a.id}
                 type="button"
                 onClick={() => router.push(`?assignment=${a.id}`)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all border flex items-center gap-1.5 cursor-pointer ${
-                  isSelected
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all border flex items-center gap-1.5 cursor-pointer ${isSelected
                     ? "bg-blue-600 text-white border-blue-600 shadow-xs"
                     : "bg-card hover:bg-muted text-muted-foreground border-border/70"
-                }`}
+                  }`}
               >
                 <span>{a.class_name} • {a.subject_code}</span>
                 {a.is_submitted && <Lock className="h-3 w-3" />}
@@ -136,7 +137,7 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
   });
 
   const [isSavingDraft, setIsSavingDraft] = React.useState(false);
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isSubmitConfirmOpen, setIsSubmitConfirmOpen] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const handleScoreChange = (
@@ -207,13 +208,15 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
     setIsSavingDraft(false);
     if (res.success) {
       setFeedback({ type: "success", text: "Draft scores saved successfully." });
-      router.refresh();
+      toast.success("Draft scores saved.");
     } else {
-      setFeedback({ type: "error", text: res.error ?? "Failed to save draft scores." });
+      const errMsg = res.error ?? "Failed to save draft scores.";
+      setFeedback({ type: "error", text: errMsg });
+      toast.error(errMsg);
     }
   };
 
-  const handleSubmitScores = async () => {
+  const handleRequestSubmitScores = () => {
     setFeedback(null);
 
     // Pre-flight client validation: check for incomplete student scores
@@ -226,28 +229,28 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
     });
 
     if (missing.length > 0) {
-      setFeedback({
-        type: "error",
-        text: `Cannot submit scores. All enrolled students must have complete scores (CA1, CA2, and Exam). Missing students: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ` and ${missing.length - 5} more` : ""}.`,
-      });
+      const msg = `Cannot submit scores. All enrolled students must have complete scores (CA1, CA2, and Exam). Missing students: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ` and ${missing.length - 5} more` : ""}.`;
+      setFeedback({ type: "error", text: msg });
+      toast.error("Complete all student scores before submitting.");
       return;
     }
 
-    if (!confirm("Are you sure you want to submit scores for this subject? Once submitted, the scores will be locked and cannot be edited without administrator approval.")) {
-      return;
-    }
+    setIsSubmitConfirmOpen(true);
+  };
 
-    // Save current draft first to ensure DB matches state
-    setIsSubmitting(true);
-    const saveRes = await saveScoresDraftAction({
-      assignmentId: activeAssignment.id,
-      scores: buildPayload(),
-    });
+  const handleConfirmSubmitScores = async () => {
+    // Save current draft first to ensure DB matches state (skip intermediate revalidatePath;
+    // submitScoresAction will revalidate once on lock)
+    const saveRes = await saveScoresDraftAction(
+      {
+        assignmentId: activeAssignment.id,
+        scores: buildPayload(),
+      },
+      { skipRevalidate: true }
+    );
 
     if (!saveRes.success) {
-      setIsSubmitting(false);
-      setFeedback({ type: "error", text: saveRes.error ?? "Failed to sync scores before submission." });
-      return;
+      return { error: saveRes.error ?? "Failed to sync scores before submission." };
     }
 
     // Call submit_subject_scores RPC
@@ -255,19 +258,18 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
       assignmentId: activeAssignment.id,
     });
 
-    setIsSubmitting(false);
-    if (submitRes.success) {
-      setFeedback({
-        type: "success",
-        text: "Scores successfully submitted! Assignment is now locked for final report generation.",
-      });
-      router.refresh();
-    } else {
-      setFeedback({
-        type: "error",
-        text: submitRes.error ?? "Submission failed.",
-      });
+    if (!submitRes.success) {
+      return { error: submitRes.error ?? "Submission failed." };
     }
+
+    setFeedback({
+      type: "success",
+      text: "Scores successfully submitted! Assignment is now locked for final report generation.",
+    });
+    toast.success(
+      `Submitted ${activeAssignment.subject_name} (${activeAssignment.subject_code}) scores for ${activeAssignment.class_name}.`
+    );
+    router.refresh();
   };
 
   return (
@@ -307,7 +309,7 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
                 variant="outline"
                 size="sm"
                 onClick={handleSaveDraft}
-                disabled={isSavingDraft || isSubmitting}
+                disabled={isSavingDraft}
                 className="h-8 text-xs font-semibold cursor-pointer"
               >
                 {isSavingDraft ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Save className="h-3.5 w-3.5 mr-1" />}
@@ -316,11 +318,11 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
               <Button
                 type="button"
                 size="sm"
-                onClick={handleSubmitScores}
-                disabled={isSavingDraft || isSubmitting}
+                onClick={handleRequestSubmitScores}
+                disabled={isSavingDraft}
                 className="h-8 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
               >
-                {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Send className="h-3.5 w-3.5 mr-1" />}
+                <Send className="h-3.5 w-3.5 mr-1" />
                 Submit Scores
               </Button>
             </div>
@@ -345,11 +347,10 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
         {/* Feedback Banner */}
         {feedback && (
           <div
-            className={`p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${
-              feedback.type === "success"
+            className={`p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${feedback.type === "success"
                 ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20"
                 : "bg-red-500/10 text-red-800 dark:text-red-300 border border-red-500/20"
-            }`}
+              }`}
           >
             {feedback.type === "success" ? (
               <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -473,6 +474,27 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
           </div>
         )}
       </CardContent>
+
+      <ConfirmDialog
+        open={isSubmitConfirmOpen}
+        onOpenChange={setIsSubmitConfirmOpen}
+        title={`Submit ${activeAssignment.subject_name} (${activeAssignment.subject_code}) scores?`}
+        description={`Submit ${activeAssignment.subject_name} (${activeAssignment.subject_code}) scores for ${activeAssignment.class_name}? ${activeAssignment.students.length} ${activeAssignment.students.length === 1 ? "student" : "students"}. Scores will be locked and can only be edited if the Section Head reopens this subject.`}
+        details={[
+          { label: "Subject", value: `${activeAssignment.subject_name} (${activeAssignment.subject_code})` },
+          { label: "Class", value: activeAssignment.class_name },
+          { label: "Enrolled Students", value: `${activeAssignment.students.length}` },
+          { label: "Term", value: `${activeAssignment.session_label} • ${activeAssignment.term_name.toUpperCase()} TERM` },
+        ]}
+        confirmLabel="Submit & Lock Scores"
+        onConfirm={handleConfirmSubmitScores}
+      />
     </Card>
+  );
+}
+  );
+}
+  );
+}
   );
 }

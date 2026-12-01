@@ -97,6 +97,8 @@ export function TeacherManager({
 }: TeacherManagerProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isAssigningFM, setIsAssigningFM] = React.useState(false);
+  const [isAssigningST, setIsAssigningST] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
 
@@ -182,7 +184,7 @@ export function TeacherManager({
   };
 
   const onAssignFM = async (data: FormMasterAssignmentInput) => {
-    setIsSubmitting(true);
+    setIsAssigningFM(true);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
@@ -197,12 +199,12 @@ export function TeacherManager({
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to assign Form Master");
     } finally {
-      setIsSubmitting(false);
+      setIsAssigningFM(false);
     }
   };
 
   const onAssignST = async (data: SubjectTeacherAssignmentInput) => {
-    setIsSubmitting(true);
+    setIsAssigningST(true);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
@@ -217,7 +219,7 @@ export function TeacherManager({
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to assign Subject Teacher");
     } finally {
-      setIsSubmitting(false);
+      setIsAssigningST(false);
     }
   };
 
@@ -477,11 +479,18 @@ export function TeacherManager({
 
                 <Button
                   type="submit"
-                  disabled={isSubmitting || !currentTermId}
+                  disabled={isAssigningFM || !currentTermId}
                   size="sm"
                   className="w-full h-7 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                 >
-                  Assign Form Master
+                  {isAssigningFM ? (
+                    <>
+                      <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
+                      Assigning Form Master...
+                    </>
+                  ) : (
+                    "Assign Form Master"
+                  )}
                 </Button>
               </form>
 
@@ -541,11 +550,18 @@ export function TeacherManager({
 
                 <Button
                   type="submit"
-                  disabled={isSubmitting || !currentTermId}
+                  disabled={isAssigningST || !currentTermId}
                   size="sm"
                   className="w-full h-7 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white cursor-pointer"
                 >
-                  Assign Subject Teacher
+                  {isAssigningST ? (
+                    <>
+                      <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
+                      Assigning Subject Teacher...
+                    </>
+                  ) : (
+                    "Assign Subject Teacher"
+                  )}
                 </Button>
               </form>
             </CardContent>

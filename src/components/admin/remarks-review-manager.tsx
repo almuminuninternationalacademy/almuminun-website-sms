@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -102,17 +103,16 @@ export function RemarksReviewManager({
     setSavingStudentId(null);
     if (res.success) {
       setFeedback({ studentId, type: "success", text: "Comment saved!" });
+      toast.success("Admin comment saved.");
       router.refresh();
     } else {
-      setFeedback({ studentId, type: "error", text: res.error ?? "Failed to save comment." });
+      const errMsg = res.error ?? "Failed to save comment.";
+      setFeedback({ studentId, type: "error", text: errMsg });
+      toast.error(errMsg);
     }
   };
 
   const handleReopenAssignment = async (assignmentId: string, subjectName: string) => {
-    if (!confirm(`Are you sure you want to reopen "${subjectName}"? This will unlock scores for the subject teacher and revert term status to scores_pending.`)) {
-      return;
-    }
-
     setReopeningAssignmentId(assignmentId);
     setGeneralFeedback(null);
 
@@ -122,16 +122,14 @@ export function RemarksReviewManager({
 
     setReopeningAssignmentId(null);
     if (res.success) {
-      setGeneralFeedback({
-        type: "success",
-        text: `Assignment for "${subjectName}" reopened successfully. Subject teacher can now edit scores.`,
-      });
+      const msg = `Assignment for "${subjectName}" reopened. Subject teacher can now edit scores.`;
+      setGeneralFeedback({ type: "success", text: msg });
+      toast.success(msg);
       router.refresh();
     } else {
-      setGeneralFeedback({
-        type: "error",
-        text: res.error ?? "Failed to reopen assignment.",
-      });
+      const errMsg = res.error ?? "Failed to reopen assignment.";
+      setGeneralFeedback({ type: "error", text: errMsg });
+      toast.error(errMsg);
     }
   };
 
