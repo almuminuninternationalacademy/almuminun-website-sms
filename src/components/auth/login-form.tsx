@@ -21,6 +21,7 @@ import {
 import { detectParentIdentifier } from "@/lib/auth/phone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -325,10 +326,9 @@ export function LoginForm({
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
+                  <Lock className="absolute left-3 top-2.5 z-10 pointer-events-none h-4 w-4 text-muted-foreground" />
+                  <PasswordInput
                     id="login-parent-password"
-                    type="password"
                     placeholder="••••••••"
                     autoComplete="current-password"
                     className="pl-9 h-10 transition-colors focus-visible:ring-blue-600"
@@ -407,10 +407,9 @@ export function LoginForm({
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
+                  <Lock className="absolute left-3 top-2.5 z-10 pointer-events-none h-4 w-4 text-muted-foreground" />
+                  <PasswordInput
                     id="login-password"
-                    type="password"
                     placeholder="••••••••"
                     autoComplete="current-password"
                     className="pl-9 h-10 transition-colors focus-visible:ring-blue-600"
@@ -597,10 +596,9 @@ export function LoginForm({
                   Master Password (min. 8 chars, 1 uppercase, 1 digit)
                 </Label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
+                  <Lock className="absolute left-3 top-2.5 z-10 pointer-events-none h-4 w-4 text-muted-foreground" />
+                  <PasswordInput
                     id="setup-password"
-                    type="password"
                     placeholder="••••••••"
                     className="pl-9 h-10"
                     disabled={isSubmitting}

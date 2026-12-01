@@ -492,9 +492,3 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
     </Card>
   );
 }
-  );
-}
-  );
-}
-  );
-}

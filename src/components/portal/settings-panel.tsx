@@ -8,7 +8,7 @@ import { changePasswordAction, signOutAction } from "@/lib/auth/actions";
 import type { Profile } from "@/lib/auth/session";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { AlertCircle, CheckCircle2, KeyRound, Loader2, Lock, LogOut, User } from "lucide-react";
@@ -148,10 +148,9 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
                 Current Password
               </Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
+                <Lock className="absolute left-3 top-2.5 z-10 pointer-events-none h-4 w-4 text-muted-foreground" />
+                <PasswordInput
                   id="settings-current-password"
-                  type="password"
                   autoComplete="current-password"
                   className="pl-9 h-9 text-xs"
                   disabled={isSubmitting}
@@ -168,10 +167,9 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
                 New Password
               </Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
+                <Lock className="absolute left-3 top-2.5 z-10 pointer-events-none h-4 w-4 text-muted-foreground" />
+                <PasswordInput
                   id="settings-new-password"
-                  type="password"
                   autoComplete="new-password"
                   className="pl-9 h-9 text-xs"
                   disabled={isSubmitting}
@@ -188,10 +186,9 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
                 Confirm New Password
               </Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
+                <Lock className="absolute left-3 top-2.5 z-10 pointer-events-none h-4 w-4 text-muted-foreground" />
+                <PasswordInput
                   id="settings-confirm-password"
-                  type="password"
                   autoComplete="new-password"
                   className="pl-9 h-9 text-xs"
                   disabled={isSubmitting}

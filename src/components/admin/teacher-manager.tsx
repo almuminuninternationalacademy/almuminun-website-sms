@@ -22,6 +22,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -393,9 +394,8 @@ export function TeacherManager({
                     <Label htmlFor="t-pass" className="text-[11px] font-semibold">
                       Password (min 6)
                     </Label>
-                    <Input
+                    <PasswordInput
                       id="t-pass"
-                      type="password"
                       placeholder="••••••••"
                       className="h-8 text-xs"
                       disabled={isSubmitting}

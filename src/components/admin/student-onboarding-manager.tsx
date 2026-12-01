@@ -784,10 +784,10 @@ export function StudentOnboardingManager({
         details={
           deleteCandidate
             ? [
-                { label: "Student", value: deleteCandidate.full_name },
-                { label: "Admission No.", value: deleteCandidate.admission_number },
-                { label: "Class", value: deleteCandidate.class_name ?? "Unassigned" },
-              ]
+              { label: "Student", value: deleteCandidate.full_name },
+              { label: "Admission No.", value: deleteCandidate.admission_number },
+              { label: "Class", value: deleteCandidate.class_name ?? "Unassigned" },
+            ]
             : undefined
         }
         confirmLabel="Permanently Delete"

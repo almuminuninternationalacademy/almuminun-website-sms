@@ -10,7 +10,7 @@ import {
   completeForcedPasswordChangeAction,
 } from "@/lib/auth/actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, CheckCircle2, Loader2, Lock, ShieldCheck } from "lucide-react";
@@ -101,10 +101,9 @@ export function ResetPasswordForm({
               New Password
             </Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
+              <Lock className="absolute left-3 top-2.5 z-10 pointer-events-none h-4 w-4 text-muted-foreground" />
+              <PasswordInput
                 id="new-password"
-                type="password"
                 placeholder="Min. 8 chars, 1 uppercase, 1 digit"
                 autoComplete="new-password"
                 className="pl-9 h-10"
@@ -122,10 +121,9 @@ export function ResetPasswordForm({
               Confirm New Password
             </Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
+              <Lock className="absolute left-3 top-2.5 z-10 pointer-events-none h-4 w-4 text-muted-foreground" />
+              <PasswordInput
                 id="confirm-password"
-                type="password"
                 placeholder="Re-enter your new password"
                 autoComplete="new-password"
                 className="pl-9 h-10"
