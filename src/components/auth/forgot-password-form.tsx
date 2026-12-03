@@ -116,6 +116,10 @@ export function ForgotPasswordForm() {
             )}
           </Button>
         </form>
+
+        <p className="text-[11px] text-center text-muted-foreground pt-1">
+          If you don&apos;t have an email on your account, contact the school office to reset your password.
+        </p>
       </CardContent>
 
       <CardFooter className="flex items-center justify-center gap-4 border-t border-border/50 pt-4 text-xs">

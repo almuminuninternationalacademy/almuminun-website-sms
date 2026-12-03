@@ -33,7 +33,21 @@ export async function getUserWorkspaces(
     return error ? 0 : count ?? 0;
   };
 
-  return resolveUserWorkspaces(profile.role, userId, activeTermId, countAssignments);
+  const countLinkedChildren = async (parentId: string) => {
+    const { count, error } = await supabase
+      .from("parent_students")
+      .select("id", { count: "exact", head: true })
+      .eq("parent_id", parentId);
+    return error ? 0 : count ?? 0;
+  };
+
+  return resolveUserWorkspaces(
+    profile.role,
+    userId,
+    activeTermId,
+    countAssignments,
+    countLinkedChildren
+  );
 }
 
 export interface WorkspaceContext {

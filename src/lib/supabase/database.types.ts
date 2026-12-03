@@ -348,6 +348,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          linked_by: string | null
           parent_id: string
           relationship: string | null
           student_id: string
@@ -355,6 +356,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          linked_by?: string | null
           parent_id: string
           relationship?: string | null
           student_id: string
@@ -362,11 +364,19 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          linked_by?: string | null
           parent_id?: string
           relationship?: string | null
           student_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "parent_students_linked_by_fkey"
+            columns: ["linked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "parent_students_parent_id_fkey"
             columns: ["parent_id"]
@@ -439,6 +449,7 @@ export type Database = {
           full_name: string
           id: string
           job_title: string | null
+          login_email_is_placeholder: boolean
           must_change_password: boolean
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
@@ -451,6 +462,7 @@ export type Database = {
           full_name: string
           id: string
           job_title?: string | null
+          login_email_is_placeholder?: boolean
           must_change_password?: boolean
           phone?: string | null
           role: Database["public"]["Enums"]["user_role"]
@@ -463,6 +475,7 @@ export type Database = {
           full_name?: string
           id?: string
           job_title?: string | null
+          login_email_is_placeholder?: boolean
           must_change_password?: boolean
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
@@ -855,6 +868,16 @@ export type Database = {
             }
             Returns: boolean
           }
+      batch_assign_subject_teachers: {
+        Args: {
+          p_class_id: string
+          p_mode: string
+          p_section_subject_ids: string[]
+          p_teacher_id: string
+          p_term_id: string
+        }
+        Returns: Json
+      }
       bulk_enroll_students: {
         Args: { p_students: Json }
         Returns: Json

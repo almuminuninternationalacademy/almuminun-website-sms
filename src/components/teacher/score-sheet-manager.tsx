@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import {
   Lock,
   Save,
-  CheckCircle2,
   AlertCircle,
   Loader2,
   Send,
@@ -138,7 +137,8 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
 
   const [isSavingDraft, setIsSavingDraft] = React.useState(false);
   const [isSubmitConfirmOpen, setIsSubmitConfirmOpen] = React.useState(false);
-  const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
+  // Inline blocking card ONLY for the completeness-gate list of incomplete students.
+  const [incompleteWarning, setIncompleteWarning] = React.useState<string | null>(null);
 
   const handleScoreChange = (
     studentId: string,
@@ -198,7 +198,7 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
 
   const handleSaveDraft = async () => {
     setIsSavingDraft(true);
-    setFeedback(null);
+    setIncompleteWarning(null);
 
     const res = await saveScoresDraftAction({
       assignmentId: activeAssignment.id,
@@ -207,17 +207,16 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
 
     setIsSavingDraft(false);
     if (res.success) {
-      setFeedback({ type: "success", text: "Draft scores saved successfully." });
-      toast.success("Draft scores saved.");
+      toast.success(
+        `Saved draft scores for ${activeAssignment.subject_name} (${activeAssignment.class_name}).`
+      );
     } else {
-      const errMsg = res.error ?? "Failed to save draft scores.";
-      setFeedback({ type: "error", text: errMsg });
-      toast.error(errMsg);
+      toast.error(res.error ?? "Failed to save draft scores.", { duration: 8000 });
     }
   };
 
   const handleRequestSubmitScores = () => {
-    setFeedback(null);
+    setIncompleteWarning(null);
 
     // Pre-flight client validation: check for incomplete student scores
     const missing: string[] = [];
@@ -230,8 +229,8 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
 
     if (missing.length > 0) {
       const msg = `Cannot submit scores. All enrolled students must have complete scores (CA1, CA2, and Exam). Missing students: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ` and ${missing.length - 5} more` : ""}.`;
-      setFeedback({ type: "error", text: msg });
-      toast.error("Complete all student scores before submitting.");
+      setIncompleteWarning(msg);
+      toast.error("Complete all student scores before submitting.", { duration: 8000 });
       return;
     }
 
@@ -262,10 +261,7 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
       return { error: submitRes.error ?? "Submission failed." };
     }
 
-    setFeedback({
-      type: "success",
-      text: "Scores successfully submitted! Assignment is now locked for final report generation.",
-    });
+    setIncompleteWarning(null);
     toast.success(
       `Submitted ${activeAssignment.subject_name} (${activeAssignment.subject_code}) scores for ${activeAssignment.class_name}.`
     );
@@ -344,20 +340,11 @@ function ScoreSheetForm({ activeAssignment }: { activeAssignment: AssignmentOpti
           </div>
         )}
 
-        {/* Feedback Banner */}
-        {feedback && (
-          <div
-            className={`p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${feedback.type === "success"
-                ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20"
-                : "bg-red-500/10 text-red-800 dark:text-red-300 border border-red-500/20"
-              }`}
-          >
-            {feedback.type === "success" ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0" />
-            )}
-            <span>{feedback.text}</span>
+        {/* Completeness-Gate Blocking Card (kept inline so teachers can act on missing students) */}
+        {incompleteWarning && (
+          <div className="p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 bg-red-500/10 text-red-800 dark:text-red-300 border border-red-500/20">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{incompleteWarning}</span>
           </div>
         )}
 

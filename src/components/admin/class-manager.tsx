@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { classSchema, type ClassInput } from "@/lib/admin/schema";
 import { createClassAction } from "@/lib/admin/actions";
 import type { Profile } from "@/lib/auth/session";
@@ -39,8 +40,6 @@ export function ClassManager({
 }: ClassManagerProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
 
   const allowedSections: Array<"primary" | "jss" | "sss" | "daarul_quran"> = React.useMemo(() => {
     if (profile.section_scope === "primary") return ["primary"];
@@ -65,24 +64,26 @@ export function ClassManager({
 
   const onSubmit = async (data: ClassInput) => {
     if (!currentSessionId) {
-      setErrorMsg("Please activate an academic session first before creating classes.");
+      toast.error("Please activate an academic session first before creating classes.", {
+        duration: 8000,
+      });
       return;
     }
 
     setIsSubmitting(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
     try {
       const res = await createClassAction(data);
       if (res.error) {
-        setErrorMsg(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else {
-        setSuccessMsg(`Class "${data.name}" successfully created!`);
-        reset({ name: "", academicSection: allowedSections[0], sessionId: currentSessionId });
+        toast.success(`Class "${data.name}" created.`);
+        reset({ name: "", academicSection: data.academicSection, sessionId: currentSessionId });
         router.refresh();
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to create class");
+      toast.error(err instanceof Error ? err.message : "Failed to create class", {
+        duration: 8000,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -90,18 +91,6 @@ export function ClassManager({
 
   return (
     <div className="space-y-6">
-      {/* Messages */}
-      {errorMsg && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-medium">
-          {errorMsg}
-        </div>
-      )}
-      {successMsg && (
-        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-          {successMsg}
-        </div>
-      )}
-
       {/* Grid: Create Form + Classes List */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Create Class Form */}

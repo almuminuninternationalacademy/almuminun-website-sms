@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireRole } from "@/lib/auth/session";
+import { canAdminAccessAcademicSection } from "@/lib/parents/schema";
 import {
   sessionSchema,
   classSchema,
@@ -346,7 +347,7 @@ export async function provisionTeacherAction(input: TeacherProvisionInput): Prom
 export const provisionStaffAction = provisionTeacherAction;
 
 export async function assignFormMasterAction(input: FormMasterAssignmentInput): Promise<ActionResult> {
-  await requireRole(["admin"]);
+  const { profile } = await requireRole(["admin"]);
   const parsed = formMasterAssignmentSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid assignment details" };
@@ -354,6 +355,21 @@ export async function assignFormMasterAction(input: FormMasterAssignmentInput): 
 
   const { teacherId, classId, termId } = parsed.data;
   const supabase = await createClient();
+
+  // Enforce section scope for section-scoped admins
+  const { data: targetClass, error: classErr } = await supabase
+    .from("classes")
+    .select("academic_section")
+    .eq("id", classId)
+    .maybeSingle();
+
+  if (classErr || !targetClass) {
+    return { error: "Selected class not found." };
+  }
+
+  if (!canAdminAccessAcademicSection(profile.section_scope, targetClass.academic_section)) {
+    return { error: "Forbidden: this class is outside your administrative section scope." };
+  }
 
   // class_teachers has UNIQUE(class_id, term_id)
   const { error } = await supabase
@@ -368,12 +384,28 @@ export async function assignFormMasterAction(input: FormMasterAssignmentInput): 
   }
 
   revalidatePath("/portal/admin/teachers");
+  revalidatePath("/portal/admin/staff", "layout");
   return { success: true };
 }
 
 export async function removeFormMasterAction(classTeacherId: string): Promise<ActionResult> {
-  await requireRole(["admin"]);
+  const { profile } = await requireRole(["admin"]);
   const supabase = await createClient();
+
+  const { data: existing, error: fetchErr } = await supabase
+    .from("class_teachers")
+    .select("id, classes(academic_section)")
+    .eq("id", classTeacherId)
+    .maybeSingle();
+
+  if (fetchErr || !existing) {
+    return { error: "Form Master assignment not found." };
+  }
+
+  const cls = Array.isArray(existing.classes) ? existing.classes[0] : existing.classes;
+  if (cls && !canAdminAccessAcademicSection(profile.section_scope, cls.academic_section)) {
+    return { error: "Forbidden: this assignment is outside your administrative section scope." };
+  }
 
   const { error } = await supabase.from("class_teachers").delete().eq("id", classTeacherId);
   if (error) {
@@ -381,13 +413,14 @@ export async function removeFormMasterAction(classTeacherId: string): Promise<Ac
   }
 
   revalidatePath("/portal/admin/teachers");
+  revalidatePath("/portal/admin/staff", "layout");
   return { success: true };
 }
 
 export async function assignSubjectTeacherAction(
   input: SubjectTeacherAssignmentInput
 ): Promise<ActionResult> {
-  await requireRole(["admin"]);
+  const { profile } = await requireRole(["admin"]);
   const parsed = subjectTeacherAssignmentSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid subject assignment" };
@@ -395,6 +428,20 @@ export async function assignSubjectTeacherAction(
 
   const { teacherId, sectionSubjectId, classId, termId } = parsed.data;
   const supabase = await createClient();
+
+  const { data: targetClass, error: classErr } = await supabase
+    .from("classes")
+    .select("academic_section")
+    .eq("id", classId)
+    .maybeSingle();
+
+  if (classErr || !targetClass) {
+    return { error: "Selected class not found." };
+  }
+
+  if (!canAdminAccessAcademicSection(profile.section_scope, targetClass.academic_section)) {
+    return { error: "Forbidden: this class is outside your administrative section scope." };
+  }
 
   // teacher_subject_assignments has UNIQUE(section_subject_id, class_id, term_id)
   const { error } = await supabase
@@ -414,12 +461,28 @@ export async function assignSubjectTeacherAction(
   }
 
   revalidatePath("/portal/admin/teachers");
+  revalidatePath("/portal/admin/staff", "layout");
   return { success: true };
 }
 
 export async function removeSubjectTeacherAction(assignmentId: string): Promise<ActionResult> {
-  await requireRole(["admin"]);
+  const { profile } = await requireRole(["admin"]);
   const supabase = await createClient();
+
+  const { data: existing, error: fetchErr } = await supabase
+    .from("teacher_subject_assignments")
+    .select("id, classes(academic_section)")
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  if (fetchErr || !existing) {
+    return { error: "Subject assignment not found." };
+  }
+
+  const cls = Array.isArray(existing.classes) ? existing.classes[0] : existing.classes;
+  if (cls && !canAdminAccessAcademicSection(profile.section_scope, cls.academic_section)) {
+    return { error: "Forbidden: this assignment is outside your administrative section scope." };
+  }
 
   const { error } = await supabase
     .from("teacher_subject_assignments")
@@ -431,6 +494,7 @@ export async function removeSubjectTeacherAction(assignmentId: string): Promise<
   }
 
   revalidatePath("/portal/admin/teachers");
+  revalidatePath("/portal/admin/staff", "layout");
   return { success: true };
 }
 

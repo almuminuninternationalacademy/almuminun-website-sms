@@ -10,8 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   FileText,
   Save,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   Unlock,
   School,
@@ -79,18 +77,15 @@ export function RemarksReviewManager({
 
   const [savingStudentId, setSavingStudentId] = React.useState<string | null>(null);
   const [reopeningAssignmentId, setReopeningAssignmentId] = React.useState<string | null>(null);
-  const [feedback, setFeedback] = React.useState<{ studentId: string; type: "success" | "error"; text: string } | null>(null);
-  const [generalFeedback, setGeneralFeedback] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const handleCommentChange = (studentId: string, text: string) => {
     if (isPublished) return;
     setCommentsMap((prev) => ({ ...prev, [studentId]: text }));
   };
 
-  const handleSaveComment = async (studentId: string) => {
+  const handleSaveComment = async (studentId: string, studentName: string) => {
     if (isPublished) return;
     setSavingStudentId(studentId);
-    setFeedback(null);
 
     const comment = commentsMap[studentId] ?? "";
     const res = await saveAdminCommentAction({
@@ -102,19 +97,15 @@ export function RemarksReviewManager({
 
     setSavingStudentId(null);
     if (res.success) {
-      setFeedback({ studentId, type: "success", text: "Comment saved!" });
-      toast.success("Admin comment saved.");
+      toast.success(`Saved comment for ${studentName}.`);
       router.refresh();
     } else {
-      const errMsg = res.error ?? "Failed to save comment.";
-      setFeedback({ studentId, type: "error", text: errMsg });
-      toast.error(errMsg);
+      toast.error(res.error ?? "Failed to save comment.", { duration: 8000 });
     }
   };
 
   const handleReopenAssignment = async (assignmentId: string, subjectName: string) => {
     setReopeningAssignmentId(assignmentId);
-    setGeneralFeedback(null);
 
     const res = await reopenSubjectAssignmentAction({
       assignmentId,
@@ -122,14 +113,10 @@ export function RemarksReviewManager({
 
     setReopeningAssignmentId(null);
     if (res.success) {
-      const msg = `Assignment for "${subjectName}" reopened. Subject teacher can now edit scores.`;
-      setGeneralFeedback({ type: "success", text: msg });
-      toast.success(msg);
+      toast.success(`Reopened ${subjectName} for ${className}. Subject teacher can now edit scores.`);
       router.refresh();
     } else {
-      const errMsg = res.error ?? "Failed to reopen assignment.";
-      setGeneralFeedback({ type: "error", text: errMsg });
-      toast.error(errMsg);
+      toast.error(res.error ?? "Failed to reopen assignment.", { duration: 8000 });
     }
   };
 
@@ -171,23 +158,6 @@ export function RemarksReviewManager({
         </CardHeader>
 
         <CardContent className="pt-0 space-y-6">
-          {generalFeedback && (
-            <div
-              className={`p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${
-                generalFeedback.type === "success"
-                  ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20"
-                  : "bg-red-500/10 text-red-800 dark:text-red-300 border border-red-500/20"
-              }`}
-            >
-              {generalFeedback.type === "success" ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-              ) : (
-                <AlertCircle className="h-4 w-4 shrink-0" />
-              )}
-              <span>{generalFeedback.text}</span>
-            </div>
-          )}
-
           {/* Subject Assignments Submission Status Block */}
           <div className="p-3.5 rounded-lg bg-muted/30 border border-border/70 space-y-3">
             <div className="flex items-center justify-between">
@@ -258,7 +228,6 @@ export function RemarksReviewManager({
             ) : (
               students.map((student, idx) => {
                 const isSaving = savingStudentId === student.student_id;
-                const studentFeedback = feedback?.studentId === student.student_id ? feedback : null;
 
                 return (
                   <div
@@ -275,21 +244,6 @@ export function RemarksReviewManager({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        {studentFeedback && (
-                          <span
-                            className={`text-[11px] font-semibold flex items-center gap-1 ${
-                              studentFeedback.type === "success" ? "text-emerald-600" : "text-red-600"
-                            }`}
-                          >
-                            {studentFeedback.type === "success" ? (
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                            ) : (
-                              <AlertCircle className="h-3.5 w-3.5" />
-                            )}
-                            {studentFeedback.text}
-                          </span>
-                        )}
-
                         <Link
                           href={`/portal/admin/reports/${classId}/student/${student.student_id}/print`}
                           target="_blank"
@@ -310,7 +264,7 @@ export function RemarksReviewManager({
                           <Button
                             type="button"
                             size="sm"
-                            onClick={() => handleSaveComment(student.student_id)}
+                            onClick={() => handleSaveComment(student.student_id, student.full_name)}
                             disabled={isSaving}
                             className="h-7 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
                           >

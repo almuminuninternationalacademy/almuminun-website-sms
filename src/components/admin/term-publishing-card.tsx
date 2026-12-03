@@ -9,8 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   Printer,
   Calendar,
@@ -50,14 +48,11 @@ export function TermPublishingCard({
   const [resumptionDate, setResumptionDate] = React.useState(nextTermBegins ?? "");
   const [isPublishConfirmOpen, setIsPublishConfirmOpen] = React.useState(false);
   const [isUnpublishing, setIsUnpublishing] = React.useState(false);
-  const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const isPublished = termStatus === "published";
   const isReady = termStatus === "scores_complete";
 
   const handleConfirmPublish = async () => {
-    setFeedback(null);
-
     const res = await publishTermAction({
       classId,
       termId,
@@ -68,15 +63,12 @@ export function TermPublishingCard({
       return { error: res.error || "Failed to publish term results." };
     }
 
-    const msg = res.message || `Published ${className} (${termName} Term) results.`;
-    setFeedback({ type: "success", text: msg });
-    toast.success(msg);
+    toast.success(res.message || `Published ${className} (${termName} Term) results.`);
     router.refresh();
   };
 
   const handleUnpublish = async () => {
     setIsUnpublishing(true);
-    setFeedback(null);
 
     const res = await unpublishTermAction({
       classId,
@@ -85,14 +77,10 @@ export function TermPublishingCard({
 
     setIsUnpublishing(false);
     if (res.success) {
-      const msg = res.message || `Unpublished ${className} (${termName} Term).`;
-      setFeedback({ type: "success", text: msg });
-      toast.success(msg);
+      toast.success(res.message || `Unpublished ${className} (${termName} Term).`);
       router.refresh();
     } else {
-      const errMsg = res.error || "Failed to unpublish.";
-      setFeedback({ type: "error", text: errMsg });
-      toast.error(errMsg);
+      toast.error(res.error || "Failed to unpublish.", { duration: 8000 });
     }
   };
 
@@ -140,23 +128,6 @@ export function TermPublishingCard({
       </CardHeader>
 
       <CardContent className="p-4 sm:p-5 space-y-4">
-        {feedback && (
-          <div
-            className={`p-3 rounded-lg border text-xs flex items-center gap-2 ${
-              feedback.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-                : "bg-red-50 border-red-200 text-red-900 dark:bg-red-950/40 dark:border-red-800 dark:text-red-200"
-            }`}
-          >
-            {feedback.type === "success" ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-            )}
-            <span>{feedback.text}</span>
-          </div>
-        )}
-
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
           {/* Resumption Date Input */}
           <div className="md:col-span-5 space-y-1.5">

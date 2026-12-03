@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Calendar, CheckCircle2, AlertCircle, Loader2, Save, Sparkles } from "lucide-react";
+import { Calendar, Loader2, Save, Sparkles } from "lucide-react";
 import { upsertAttendanceAction } from "@/lib/teacher/actions";
 import type { AttendanceStatus } from "@/lib/teacher/schema";
 
@@ -51,7 +51,6 @@ export function AttendanceManager({
   });
 
   const [isSaving, setIsSaving] = React.useState(false);
-  const [saveMessage, setSaveMessage] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const handleStatusChange = (studentId: string, status: AttendanceStatus) => {
     setAttendanceMap((prev) => ({ ...prev, [studentId]: status }));
@@ -67,7 +66,6 @@ export function AttendanceManager({
 
   const handleSave = async () => {
     setIsSaving(true);
-    setSaveMessage(null);
 
     const records = students.map((s) => ({
       studentId: s.id,
@@ -83,14 +81,10 @@ export function AttendanceManager({
 
     setIsSaving(false);
     if (res.success) {
-      const msg = `Attendance for ${selectedDate} saved successfully!`;
-      setSaveMessage({ type: "success", text: msg });
-      toast.success(msg);
+      toast.success(`Attendance saved for ${className} (${selectedDate}).`);
       router.refresh();
     } else {
-      const errMsg = res.error ?? "Failed to save attendance.";
-      setSaveMessage({ type: "error", text: errMsg });
-      toast.error(errMsg);
+      toast.error(res.error ?? "Failed to save attendance.", { duration: 8000 });
     }
   };
 
@@ -160,24 +154,6 @@ export function AttendanceManager({
         </CardHeader>
 
         <CardContent className="pt-0 space-y-4">
-          {/* Status Message */}
-          {saveMessage && (
-            <div
-              className={`p-2.5 rounded-lg text-xs font-medium flex items-center gap-2 ${
-                saveMessage.type === "success"
-                  ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20"
-                  : "bg-red-500/10 text-red-800 dark:text-red-300 border border-red-500/20"
-              }`}
-            >
-              {saveMessage.type === "success" ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-              ) : (
-                <AlertCircle className="h-4 w-4 shrink-0" />
-              )}
-              <span>{saveMessage.text}</span>
-            </div>
-          )}
-
           {/* Controls & Summary */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-muted/40 border border-border/60">
             <div className="flex items-center gap-1.5 flex-wrap">

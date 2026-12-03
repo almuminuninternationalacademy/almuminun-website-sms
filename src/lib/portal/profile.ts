@@ -71,6 +71,54 @@ export function formatRoleLabel(role: UserRole): string {
   }
 }
 
+export type SubjectAssignmentStatus =
+  | "not_started"
+  | "draft"
+  | "submitted"
+  | "published";
+
+export function computeSubjectAssignmentStatus(params: {
+  isSubmitted: boolean;
+  isClassPublished: boolean;
+  hasDraftScores: boolean;
+}): SubjectAssignmentStatus {
+  if (params.isClassPublished) return "published";
+  if (params.isSubmitted) return "submitted";
+  if (params.hasDraftScores) return "draft";
+  return "not_started";
+}
+
+export function formatSubjectAssignmentStatus(status: SubjectAssignmentStatus): string {
+  switch (status) {
+    case "published":
+      return "Published";
+    case "submitted":
+      return "Submitted & Locked";
+    case "draft":
+      return "Draft";
+    case "not_started":
+      return "Not Started";
+  }
+}
+
+export function formatProfileDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-NG", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
 export function computeStaffAssignmentSummary(params: {
   role: UserRole;
   hasActiveTerm: boolean;

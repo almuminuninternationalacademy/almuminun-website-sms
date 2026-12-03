@@ -136,11 +136,18 @@ async function runTests() {
     "utf8"
   );
 
+  const provisionSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/parents/provision.ts"),
+    "utf8"
+  );
+
   assert(
-    convertActionsSrc.includes("generateTemporaryPassword") &&
-      convertActionsSrc.includes("must_change_password: true") &&
-      !convertActionsSrc.includes('type: "magiclink"'),
-    "convertApplicationToStudent creates parent with temp password & must_change_password=true (no magiclink)"
+    convertActionsSrc.includes("provisionParentAccount") &&
+      provisionSrc.includes("generateTemporaryPassword") &&
+      provisionSrc.includes("must_change_password: true") &&
+      !convertActionsSrc.includes('type: "magiclink"') &&
+      !provisionSrc.includes('type: "magiclink"'),
+    "convertApplicationToStudent creates parent via provisionParentAccount with temp password & must_change_password=true (no magiclink)"
   );
   assert(
     appsManagerSrc.includes("temporaryPassword") &&

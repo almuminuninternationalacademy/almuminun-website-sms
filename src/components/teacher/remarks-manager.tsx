@@ -9,8 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   MessageSquare,
   Save,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   Lock,
   Sparkles,
@@ -66,7 +64,6 @@ export function RemarksManager({
   });
 
   const [savingStudentId, setSavingStudentId] = React.useState<string | null>(null);
-  const [feedback, setFeedback] = React.useState<{ studentId: string; type: "success" | "error"; text: string } | null>(null);
 
   const handleRemarkChange = (studentId: string, text: string) => {
     if (isPublished) return;
@@ -81,10 +78,9 @@ export function RemarksManager({
     });
   };
 
-  const handleSaveIndividual = async (studentId: string) => {
+  const handleSaveIndividual = async (studentId: string, studentName: string) => {
     if (isPublished) return;
     setSavingStudentId(studentId);
-    setFeedback(null);
 
     const remark = remarksMap[studentId] ?? "";
     const res = await saveFormTeacherRemarkAction({
@@ -96,13 +92,10 @@ export function RemarksManager({
 
     setSavingStudentId(null);
     if (res.success) {
-      setFeedback({ studentId, type: "success", text: "Saved!" });
-      toast.success("Term remark saved.");
+      toast.success(`Saved term remark for ${studentName}.`);
       router.refresh();
     } else {
-      const errMsg = res.error ?? "Failed to save.";
-      setFeedback({ studentId, type: "error", text: errMsg });
-      toast.error(errMsg);
+      toast.error(res.error ?? "Failed to save remark.", { duration: 8000 });
     }
   };
 
@@ -175,7 +168,6 @@ export function RemarksManager({
             <div className="space-y-3">
               {students.map((student, idx) => {
                 const isStudentSaving = savingStudentId === student.student_id;
-                const studentFeedback = feedback?.studentId === student.student_id ? feedback : null;
 
                 return (
                   <div
@@ -192,26 +184,11 @@ export function RemarksManager({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        {studentFeedback && (
-                          <span
-                            className={`text-[11px] font-semibold flex items-center gap-1 ${
-                              studentFeedback.type === "success" ? "text-emerald-600" : "text-red-600"
-                            }`}
-                          >
-                            {studentFeedback.type === "success" ? (
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                            ) : (
-                              <AlertCircle className="h-3.5 w-3.5" />
-                            )}
-                            {studentFeedback.text}
-                          </span>
-                        )}
-
                         {!isPublished && (
                           <Button
                             type="button"
                             size="sm"
-                            onClick={() => handleSaveIndividual(student.student_id)}
+                            onClick={() => handleSaveIndividual(student.student_id, student.full_name)}
                             disabled={isStudentSaving}
                             className="h-7 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                           >

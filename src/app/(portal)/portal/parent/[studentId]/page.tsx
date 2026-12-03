@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireRole, getCurrentUser } from "@/lib/auth/session";
+import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getStudentReportCardData } from "@/lib/reports/actions";
 import { ChildRecordView, type AttendanceRecordItem } from "@/components/parent/child-record-view";
@@ -11,30 +11,22 @@ interface PageProps {
   }>;
 }
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Child Academic Record | Parent Portal",
   description: "View child attendance register, continuous assessment results, and download official report cards.",
 };
 
 export default async function ChildDetailPage({ params }: PageProps) {
-  await requireRole(["parent", "admin"]);
+  const { user, profile } = await requireAuth();
   const { studentId } = await params;
-  const user = await getCurrentUser();
   const supabase = await createClient();
 
-  if (!user) {
-    notFound();
-  }
-
-  // 1. Security Check: verify parent linkage unless caller is administrator
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
+  // 1. Security Check: verify parent_students linkage for all non-admin callers
+  //    (pure parents AND teacher-parents must be linked to this student; unlinking yields immediate 404).
   let relationship = "Parent/Guardian";
-  if (profile?.role === "parent") {
+  if (profile.role !== "admin") {
     const { data: link, error: linkError } = await supabase
       .from("parent_students")
       .select("relationship")

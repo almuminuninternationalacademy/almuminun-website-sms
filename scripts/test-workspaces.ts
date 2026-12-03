@@ -174,7 +174,7 @@ async function runTests() {
   console.log("\n[Group 3] Sidebar Link Scoping per Active Workspace:");
 
   const adminNav = getSidebarNav("admin", "admin");
-  assert(adminNav.links.length === 8, "Admin workspace sidebar has all 8 admin links");
+  assert(adminNav.links.length === 9, "Admin workspace sidebar has all 9 admin links");
   assert(
     adminNav.links.every((l) => l.href.startsWith("/portal/admin")),
     "Admin workspace sidebar contains only /portal/admin* links"
@@ -218,10 +218,10 @@ async function runTests() {
   );
 
   assert(
-    getNavItemsForWorkspace("admin").length === 8 &&
+    getNavItemsForWorkspace("admin").length === 9 &&
       getNavItemsForWorkspace("form_master").length === 4 &&
       getNavItemsForWorkspace("subject_teacher").length === 2,
-    "getNavItemsForWorkspace returns exact link counts (8 Admin, 4 FM, 2 ST)"
+    "getNavItemsForWorkspace returns exact link counts (9 Admin, 4 FM, 2 ST)"
   );
 
   // ----------------------------------------------------

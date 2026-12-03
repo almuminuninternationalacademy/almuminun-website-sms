@@ -4,6 +4,7 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { subjectSchema, type SubjectInput } from "@/lib/admin/schema";
 import {
   createSubjectAction,
@@ -65,8 +66,6 @@ export function SubjectCatalogManager({
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSeeding, setIsSeeding] = React.useState(false);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [catalogSearch, setCatalogSearch] = React.useState("");
   const [editingTarget, setEditingTarget] = React.useState<{
     subjectId: string;
@@ -109,19 +108,19 @@ export function SubjectCatalogManager({
 
   const onCreateSubject = async (data: SubjectInput) => {
     setIsSubmitting(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
     try {
       const res = await createSubjectAction(data);
       if (res.error) {
-        setErrorMsg(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else {
-        setSuccessMsg(`Subject "${data.name}" (${data.abbreviation.toUpperCase()}) added to master catalog!`);
+        toast.success(`Subject "${data.name}" (${data.abbreviation.toUpperCase()}) added to master catalog.`);
         resetSubjectForm();
         router.refresh();
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to create subject");
+      toast.error(err instanceof Error ? err.message : "Failed to create subject", {
+        duration: 8000,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -129,18 +128,18 @@ export function SubjectCatalogManager({
 
   const onSeedDefault = async () => {
     setIsSeeding(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
     try {
       const res = await seedDefaultCatalogAction();
       if (res.error) {
-        setErrorMsg(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else {
-        setSuccessMsg("Successfully seeded Al-Muminun master catalog and section offerings!");
+        toast.success("Seeded Al-Muminun master catalog and section offerings.");
         router.refresh();
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to seed catalog");
+      toast.error(err instanceof Error ? err.message : "Failed to seed catalog", {
+        duration: 8000,
+      });
     } finally {
       setIsSeeding(false);
     }
@@ -148,13 +147,13 @@ export function SubjectCatalogManager({
 
   const onAddOffering = async () => {
     if (!selectedSubjectId) {
-      setErrorMsg("Please select a subject from the catalog to add to this section.");
+      toast.error("Please select a subject from the catalog to add to this section.", {
+        duration: 8000,
+      });
       return;
     }
 
     setIsSubmitting(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
     try {
       const res = await addSectionOfferingAction({
         academicSection: selectedSection,
@@ -162,38 +161,39 @@ export function SubjectCatalogManager({
       });
 
       if (res.error) {
-        setErrorMsg(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else {
-        setSuccessMsg(`Subject successfully offered in ${selectedSection.toUpperCase()} section!`);
+        const subName = subjects.find((s) => s.id === selectedSubjectId)?.name ?? "Subject";
+        toast.success(`${subName} added to ${selectedSection.toUpperCase()} offerings.`);
         setSelectedSubjectId("");
         router.refresh();
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to add section offering");
+      toast.error(err instanceof Error ? err.message : "Failed to add section offering", {
+        duration: 8000,
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const onToggleOffering = async (id: string, currentStatus: boolean, code: string) => {
-    setErrorMsg(null);
-    setSuccessMsg(null);
     try {
       const res = await toggleSectionOfferingAction(id, !currentStatus);
       if (res.error) {
-        setErrorMsg(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else {
-        setSuccessMsg(`Offering ${code} set to ${!currentStatus ? "ACTIVE" : "INACTIVE"}.`);
+        toast.success(`Offering ${code} set to ${!currentStatus ? "ACTIVE" : "INACTIVE"}.`);
         router.refresh();
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to update offering status");
+      toast.error(err instanceof Error ? err.message : "Failed to update offering status", {
+        duration: 8000,
+      });
     }
   };
 
   const startEditSubject = (subjectId: string, currentName: string, context: string) => {
-    setErrorMsg(null);
-    setSuccessMsg(null);
     setEditingTarget({ subjectId, context });
     setEditingName(currentName);
   };
@@ -206,25 +206,25 @@ export function SubjectCatalogManager({
   const saveEditSubject = async (subjectId: string) => {
     const trimmed = editingName.trim();
     if (trimmed.length < 2) {
-      setErrorMsg("Subject name must be at least 2 characters.");
+      toast.error("Subject name must be at least 2 characters.", { duration: 8000 });
       return;
     }
 
     setIsSavingEdit(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
     try {
       const res = await updateSubjectNameAction({ subjectId, name: trimmed });
       if (res.error) {
-        setErrorMsg(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else {
-        setSuccessMsg(`Subject renamed to "${trimmed}".`);
+        toast.success(`Subject renamed to "${trimmed}".`);
         setEditingTarget(null);
         setEditingName("");
         router.refresh();
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to update subject name");
+      toast.error(err instanceof Error ? err.message : "Failed to update subject name", {
+        duration: 8000,
+      });
     } finally {
       setIsSavingEdit(false);
     }
@@ -238,18 +238,6 @@ export function SubjectCatalogManager({
 
   return (
     <div className="space-y-6">
-      {/* Alert Messages */}
-      {errorMsg && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-medium">
-          {errorMsg}
-        </div>
-      )}
-      {successMsg && (
-        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-          {successMsg}
-        </div>
-      )}
-
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-gradient-to-r from-blue-900/10 via-indigo-900/10 to-transparent border border-blue-500/20">
         <div className="space-y-0.5">

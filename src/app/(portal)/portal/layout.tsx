@@ -61,7 +61,13 @@ export default async function PortalLayout({
           </span>
         </div>
       </footer>
-      <Toaster richColors position="top-right" />
+      <Toaster
+        richColors
+        closeButton
+        duration={4000}
+        offset={{ top: 72, right: 16 }}
+        mobileOffset={{ top: 72, left: 12, right: 12 }}
+      />
     </div>
   );
 }

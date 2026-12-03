@@ -39,6 +39,7 @@ const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>>
   classes: School,
   teachers: Users,
   admissions: GraduationCap,
+  parents: HeartHandshake,
   reports: FileCheck2,
   homeroom: Home,
   attendance: CalendarCheck,

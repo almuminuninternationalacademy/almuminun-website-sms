@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient as createDirectClient, type AuthUser } from "@supabase/supabase-js";
+import { createClient as createDirectClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireRole } from "@/lib/auth/session";
-import { generateTemporaryPassword } from "@/lib/auth/password";
-import { normalizeNigerianPhone } from "@/lib/auth/phone";
+import { provisionParentAccount } from "@/lib/parents/provision";
+import { normalizeRelationship } from "@/lib/parents/schema";
 
 export interface ConvertApplicationInput {
   applicationId: string;
@@ -39,8 +39,10 @@ export async function convertApplicationToStudent(
   input: ConvertApplicationInput
 ): Promise<ConvertApplicationResult> {
   // 1. Role verification: caller must be administrator
+  let callerUserId: string | null = null;
   try {
-    await requireRole(["admin"]);
+    const { user } = await requireRole(["admin"]);
+    callerUserId = user.id;
   } catch (authError) {
     // In standalone script / test environments without cookie headers, require service role key
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -83,54 +85,56 @@ export async function convertApplicationToStudent(
     };
   }
 
-  // Validate parent email
+  // Validate parent email (optional if phone is valid, still required if override is non-empty)
   const targetEmail = (overrideParentEmail || application.parent_email || "").trim().toLowerCase();
-  if (!targetEmail || !targetEmail.includes("@")) {
+  if (targetEmail && !targetEmail.includes("@")) {
     return {
       success: false,
-      error: "A valid parent email address is required to establish parent portal access.",
+      error: "Please enter a valid parent email address.",
     };
   }
 
-  // 3. Atomically generate admission number AND scan existing auth users in parallel
-  const findExistingAuthUser = async (): Promise<{ user?: AuthUser; error?: string }> => {
-    const perPage = 1_000;
-    for (let page = 1; ; page += 1) {
-      const { data: userList, error: listError } = await adminClient.auth.admin.listUsers({
-        page,
-        perPage,
-      });
-      if (listError) {
-        return { error: listError.message };
-      }
-      const match = userList.users.find((u) => u.email?.toLowerCase() === targetEmail);
-      if (match) return { user: match };
-      if (userList.users.length < perPage || page * perPage >= userList.total) {
-        return {};
-      }
-    }
-  };
+  // 3. Provision or reuse parent account via shared service (matches on normalized phone OR email)
+  const provisioned = await provisionParentAccount({
+    fullName: application.parent_full_name,
+    phone: application.parent_phone,
+    email: targetEmail || null,
+    createdBy: callerUserId,
+  });
 
-  const [{ data: admissionNumber, error: admError }, authLookup] = await Promise.all([
-    adminClient.rpc("generate_admission_number", { p_year: enrollmentYear }),
-    findExistingAuthUser(),
-  ]);
+  if (!provisioned.success || !provisioned.data) {
+    return {
+      success: false,
+      error: provisioned.error || "Failed to provision parent account.",
+    };
+  }
+
+  const {
+    parentId,
+    isNew,
+    temporaryPassword = null,
+    normalizedPhone: canonicalParentPhone,
+    displayEmail,
+  } = provisioned.data;
+  const isExistingParent = !isNew;
+
+  // 4. Atomically generate admission number from database sequence
+  const { data: admissionNumber, error: admError } = await adminClient.rpc(
+    "generate_admission_number",
+    { p_year: enrollmentYear }
+  );
 
   if (admError || !admissionNumber) {
+    if (isNew) {
+      await adminClient.auth.admin.deleteUser(parentId);
+    }
     return {
       success: false,
       error: `Failed to generate admission number: ${admError?.message || "Sequence error"}`,
     };
   }
 
-  if (authLookup.error) {
-    return {
-      success: false,
-      error: `Auth service check failed: ${authLookup.error}`,
-    };
-  }
-
-  // 4. Insert student record into students table
+  // 5. Insert student record into students table
   const { data: newStudent, error: studentInsertError } = await adminClient
     .from("students")
     .insert({
@@ -143,126 +147,42 @@ export async function convertApplicationToStudent(
     .single();
 
   if (studentInsertError || !newStudent) {
+    if (isNew) {
+      await adminClient.auth.admin.deleteUser(parentId);
+    }
     return {
       success: false,
       error: `Failed to insert student record: ${studentInsertError?.message || "Unknown database error"}`,
     };
   }
 
-  // 5. Parent Account Creation or Sibling Linking
-  let parentId: string;
-  let isExistingParent = false;
-  let temporaryPassword: string | null = null;
-
   try {
-    const existingAuthUser = authLookup.user;
-
-    if (existingAuthUser) {
-      parentId = existingAuthUser.id;
-      isExistingParent = true;
-
-      const canonicalPhone =
-        normalizeNigerianPhone(application.parent_phone) ?? application.parent_phone.trim();
-
-      // Verify or upsert the profiles record for this parent
-      const { data: existingProfile } = await adminClient
-        .from("profiles")
-        .select("id, role")
-        .eq("id", parentId)
-        .single();
-
-      if (!existingProfile) {
-        const { error: profileInsertErr } = await adminClient.from("profiles").upsert(
-          {
-            id: parentId,
-            full_name: application.parent_full_name,
-            phone: canonicalPhone,
-            role: "parent",
-          },
-          { onConflict: "id" }
-        );
-        if (profileInsertErr) {
-          await adminClient.from("students").delete().eq("id", newStudent.id);
-          return {
-            success: false,
-            error: `Failed to create parent profile: ${profileInsertErr.message}`,
-          };
-        }
-      }
-    } else {
-      const canonicalPhone =
-        normalizeNigerianPhone(application.parent_phone) ?? application.parent_phone.trim();
-
-      // Create new Auth user with confirmed email and auto-generated temporary password
-      temporaryPassword = generateTemporaryPassword();
-      const { data: newAuthData, error: createAuthError } =
-        await adminClient.auth.admin.createUser({
-          email: targetEmail,
-          password: temporaryPassword,
-          email_confirm: true,
-          app_metadata: {
-            role: "parent",
-            must_change_password: true,
-          },
-          user_metadata: {
-            role: "parent",
-            full_name: application.parent_full_name,
-            phone: canonicalPhone,
-          },
-        });
-
-      if (createAuthError || !newAuthData.user) {
-        // Clean up created student to prevent orphaned record
-        await adminClient.from("students").delete().eq("id", newStudent.id);
-        return {
-          success: false,
-          error: `Parent account creation failed: ${createAuthError?.message || "Auth error"}`,
-        };
-      }
-
-      parentId = newAuthData.user.id;
-
-      // Create or update matching profiles record (handles trigger-created profile)
-      // Force password change on first login.
-      let { error: profileUpsertErr } = await adminClient.from("profiles").upsert(
-        {
-          id: parentId,
-          full_name: application.parent_full_name,
-          phone: canonicalPhone,
-          role: "parent",
-          must_change_password: true,
-        },
-        { onConflict: "id" }
-      );
-
-      if (profileUpsertErr && profileUpsertErr.message.includes("must_change_password")) {
-        const retry = await adminClient.from("profiles").upsert(
-          {
-            id: parentId,
-            full_name: application.parent_full_name,
-            phone: canonicalPhone,
-            role: "parent",
-          },
-          { onConflict: "id" }
-        );
-        profileUpsertErr = retry.error;
-      }
-
-      if (profileUpsertErr) {
-        // Rollback both student and auth user
-        await adminClient.from("students").delete().eq("id", newStudent.id);
-        await adminClient.auth.admin.deleteUser(parentId);
-        return {
-          success: false,
-          error: `Failed to initialize parent profile row: ${profileUpsertErr.message}`,
-        };
-      }
-    }
-
     // 6 & 7. Link parent to student and mark application admitted in parallel
-    const relLabel = relationship?.trim() || "Parent/Guardian";
-    const [{ error: linkError }, { error: updateAppError }] = await Promise.all([
+    const relLabel = normalizeRelationship(relationship);
+    const linkPayload = {
+      parent_id: parentId,
+      student_id: newStudent.id,
+      relationship: relLabel,
+      ...(callerUserId ? { linked_by: callerUserId } : {}),
+    };
+
+    const [linkRes, { error: updateAppError }] = await Promise.all([
       adminClient
+        .from("parent_students")
+        .upsert(linkPayload, { onConflict: "parent_id,student_id" }),
+      adminClient
+        .from("applications")
+        .update({
+          status: "admitted",
+          converted_student_id: newStudent.id,
+          parent_email: displayEmail || targetEmail || null,
+        })
+        .eq("id", applicationId),
+    ]);
+
+    let linkError = linkRes.error;
+    if (linkError && linkError.message.includes("linked_by")) {
+      const retry = await adminClient
         .from("parent_students")
         .upsert(
           {
@@ -271,18 +191,15 @@ export async function convertApplicationToStudent(
             relationship: relLabel,
           },
           { onConflict: "parent_id,student_id" }
-        ),
-      adminClient
-        .from("applications")
-        .update({
-          status: "admitted",
-          converted_student_id: newStudent.id,
-          parent_email: targetEmail,
-        })
-        .eq("id", applicationId),
-    ]);
+        );
+      linkError = retry.error;
+    }
 
     if (linkError) {
+      await adminClient.from("students").delete().eq("id", newStudent.id);
+      if (isNew) {
+        await adminClient.auth.admin.deleteUser(parentId);
+      }
       return {
         success: false,
         error: `Failed to link student to parent in parent_students: ${linkError.message}`,
@@ -297,12 +214,10 @@ export async function convertApplicationToStudent(
     try {
       revalidatePath("/portal/admin/applications");
       revalidatePath("/portal/admin/students");
+      revalidatePath("/portal/admin/parents");
     } catch {
       // Ignored outside Next.js request lifecycle
     }
-
-    const canonicalParentPhone =
-      normalizeNigerianPhone(application.parent_phone) ?? application.parent_phone.trim();
 
     return {
       success: true,
@@ -312,7 +227,7 @@ export async function convertApplicationToStudent(
         studentName: newStudent.full_name,
         parentId,
         parentName: application.parent_full_name,
-        parentEmail: targetEmail,
+        parentEmail: displayEmail ?? "",
         parentPhone: canonicalParentPhone,
         temporaryPassword,
         isExistingParent,

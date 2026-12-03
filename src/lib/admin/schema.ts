@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { passwordPolicySchema } from "@/lib/auth/schema";
 
 export const sessionSchema = z.object({
   label: z
@@ -51,7 +52,7 @@ export type SectionOfferingInput = z.infer<typeof sectionOfferingSchema>;
 export const teacherProvisionSchema = z.object({
   fullName: z.string().min(3, "Full name must be at least 3 characters"),
   email: z.string().email("Valid email address required"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: passwordPolicySchema,
   phone: z.string().optional(),
   role: z.enum(["teacher", "admin"]),
   jobTitle: z.string().optional(),
@@ -78,6 +79,18 @@ export const subjectTeacherAssignmentSchema = z.object({
 });
 
 export type SubjectTeacherAssignmentInput = z.infer<typeof subjectTeacherAssignmentSchema>;
+
+export const batchSubjectAssignmentSchema = z.object({
+  teacherId: z.string().uuid("Please select a teacher"),
+  classId: z.string().uuid("Please select a class"),
+  termId: z.string().uuid("Active term is required"),
+  sectionSubjectIds: z
+    .array(z.string().uuid("Invalid section subject ID"))
+    .min(1, "Select at least one subject"),
+  mode: z.enum(["check", "overwrite", "unassigned_only"]),
+});
+
+export type BatchSubjectAssignmentInput = z.infer<typeof batchSubjectAssignmentSchema>;
 
 export const studentOnboardingSchema = z.object({
   fullName: z.string().min(3, "Full name must be at least 3 characters"),

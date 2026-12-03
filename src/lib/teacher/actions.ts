@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth, requireRole } from "@/lib/auth/session";
 import { getGradeAndRemark } from "@/lib/reports/engine";
+import { canAdminAccessAcademicSection } from "@/lib/parents/schema";
 import {
   attendanceBatchSchema,
   scoreBatchSchema,
@@ -227,13 +228,32 @@ export async function reopenSubjectAssignmentAction(
   rawInput: ReopenAssignmentInput
 ): Promise<ActionResult> {
   try {
-    await requireRole(["admin"]);
+    const { profile } = await requireRole(["admin"]);
     const parse = reopenAssignmentSchema.safeParse(rawInput);
     if (!parse.success) {
       return { success: false, error: parse.error.issues[0]?.message ?? "Invalid input" };
     }
     const input = parse.data;
     const supabase = await createClient();
+
+    // Enforce section scope for section-scoped admins
+    const { data: existing, error: fetchErr } = await supabase
+      .from("teacher_subject_assignments")
+      .select("id, classes(academic_section)")
+      .eq("id", input.assignmentId)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      return { success: false, error: "Subject assignment not found." };
+    }
+
+    const cls = Array.isArray(existing.classes) ? existing.classes[0] : existing.classes;
+    if (cls && !canAdminAccessAcademicSection(profile.section_scope, cls.academic_section)) {
+      return {
+        success: false,
+        error: "Forbidden: this assignment is outside your administrative section scope.",
+      };
+    }
 
     const { error: rpcErr } = await supabase.rpc("reopen_subject_assignment", {
       p_assignment_id: input.assignmentId,
@@ -246,6 +266,7 @@ export async function reopenSubjectAssignmentAction(
     revalidatePath("/portal/teacher/scores");
     revalidatePath("/portal/admin/reports");
     revalidatePath("/portal/admin/teachers");
+    revalidatePath("/portal/admin/staff", "layout");
     return { success: true };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to reopen assignment" };

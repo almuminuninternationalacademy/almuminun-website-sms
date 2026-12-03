@@ -1,11 +1,17 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { formatRelationshipLabel } from "@/lib/parents/schema";
+import {
+  LinkParentToStudentDialog,
+  type StudentForParentLink,
+} from "@/components/admin/parents/link-parent-dialog";
 import {
   studentOnboardingSchema,
   type StudentOnboardingInput,
@@ -35,6 +41,7 @@ import {
   Trash2,
   Check,
   X,
+  Link2,
 } from "lucide-react";
 
 interface ClassOption {
@@ -51,6 +58,11 @@ interface StudentDirectoryItem {
   class_name: string | null;
   academic_section: string | null;
   enrolled_subject_count: number;
+  linked_parents?: Array<{
+    parentId: string;
+    fullName: string;
+    relationship: string;
+  }>;
 }
 
 interface StudentOnboardingManagerProps {
@@ -66,8 +78,6 @@ export function StudentOnboardingManager({
 }: StudentOnboardingManagerProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [editingStudentId, setEditingStudentId] = React.useState<string | null>(null);
   const [editingStudentName, setEditingStudentName] = React.useState("");
@@ -75,6 +85,7 @@ export function StudentOnboardingManager({
   const [classFilter, setClassFilter] = React.useState("");
   const [isBulkConfirmOpen, setIsBulkConfirmOpen] = React.useState(false);
   const [deleteCandidate, setDeleteCandidate] = React.useState<StudentDirectoryItem | null>(null);
+  const [linkStudent, setLinkStudent] = React.useState<StudentForParentLink | null>(null);
 
   // Individual Entry Form
   const {
@@ -101,24 +112,21 @@ export function StudentOnboardingManager({
 
   const onIndividualSubmit = async (data: StudentOnboardingInput) => {
     setIsSubmitting(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
     try {
       const res = await enrollStudentAction(data);
       if (res.error) {
-        setErrorMsg(res.error);
-        toast.error(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else if (res.data) {
-        const msg = `Student "${data.fullName}" enrolled! Admission Number: ${res.data.admissionNumber}`;
-        setSuccessMsg(msg);
-        toast.success(msg);
+        toast.success(
+          `Enrolled ${data.fullName} — Admission Number: ${res.data.admissionNumber}.`
+        );
         resetIndividual({ fullName: "", classId: data.classId, enrollmentYear: data.enrollmentYear });
         router.refresh();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to enroll student";
-      setErrorMsg(msg);
-      toast.error(msg);
+      toast.error(err instanceof Error ? err.message : "Failed to enroll student", {
+        duration: 8000,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -220,10 +228,9 @@ export function StudentOnboardingManager({
 
   const handleRequestBulkImport = () => {
     if (validBulkRows.length === 0) {
-      setErrorMsg("No valid student rows to import.");
+      toast.error("No valid student rows to import.", { duration: 8000 });
       return;
     }
-    setErrorMsg(null);
     setIsBulkConfirmOpen(true);
   };
 
@@ -238,9 +245,6 @@ export function StudentOnboardingManager({
       classMapByName[c.name] = c.id;
     }
 
-    setErrorMsg(null);
-    setSuccessMsg(null);
-
     const payload: BulkStudentRow[] = validBulkRows.map((r) => ({
       fullName: r.fullName,
       className: r.className,
@@ -252,9 +256,9 @@ export function StudentOnboardingManager({
       return { error: res.error };
     }
     if (res.data) {
-      const msg = `Successfully imported ${res.data.insertedCount} students with permanent admission numbers.`;
-      setSuccessMsg(msg);
-      toast.success(msg);
+      toast.success(
+        `Imported ${res.data.insertedCount} students with permanent admission numbers.`
+      );
       setCsvText("");
       setParsedRows([]);
       router.refresh();
@@ -263,15 +267,11 @@ export function StudentOnboardingManager({
 
   const handleConfirmDeleteStudent = async () => {
     if (!deleteCandidate) return;
-    setErrorMsg(null);
-    setSuccessMsg(null);
     const res = await deleteStudentAction({ studentId: deleteCandidate.id });
     if (res.error) {
       return { error: res.error };
     }
-    const msg = `Deleted ${deleteCandidate.full_name} (${deleteCandidate.admission_number}).`;
-    setSuccessMsg(msg);
-    toast.success(msg);
+    toast.success(`Deleted ${deleteCandidate.full_name} (${deleteCandidate.admission_number}).`);
     setDeleteCandidate(null);
     router.refresh();
   };
@@ -299,18 +299,6 @@ export function StudentOnboardingManager({
 
   return (
     <div className="space-y-6">
-      {/* Alert Messages */}
-      {errorMsg && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-medium">
-          {errorMsg}
-        </div>
-      )}
-      {successMsg && (
-        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-          {successMsg}
-        </div>
-      )}
-
       {/* Main Tabs */}
       <Tabs defaultValue="individual" className="w-full">
         <TabsList className="w-full max-w-md grid grid-cols-2 h-9 mb-4">
@@ -503,21 +491,21 @@ export function StudentOnboardingManager({
                                           void (async () => {
                                             const trimmed = editingStudentName.trim();
                                             if (trimmed.length < 2) {
-                                              setErrorMsg("Student name must be at least 2 characters.");
+                                              toast.error("Student name must be at least 2 characters.", {
+                                                duration: 8000,
+                                              });
                                               return;
                                             }
                                             setBusyStudentId(s.id);
-                                            setErrorMsg(null);
-                                            setSuccessMsg(null);
                                             try {
                                               const res = await updateStudentNameAction({
                                                 studentId: s.id,
                                                 fullName: trimmed,
                                               });
                                               if (res.error) {
-                                                setErrorMsg(res.error);
+                                                toast.error(res.error, { duration: 8000 });
                                               } else {
-                                                setSuccessMsg(`Updated student name to "${trimmed}".`);
+                                                toast.success(`Updated student name to "${trimmed}".`);
                                                 setEditingStudentId(null);
                                                 setEditingStudentName("");
                                                 router.refresh();
@@ -543,21 +531,21 @@ export function StudentOnboardingManager({
                                       onClick={async () => {
                                         const trimmed = editingStudentName.trim();
                                         if (trimmed.length < 2) {
-                                          setErrorMsg("Student name must be at least 2 characters.");
+                                          toast.error("Student name must be at least 2 characters.", {
+                                            duration: 8000,
+                                          });
                                           return;
                                         }
                                         setBusyStudentId(s.id);
-                                        setErrorMsg(null);
-                                        setSuccessMsg(null);
                                         try {
                                           const res = await updateStudentNameAction({
                                             studentId: s.id,
                                             fullName: trimmed,
                                           });
                                           if (res.error) {
-                                            setErrorMsg(res.error);
+                                            toast.error(res.error, { duration: 8000 });
                                           } else {
-                                            setSuccessMsg(`Updated student name to "${trimmed}".`);
+                                            toast.success(`Updated student name to "${trimmed}".`);
                                             setEditingStudentId(null);
                                             setEditingStudentName("");
                                             router.refresh();
@@ -593,6 +581,27 @@ export function StudentOnboardingManager({
                               <p className="text-[11px] text-muted-foreground">
                                 Class: <span className="font-medium text-foreground">{s.class_name || "Unassigned"}</span> • Admitted: {s.enrollment_year}
                               </p>
+                              <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                                {(s.linked_parents ?? []).length === 0 ? (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] font-semibold bg-amber-500/10 text-amber-800 border-amber-500/30"
+                                  >
+                                    No parent linked
+                                  </Badge>
+                                ) : (
+                                  (s.linked_parents ?? []).map((p) => (
+                                    <Link key={p.parentId} href={`/portal/admin/parents/${p.parentId}`}>
+                                      <Badge
+                                        variant="secondary"
+                                        className="text-[10px] hover:bg-blue-500/15 transition-colors"
+                                      >
+                                        {p.fullName} ({formatRelationshipLabel(p.relationship)})
+                                      </Badge>
+                                    </Link>
+                                  ))
+                                )}
+                              </div>
                             </div>
 
                             {!isEditing && (
@@ -603,11 +612,29 @@ export function StudentOnboardingManager({
                                 <Button
                                   type="button"
                                   size="sm"
+                                  variant="outline"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    setLinkStudent({
+                                      id: s.id,
+                                      fullName: s.full_name,
+                                      admissionNumber: s.admission_number,
+                                      className: s.class_name || "Unassigned",
+                                      existingParents: s.linked_parents ?? [],
+                                    })
+                                  }
+                                  className="h-7 px-2 text-[10.5px] font-semibold text-[#1E3A8A] border-blue-200 hover:bg-blue-50 cursor-pointer gap-1"
+                                  aria-label={`Link parent for ${s.full_name}`}
+                                >
+                                  <Link2 className="h-3 w-3" />
+                                  <span>Link parent</span>
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
                                   variant="ghost"
                                   disabled={isBusy}
                                   onClick={() => {
-                                    setErrorMsg(null);
-                                    setSuccessMsg(null);
                                     setEditingStudentId(s.id);
                                     setEditingStudentName(s.full_name);
                                   }}
@@ -794,6 +821,11 @@ export function StudentOnboardingManager({
         variant="destructive"
         requireTypedText={deleteCandidate?.admission_number}
         onConfirm={handleConfirmDeleteStudent}
+      />
+
+      <LinkParentToStudentDialog
+        student={linkStudent}
+        onClose={() => setLinkStudent(null)}
       />
     </div>
   );

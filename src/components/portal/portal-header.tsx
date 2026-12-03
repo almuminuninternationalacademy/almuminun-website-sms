@@ -13,6 +13,7 @@ import {
   type UserWorkspaces,
   type WorkspaceId,
 } from "@/lib/portal/workspaces";
+import { formatParentEmailDisplay } from "@/lib/parents/schema";
 import { WorkspaceSwitcher } from "@/components/portal/workspace-switcher";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -179,7 +180,11 @@ export function PortalHeader({
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-semibold leading-none">{profile.full_name}</p>
-                    <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
+                    <p className="text-xs leading-none text-muted-foreground">
+                      {profile.role === "parent"
+                        ? formatParentEmailDisplay(userEmail, profile.login_email_is_placeholder)
+                        : userEmail}
+                    </p>
                     <div className="pt-1.5 flex items-center gap-1.5">
                       <Badge variant="secondary" className="text-[10px] uppercase font-semibold">
                         {profile.role}

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ListChecks, AlertCircle, Info, Loader2, Check } from "lucide-react";
+import { ListChecks, Info, Loader2, Check } from "lucide-react";
 import { toggleStudentEnrollmentAction } from "@/lib/teacher/actions";
 
 export interface GridSubject {
@@ -54,12 +54,10 @@ export function EnrollmentGridManager({
     });
 
     const [togglingKey, setTogglingKey] = React.useState<string | null>(null);
-    const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
     const handleToggle = async (studentId: string, sectionSubjectId: string) => {
         const key = `${studentId}-${sectionSubjectId}`;
         setTogglingKey(key);
-        setErrorMessage(null);
 
         const currentSet = enrollmentMap[studentId] || new Set();
         const currentlyActive = currentSet.has(sectionSubjectId);
@@ -90,11 +88,17 @@ export function EnrollmentGridManager({
                 else reverted.delete(sectionSubjectId);
                 return { ...prev, [studentId]: reverted };
             });
-            const errMsg = res.error ?? "Failed to update enrollment.";
-            setErrorMessage(errMsg);
-            toast.error(errMsg);
+            toast.error(res.error ?? "Failed to update enrollment.", { duration: 8000 });
         } else {
-            toast.success(nextActive ? "Student re-enrolled in subject." : "Subject dropped for student.");
+            const studentName =
+                students.find((s) => s.student_id === studentId)?.full_name ?? "Student";
+            const subjectCode =
+                subjects.find((sub) => sub.id === sectionSubjectId)?.code ?? "subject";
+            toast.success(
+                nextActive
+                    ? `Re-enrolled ${studentName} in ${subjectCode}.`
+                    : `Dropped ${subjectCode} for ${studentName}.`
+            );
             router.refresh();
         }
     };
@@ -132,13 +136,6 @@ export function EnrollmentGridManager({
                             </p>
                         </div>
                     </div>
-
-                    {errorMessage && (
-                        <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-800 dark:text-red-300 flex items-center gap-2">
-                            <AlertCircle className="h-4 w-4 shrink-0" />
-                            <span>{errorMessage}</span>
-                        </div>
-                    )}
 
                     {students.length === 0 || subjects.length === 0 ? (
                         <div className="p-8 text-center text-xs text-muted-foreground">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Shield, School, BookOpen } from "lucide-react";
+import { Shield, School, BookOpen, HeartHandshake } from "lucide-react";
 import {
   WORKSPACE_META,
   listWorkspaces,
@@ -16,6 +16,7 @@ const WORKSPACE_ICONS: Record<WorkspaceId, React.ComponentType<{ className?: str
   admin: Shield,
   form_master: School,
   subject_teacher: BookOpen,
+  parent: HeartHandshake,
 };
 
 interface WorkspaceTabsProps {

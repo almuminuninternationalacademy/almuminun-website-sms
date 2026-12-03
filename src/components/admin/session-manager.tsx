@@ -39,8 +39,6 @@ export function SessionManager({
 }: SessionManagerProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [pendingTermSwitch, setPendingTermSwitch] = React.useState<{
     sessionId: string;
     termId: string;
@@ -64,24 +62,19 @@ export function SessionManager({
 
   const onSubmit = async (data: SessionInput) => {
     setIsSubmitting(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
     try {
       const res = await createSessionAction(data);
       if (res.error) {
-        setErrorMsg(res.error);
-        toast.error(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else {
-        const msg = `Academic Session "${data.label}" successfully created!`;
-        setSuccessMsg(msg);
-        toast.success(msg);
+        toast.success(`Academic Session "${data.label}" created.`);
         reset();
         router.refresh();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to create session";
-      setErrorMsg(msg);
-      toast.error(msg);
+      toast.error(err instanceof Error ? err.message : "Failed to create session", {
+        duration: 8000,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -89,8 +82,6 @@ export function SessionManager({
 
   const handleConfirmActivateTerm = async () => {
     if (!pendingTermSwitch) return;
-    setErrorMsg(null);
-    setSuccessMsg(null);
 
     const { sessionId, termId, termName, sessionLabel } = pendingTermSwitch;
     const res = await setActiveSessionAndTermAction(sessionId, termId);
@@ -98,9 +89,7 @@ export function SessionManager({
       return { error: res.error };
     }
 
-    const msg = `Active session switched to ${sessionLabel} (${termName.toUpperCase()} TERM).`;
-    setSuccessMsg(msg);
-    toast.success(msg);
+    toast.success(`Active session switched to ${sessionLabel} (${termName.toUpperCase()} TERM).`);
     setPendingTermSwitch(null);
     router.refresh();
   };
@@ -151,18 +140,6 @@ export function SessionManager({
           )}
         </CardContent>
       </Card>
-
-      {/* Messages */}
-      {errorMsg && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-medium">
-          {errorMsg}
-        </div>
-      )}
-      {successMsg && (
-        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-          {successMsg}
-        </div>
-      )}
 
       {/* Grid: Create Session + Sessions List */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

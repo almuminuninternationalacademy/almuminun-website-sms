@@ -75,7 +75,7 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
       (fm?.profiles as { full_name: string } | null)?.full_name ?? null;
   }
 
-  // Fetch all students in this class
+  // Fetch all students in this class including linked parents
   const { data: rawStudents } = await supabase
     .from("students")
     .select(`
@@ -86,6 +86,13 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
       student_subject_enrollments (
         id,
         is_active
+      ),
+      parent_students (
+        parent_id,
+        relationship,
+        profiles:parent_id (
+          full_name
+        )
       )
     `)
     .eq("class_id", classId)
@@ -97,12 +104,25 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
       id: string;
       is_active: boolean;
     }>;
+    const rawParentLinks = (s.parent_students ?? []) as unknown as Array<{
+      parent_id: string;
+      relationship: string | null;
+      profiles: { full_name: string } | Array<{ full_name: string }> | null;
+    }>;
     return {
       id: s.id,
       admission_number: s.admission_number,
       full_name: s.full_name,
       enrollment_year: s.enrollment_year,
       enrolled_subject_count: enrollments.filter((e) => e.is_active !== false).length,
+      linked_parents: rawParentLinks.map((pl) => {
+        const prof = Array.isArray(pl.profiles) ? pl.profiles[0] : pl.profiles;
+        return {
+          parentId: pl.parent_id,
+          fullName: prof?.full_name ?? "Parent",
+          relationship: pl.relationship ?? "parent",
+        };
+      }),
     };
   });
 

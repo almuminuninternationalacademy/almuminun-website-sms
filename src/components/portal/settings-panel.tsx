@@ -3,15 +3,17 @@
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/auth/schema";
 import { changePasswordAction, signOutAction } from "@/lib/auth/actions";
 import type { Profile } from "@/lib/auth/session";
+import { formatParentEmailDisplay } from "@/lib/parents/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle2, KeyRound, Loader2, Lock, LogOut, User } from "lucide-react";
+import { KeyRound, Loader2, Lock, LogOut, User } from "lucide-react";
 
 interface SettingsPanelProps {
   profile: Profile;
@@ -21,8 +23,6 @@ interface SettingsPanelProps {
 export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSigningOut, startSignOut] = React.useTransition();
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
 
   const handleSignOut = () => {
     startSignOut(async () => {
@@ -46,19 +46,17 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
 
   const onSubmit = async (data: ChangePasswordInput) => {
     setIsSubmitting(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
 
     try {
       const res = await changePasswordAction(data);
       if (res.error) {
-        setErrorMessage(res.error);
+        toast.error(res.error, { duration: 8000 });
       } else {
-        setSuccessMessage(res.message || "Your password has been changed successfully.");
+        toast.success(res.message || "Your password has been changed successfully.");
         reset();
       }
     } catch {
-      setErrorMessage("Failed to update password. Please try again.");
+      toast.error("Failed to update password. Please try again.", { duration: 8000 });
     } finally {
       setIsSubmitting(false);
     }
@@ -91,7 +89,11 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
           </div>
           <div>
             <span className="text-muted-foreground block">Email Address</span>
-            <span className="font-semibold text-foreground">{userEmail || "—"}</span>
+            <span className="font-semibold text-foreground">
+              {profile.role === "parent"
+                ? formatParentEmailDisplay(userEmail, profile.login_email_is_placeholder)
+                : userEmail || "—"}
+            </span>
           </div>
           {(profile.role === "parent" || profile.phone) && (
             <div>
@@ -128,20 +130,6 @@ export function SettingsPanel({ profile, userEmail }: SettingsPanelProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {errorMessage && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          {successMessage && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{successMessage}</span>
-            </div>
-          )}
-
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 max-w-md">
             <div className="space-y-1.5">
               <Label htmlFor="settings-current-password" className="text-xs font-semibold">

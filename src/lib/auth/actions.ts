@@ -26,6 +26,7 @@ import {
 import { detectParentIdentifier } from "./phone";
 import { checkRateLimit } from "./rate-limit";
 import { checkInitialSetupRequired, requireAuth } from "./session";
+import { isPlaceholderParentEmail } from "@/lib/parents/schema";
 
 export interface AuthActionResult {
   error?: string;
@@ -68,8 +69,9 @@ async function clearMustChangePasswordFlag(userId: string): Promise<void> {
 }
 
 /**
- * Resolves a parent account's auth email from a canonical Nigerian phone number
+ * Resolves a parent-capable account's auth email from a canonical Nigerian phone number
  * strictly server-side using the service role key. Never returns the email to clients.
+ * Eligible accounts: role === 'parent', OR staff (teacher/admin) with ≥1 linked child in parent_students.
  */
 async function resolveParentEmailByPhone(normalizedPhone: string): Promise<string | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -83,12 +85,24 @@ async function resolveParentEmailByPhone(normalizedPhone: string): Promise<strin
 
   const { data: profile } = await adminClient
     .from("profiles")
-    .select("id")
-    .eq("role", "parent")
+    .select("id, role")
     .eq("phone", normalizedPhone)
     .maybeSingle();
 
   if (!profile?.id) return null;
+
+  if (profile.role !== "parent") {
+    if (profile.role !== "teacher" && profile.role !== "admin") {
+      return null;
+    }
+    const { count } = await adminClient
+      .from("parent_students")
+      .select("id", { count: "exact", head: true })
+      .eq("parent_id", profile.id);
+    if (!count || count <= 0) {
+      return null;
+    }
+  }
 
   const { data: userData } = await adminClient.auth.admin.getUserById(profile.id);
   const email = userData?.user?.email?.trim().toLowerCase();
@@ -107,8 +121,8 @@ async function resolvePostLoginRedirect(
 
   const mustChange = Boolean(
     profile?.must_change_password ||
-      (user.app_metadata?.must_change_password === true &&
-        profile?.must_change_password !== false)
+    (user.app_metadata?.must_change_password === true &&
+      profile?.must_change_password !== false)
   );
 
   if (mustChange) {
@@ -145,13 +159,24 @@ export async function loginAction(input: LoginInput): Promise<AuthActionResult> 
     return { error: error?.message || "Invalid email or password" };
   }
 
+  // Staff login entry point always lands in the staff workspace (clear any prior 'parent' cookie)
+  try {
+    const cookieStore = await cookies();
+    if (cookieStore.get(WORKSPACE_COOKIE)?.value === "parent") {
+      cookieStore.delete(WORKSPACE_COOKIE);
+    }
+  } catch {
+    // Safe outside Next.js request lifecycle
+  }
+
   return resolvePostLoginRedirect(supabase, data.user);
 }
 
 /**
  * Parent portal login supporting either email or Nigerian phone number + password.
- * Phone -> email resolution happens strictly server-side; unknown phone numbers
- * and wrong passwords return the exact same generic error (no enumeration leak).
+ * Phone -> email resolution happens strictly server-side; unknown phone numbers,
+ * staff without linked children, and wrong passwords all return the exact same
+ * generic error (no enumeration leak).
  */
 export async function parentLoginAction(input: ParentLoginInput): Promise<AuthActionResult> {
   const parsed = parentLoginSchema.safeParse(input);
@@ -190,7 +215,53 @@ export async function parentLoginAction(input: ParentLoginInput): Promise<AuthAc
     return { error: GENERIC_INVALID_CREDENTIALS_MESSAGE };
   }
 
-  return resolvePostLoginRedirect(supabase, data.user);
+  // Verify the signed-in user actually holds the Parent workspace:
+  // role === 'parent', OR staff (teacher/admin) with ≥1 linked child in parent_students.
+  const [{ data: profile }, { count: linkedCount }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("role, must_change_password")
+      .eq("id", data.user.id)
+      .single(),
+    supabase
+      .from("parent_students")
+      .select("id", { count: "exact", head: true })
+      .eq("parent_id", data.user.id),
+  ]);
+
+  const targetRole =
+    profile?.role || (data.user.app_metadata?.role as string | undefined);
+  const hasParentAccess = targetRole === "parent" || (linkedCount ?? 0) > 0;
+
+  if (!hasParentAccess) {
+    // Staff without linked children get the exact same generic error (no enumeration)
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: GENERIC_INVALID_CREDENTIALS_MESSAGE };
+  }
+
+  // Parent login entry point lands in the Parent workspace (remembered via cookie)
+  try {
+    const cookieStore = await cookies();
+    cookieStore.set(WORKSPACE_COOKIE, "parent", {
+      path: "/",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  } catch {
+    // Safe outside Next.js request lifecycle
+  }
+
+  const mustChange = Boolean(
+    profile?.must_change_password ||
+    (data.user.app_metadata?.must_change_password === true &&
+      profile?.must_change_password !== false)
+  );
+
+  if (mustChange) {
+    return { success: true, redirectTo: "/change-password" };
+  }
+
+  return { success: true, redirectTo: "/portal/parent" };
 }
 
 export async function initialAdminSetupAction(
@@ -317,7 +388,7 @@ export async function requestPasswordResetAction(
         ? detected.value
         : await resolveParentEmailByPhone(detected.value);
 
-    if (targetEmail) {
+    if (targetEmail && !isPlaceholderParentEmail(targetEmail)) {
       const supabase = await createClient();
       await supabase.auth.resetPasswordForEmail(targetEmail, {
         redirectTo: `${siteUrl}/api/auth/callback?next=/reset-password`,

@@ -11,27 +11,33 @@
  * what navigation a user is shown and where they land.
  */
 
-export type WorkspaceId = "admin" | "form_master" | "subject_teacher";
+export type WorkspaceId = "admin" | "form_master" | "subject_teacher" | "parent";
 
 export interface UserWorkspaces {
   hasAdminRole: boolean;
   hasFormMasterRole: boolean;
   hasSubjectTeacherRole: boolean;
+  hasParentRole?: boolean;
 }
 
 export type StaffRole = "admin" | "teacher" | "parent";
 
 /**
- * Display + tie-break order. Admin first (explicit requirement); Form Master
- * before Subject Teacher because Form Master duties (morning attendance) are
- * daily, whereas scoresheets are end-of-term work.
+ * Display + tie-break order. Admin first; Form Master before Subject Teacher;
+ * Parent ("My Children") derived from ≥1 row in parent_students.
  */
-export const WORKSPACE_ORDER: readonly WorkspaceId[] = ["admin", "form_master", "subject_teacher"];
+export const WORKSPACE_ORDER: readonly WorkspaceId[] = [
+  "admin",
+  "form_master",
+  "subject_teacher",
+  "parent",
+];
 
 export const WORKSPACE_META: Record<WorkspaceId, { label: string; homeHref: string }> = {
   admin: { label: "Admin", homeHref: "/portal/admin" },
   form_master: { label: "Form Master", homeHref: "/portal/teacher/homeroom" },
   subject_teacher: { label: "Subject Teacher", homeHref: "/portal/teacher/subjects" },
+  parent: { label: "My Children", homeHref: "/portal/parent" },
 };
 
 /** Non-HttpOnly UI preference; always re-validated against held roles on read. */
@@ -48,6 +54,7 @@ export type NavIconKey =
   | "classes"
   | "teachers"
   | "admissions"
+  | "parents"
   | "reports"
   | "homeroom"
   | "attendance"
@@ -71,6 +78,7 @@ const ADMIN_NAV: readonly WorkspaceNavLink[] = [
   { title: "Classes & Sections", href: "/portal/admin/classes", icon: "classes" },
   { title: "Teacher Assignments", href: "/portal/admin/teachers", icon: "teachers" },
   { title: "Student Admissions", href: "/portal/admin/students", icon: "admissions" },
+  { title: "Parents", href: "/portal/admin/parents", icon: "parents" },
   { title: "Reports & Publishing", href: "/portal/admin/reports", icon: "reports" },
 ];
 
@@ -86,15 +94,16 @@ const SUBJECT_TEACHER_NAV: readonly WorkspaceNavLink[] = [
   { title: "CA & Exam Scoresheets", href: "/portal/teacher/scores", icon: "scoresheets" },
 ];
 
+export const PARENT_NAV: readonly WorkspaceNavLink[] = [
+  { title: "My Children", href: "/portal/parent", icon: "children" },
+];
+
 const NAV_BY_WORKSPACE: Record<WorkspaceId, readonly WorkspaceNavLink[]> = {
   admin: ADMIN_NAV,
   form_master: FORM_MASTER_NAV,
   subject_teacher: SUBJECT_TEACHER_NAV,
+  parent: PARENT_NAV,
 };
-
-export const PARENT_NAV: readonly WorkspaceNavLink[] = [
-  { title: "My Children", href: "/portal/parent", icon: "children" },
-];
 
 export const UNASSIGNED_TEACHER_NAV: readonly WorkspaceNavLink[] = [
   { title: "Teacher Overview", href: UNASSIGNED_TEACHER_HREF, icon: "dashboard" },
@@ -109,6 +118,7 @@ export function listWorkspaces(workspaces: UserWorkspaces): WorkspaceId[] {
     admin: workspaces.hasAdminRole,
     form_master: workspaces.hasFormMasterRole,
     subject_teacher: workspaces.hasSubjectTeacherRole,
+    parent: Boolean(workspaces.hasParentRole),
   };
   return WORKSPACE_ORDER.filter((id) => held[id]);
 }
@@ -143,6 +153,7 @@ export function getSidebarNav(role: StaffRole, activeWorkspace: WorkspaceId | nu
     admin: "Administration",
     form_master: "Form Master Workspace",
     subject_teacher: "Subject Teacher Workspace",
+    parent: "Parent Portal",
   };
   return { heading: headings[activeWorkspace], links: NAV_BY_WORKSPACE[activeWorkspace] };
 }
@@ -203,7 +214,11 @@ export function resolveTeachingLandingPath(
   workspaces: UserWorkspaces,
   lastActive?: string | null
 ): string | null {
-  const teaching: UserWorkspaces = { ...workspaces, hasAdminRole: false };
+  const teaching: UserWorkspaces = {
+    ...workspaces,
+    hasAdminRole: false,
+    hasParentRole: false,
+  };
   const primary = resolvePrimaryWorkspace(teaching, lastActive);
   return primary ? WORKSPACE_META[primary].homeHref : null;
 }
@@ -211,12 +226,17 @@ export function resolveTeachingLandingPath(
 /**
  * Middleware guard: non-admins may not enter /portal/admin/*. Admins are never
  * blocked from teacher routes; those pages and RLS enforce assignment scope.
+ * /portal/admin/staff/* is allowed through so the page renders a branded 404
+ * for non-admins (no enumeration / role-leak redirect).
  */
 export function resolveAdminGuardRedirect(pathname: string, role: string | undefined): string | null {
   if (!matchesRoute(pathname, "/portal/admin")) {
     return null;
   }
   if (!role || role === "admin") {
+    return null;
+  }
+  if (matchesRoute(pathname, "/portal/admin/staff")) {
     return null;
   }
   if (role === "teacher") return "/portal/teacher";
@@ -234,27 +254,52 @@ export type AssignmentTable = "class_teachers" | "teacher_subject_assignments";
 /** Counts a user's rows in an assignment table for a term. Injected for testability. */
 export type AssignmentCounter = (table: AssignmentTable, userId: string, termId: string) => Promise<number>;
 
+/** Counts how many children are linked to a user in parent_students. */
+export type LinkedChildrenCounter = (userId: string) => Promise<number>;
+
 export async function resolveUserWorkspaces(
   role: StaffRole,
   userId: string,
   activeTermId: string | null,
-  countAssignments: AssignmentCounter
+  countAssignments: AssignmentCounter,
+  countLinkedChildren?: LinkedChildrenCounter
 ): Promise<UserWorkspaces> {
   const hasAdminRole = role === "admin";
 
-  // Parents never hold teaching roles; without an active term no assignment is current.
-  if (role === "parent" || !activeTermId) {
-    return { hasAdminRole, hasFormMasterRole: false, hasSubjectTeacherRole: false };
+  // Pure parents only ever hold the Parent workspace (no staff workspaces, no switcher).
+  if (role === "parent") {
+    return {
+      hasAdminRole: false,
+      hasFormMasterRole: false,
+      hasSubjectTeacherRole: false,
+      hasParentRole: true,
+    };
   }
 
-  const [formMasterCount, subjectTeacherCount] = await Promise.all([
+  const linkedChildrenPromise = countLinkedChildren
+    ? countLinkedChildren(userId)
+    : Promise.resolve(0);
+
+  if (!activeTermId) {
+    const linkedCount = await linkedChildrenPromise;
+    return {
+      hasAdminRole,
+      hasFormMasterRole: false,
+      hasSubjectTeacherRole: false,
+      hasParentRole: linkedCount > 0,
+    };
+  }
+
+  const [formMasterCount, subjectTeacherCount, linkedCount] = await Promise.all([
     countAssignments("class_teachers", userId, activeTermId),
     countAssignments("teacher_subject_assignments", userId, activeTermId),
+    linkedChildrenPromise,
   ]);
 
   return {
     hasAdminRole,
     hasFormMasterRole: formMasterCount > 0,
     hasSubjectTeacherRole: subjectTeacherCount > 0,
+    hasParentRole: linkedCount > 0,
   };
 }

@@ -18,7 +18,7 @@ export default async function AdminStudentsPage() {
     .select("id, name, academic_section")
     .order("name", { ascending: true });
 
-  // Query students with class and subject enrollment count
+  // Query students with class, subject enrollment count, and linked parents
   const { data: rawStudents } = await supabase
     .from("students")
     .select(`
@@ -33,6 +33,13 @@ export default async function AdminStudentsPage() {
       ),
       student_subject_enrollments (
         id
+      ),
+      parent_students (
+        parent_id,
+        relationship,
+        profiles:parent_id (
+          full_name
+        )
       )
     `)
     .order("created_at", { ascending: false });
@@ -40,6 +47,11 @@ export default async function AdminStudentsPage() {
   type RawStudentType = NonNullable<typeof rawStudents>[number];
   const students = (rawStudents ?? []).map((s: RawStudentType) => {
     const cls = s.classes as { name: string; academic_section: string } | null;
+    const rawParentLinks = (s.parent_students ?? []) as unknown as Array<{
+      parent_id: string;
+      relationship: string | null;
+      profiles: { full_name: string } | Array<{ full_name: string }> | null;
+    }>;
     return {
       id: s.id,
       admission_number: s.admission_number,
@@ -48,6 +60,14 @@ export default async function AdminStudentsPage() {
       class_name: cls?.name ?? null,
       academic_section: cls?.academic_section ?? null,
       enrolled_subject_count: (s.student_subject_enrollments as Array<{ id: string }>)?.length ?? 0,
+      linked_parents: rawParentLinks.map((pl) => {
+        const prof = Array.isArray(pl.profiles) ? pl.profiles[0] : pl.profiles;
+        return {
+          parentId: pl.parent_id,
+          fullName: prof?.full_name ?? "Parent",
+          relationship: pl.relationship ?? "parent",
+        };
+      }),
     };
   });
 

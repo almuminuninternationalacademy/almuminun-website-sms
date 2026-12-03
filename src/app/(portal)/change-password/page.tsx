@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import { requireAuth } from "@/lib/auth/session";
+import { getSafeParentEmail } from "@/lib/parents/schema";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 export const metadata: Metadata = {
@@ -32,7 +33,14 @@ export default async function ForcedChangePasswordPage() {
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <ResetPasswordForm mode="forced" userEmail={user.email ?? undefined} />
+        <ResetPasswordForm
+          mode="forced"
+          userEmail={
+            profile.role === "parent"
+              ? getSafeParentEmail(user.email, profile.login_email_is_placeholder) ?? undefined
+              : user.email ?? undefined
+          }
+        />
       </main>
 
       <footer className="w-full px-6 py-4 text-center text-[11px] text-slate-500">

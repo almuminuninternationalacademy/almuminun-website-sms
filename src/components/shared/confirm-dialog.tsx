@@ -16,6 +16,11 @@ export type ConfirmDialogVariant = "default" | "destructive";
 
 export type ConfirmActionOutcome = { error?: string } | void;
 
+export interface ConfirmDialogSecondaryAction {
+  label: string;
+  onClick: () => Promise<ConfirmActionOutcome>;
+}
+
 export interface ConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -27,6 +32,12 @@ export interface ConfirmDialogProps {
   variant?: ConfirmDialogVariant;
   requireTypedText?: string;
   onConfirm: () => Promise<ConfirmActionOutcome>;
+  /** Optional custom content rendered inside the dialog body (e.g. conflict lists). */
+  children?: React.ReactNode;
+  /** Optional secondary async action button (e.g. "Assign unassigned only"). */
+  secondaryAction?: ConfirmDialogSecondaryAction;
+  /** Disable the primary confirm button independently (e.g. when all rows are blocked). */
+  disableConfirm?: boolean;
 }
 
 /** Pure helper exported for deterministic unit tests */
@@ -61,8 +72,12 @@ export function ConfirmDialog({
   variant = "default",
   requireTypedText,
   onConfirm,
+  children,
+  secondaryAction,
+  disableConfirm = false,
 }: ConfirmDialogProps) {
   const [isPending, setIsPending] = React.useState(false);
+  const [pendingTarget, setPendingTarget] = React.useState<"primary" | "secondary" | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [typedValue, setTypedValue] = React.useState("");
   const cancelButtonRef = React.useRef<HTMLButtonElement | null>(null);
@@ -71,6 +86,7 @@ export function ConfirmDialog({
     setErrorMessage(null);
     setTypedValue("");
     setIsPending(false);
+    setPendingTarget(null);
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -82,22 +98,28 @@ export function ConfirmDialog({
     onOpenChange(nextOpen);
   };
 
-  const canConfirm = canSubmitConfirmDialog({
-    isPending,
-    requireTypedText,
-    typedValue,
-  });
+  const canConfirm =
+    !disableConfirm &&
+    canSubmitConfirmDialog({
+      isPending,
+      requireTypedText,
+      typedValue,
+    });
 
-  const handleConfirmClick = async () => {
-    if (!canConfirm) return;
+  const runAction = async (
+    target: "primary" | "secondary",
+    action: () => Promise<ConfirmActionOutcome>
+  ) => {
     setIsPending(true);
+    setPendingTarget(target);
     setErrorMessage(null);
 
     try {
-      const outcome = await onConfirm();
+      const outcome = await action();
       if (outcome && typeof outcome === "object" && outcome.error) {
         setErrorMessage(outcome.error);
         setIsPending(false);
+        setPendingTarget(null);
         return;
       }
       resetTransientState();
@@ -107,7 +129,18 @@ export function ConfirmDialog({
         err instanceof Error ? err.message : "An unexpected error occurred. Please try again."
       );
       setIsPending(false);
+      setPendingTarget(null);
     }
+  };
+
+  const handleConfirmClick = async () => {
+    if (!canConfirm) return;
+    await runAction("primary", onConfirm);
+  };
+
+  const handleSecondaryClick = async () => {
+    if (isPending || !secondaryAction) return;
+    await runAction("secondary", secondaryAction.onClick);
   };
 
   const isDestructive = variant === "destructive";
@@ -172,6 +205,9 @@ export function ConfirmDialog({
               </div>
             )}
 
+            {/* Optional Custom Body Content */}
+            {children}
+
             {/* Optional Typed Text Confirmation Gate */}
             {requireTypedText !== undefined && (
               <div className="space-y-1.5">
@@ -222,6 +258,25 @@ export function ConfirmDialog({
             >
               {cancelLabel}
             </Button>
+            {secondaryAction && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isPending}
+                onClick={handleSecondaryClick}
+                className="h-9 text-xs font-semibold gap-1.5 cursor-pointer"
+              >
+                {isPending && pendingTarget === "secondary" && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                <span>
+                  {isPending && pendingTarget === "secondary"
+                    ? "Processing..."
+                    : secondaryAction.label}
+                </span>
+              </Button>
+            )}
             <Button
               type="button"
               size="sm"
@@ -229,8 +284,12 @@ export function ConfirmDialog({
               onClick={handleConfirmClick}
               className={`h-9 ${getConfirmButtonClass(variant)}`}
             >
-              {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>{isPending ? "Processing..." : confirmLabel}</span>
+              {isPending && pendingTarget === "primary" && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
+              <span>
+                {isPending && pendingTarget === "primary" ? "Processing..." : confirmLabel}
+              </span>
             </Button>
           </div>
         </AlertDialogPrimitive.Popup>

@@ -5,46 +5,48 @@ import { TeacherManager } from "@/components/admin/teacher-manager";
 
 export const metadata: Metadata = {
   title: "Teacher Management & Assignments | Al-Muminun School",
-  description: "Provision teachers and manage per-term Form Master and Subject Teacher assignments.",
+  description:
+    "Provision teachers and manage per-term Form Master and Subject Teacher assignments.",
 };
 
 export default async function AdminTeachersPage() {
-  await requireRole(["admin"]);
+  const { profile } = await requireRole(["admin"]);
   const supabase = await createClient();
 
-  // Find active term
-  const { data: currentTerm } = await supabase
-    .from("terms")
-    .select("id, name, session_id, sessions(label)")
-    .eq("is_current", true)
-    .single();
+  // Round 1 (parallel): active term, staff roster, classes, active section_subjects
+  const [termRes, teachersRes, classesRes, sectionSubjectsRes] = await Promise.all([
+    supabase
+      .from("terms")
+      .select("id, name, session_id, sessions(label)")
+      .eq("is_current", true)
+      .maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("id, full_name, role, job_title, section_scope")
+      .in("role", ["teacher", "admin"])
+      .order("full_name", { ascending: true }),
+    supabase
+      .from("classes")
+      .select("id, name, academic_section")
+      .order("name", { ascending: true }),
+    supabase
+      .from("section_subjects")
+      .select(`
+        id,
+        code,
+        academic_section,
+        subjects (
+          name
+        )
+      `)
+      .eq("is_active", true)
+      .order("code", { ascending: true }),
+  ]);
 
-  // Query all staff (teachers and administrators)
-  const { data: rawTeachers } = await supabase
-    .from("profiles")
-    .select("id, full_name, role, job_title, section_scope")
-    .in("role", ["teacher", "admin"])
-    .order("full_name", { ascending: true });
-
-  // Query classes
-  const { data: rawClasses } = await supabase
-    .from("classes")
-    .select("id, name, academic_section")
-    .order("name", { ascending: true });
-
-  // Query section subjects
-  const { data: rawSectionSubjects } = await supabase
-    .from("section_subjects")
-    .select(`
-      id,
-      code,
-      academic_section,
-      subjects (
-        name
-      )
-    `)
-    .eq("is_active", true)
-    .order("code", { ascending: true });
+  const currentTerm = termRes.data;
+  const rawTeachers = teachersRes.data;
+  const rawClasses = classesRes.data;
+  const rawSectionSubjects = sectionSubjectsRes.data;
 
   type RawSecSubj = NonNullable<typeof rawSectionSubjects>[number];
   const sectionSubjects = (rawSectionSubjects ?? []).map((ss: RawSecSubj) => ({
@@ -54,7 +56,6 @@ export default async function AdminTeachersPage() {
     subject_name: (ss.subjects as { name: string })?.name ?? "Subject",
   }));
 
-  // Query Form Masters for active term
   type FormMasterRecord = {
     id: string;
     teacher_id: string;
@@ -65,7 +66,6 @@ export default async function AdminTeachersPage() {
   };
   let formMasters: FormMasterRecord[] = [];
 
-  // Query Subject Teachers for active term
   type SubjectTeacherRecord = {
     id: string;
     teacher_id: string;
@@ -76,28 +76,61 @@ export default async function AdminTeachersPage() {
     class_name: string;
     subject_code: string;
     subject_name: string;
+    is_submitted: boolean;
   };
   let subjectTeachers: SubjectTeacherRecord[] = [];
+  let publishedClassIds: string[] = [];
 
   if (currentTerm) {
-    const { data: rawFM } = await supabase
-      .from("class_teachers")
-      .select(`
-        id,
-        teacher_id,
-        class_id,
-        term_id,
-        profiles (
-          full_name
-        ),
-        classes (
-          name
-        )
-      `)
-      .eq("term_id", currentTerm.id);
+    // Round 2 (parallel): Form Masters, Subject Teachers (with is_submitted), and Published classes
+    const [fmRes, stRes, ctsRes] = await Promise.all([
+      supabase
+        .from("class_teachers")
+        .select(`
+          id,
+          teacher_id,
+          class_id,
+          term_id,
+          profiles (
+            full_name
+          ),
+          classes (
+            name
+          )
+        `)
+        .eq("term_id", currentTerm.id),
+      supabase
+        .from("teacher_subject_assignments")
+        .select(`
+          id,
+          teacher_id,
+          section_subject_id,
+          class_id,
+          term_id,
+          is_submitted,
+          profiles:profiles!teacher_subject_assignments_teacher_id_fkey (
+            full_name
+          ),
+          classes (
+            name
+          ),
+          section_subjects (
+            code,
+            subjects (
+              name
+            )
+          )
+        `)
+        .eq("term_id", currentTerm.id),
+      supabase
+        .from("class_term_status")
+        .select("class_id")
+        .eq("term_id", currentTerm.id)
+        .eq("status", "published"),
+    ]);
 
-    type RawFMType = NonNullable<typeof rawFM>[number];
-    formMasters = (rawFM ?? []).map((fm: RawFMType) => ({
+    type RawFMType = NonNullable<typeof fmRes.data>[number];
+    formMasters = (fmRes.data ?? []).map((fm: RawFMType) => ({
       id: fm.id,
       teacher_id: fm.teacher_id,
       class_id: fm.class_id,
@@ -106,44 +139,28 @@ export default async function AdminTeachersPage() {
       class_name: (fm.classes as { name: string })?.name ?? "Unknown",
     }));
 
-    const { data: rawST } = await supabase
-      .from("teacher_subject_assignments")
-      .select(`
-        id,
-        teacher_id,
-        section_subject_id,
-        class_id,
-        term_id,
-        profiles:profiles!teacher_subject_assignments_teacher_id_fkey (
-          full_name
-        ),
-        classes (
-          name
-        ),
-        section_subjects (
-          code,
-          subjects (
-            name
-          )
-        )
-      `)
-      .eq("term_id", currentTerm.id);
-
-    type RawSTType = NonNullable<typeof rawST>[number];
-    subjectTeachers = (rawST ?? []).map((st: RawSTType) => {
-      const secSub = st.section_subjects as { code: string; subjects: { name: string } } | null;
+    type RawSTType = NonNullable<typeof stRes.data>[number];
+    subjectTeachers = (stRes.data ?? []).map((st: RawSTType) => {
+      const secSub = st.section_subjects as {
+        code: string;
+        subjects: { name: string };
+      } | null;
       return {
         id: st.id,
         teacher_id: st.teacher_id,
         section_subject_id: st.section_subject_id,
         class_id: st.class_id,
         term_id: st.term_id,
-        teacher_name: (st.profiles as { full_name: string } | null)?.full_name ?? "Unknown",
+        teacher_name:
+          (st.profiles as { full_name: string } | null)?.full_name ?? "Unknown",
         class_name: (st.classes as { name: string })?.name ?? "Unknown",
         subject_code: secSub?.code ?? "",
         subject_name: secSub?.subjects?.name ?? "Subject",
+        is_submitted: st.is_submitted,
       };
     });
+
+    publishedClassIds = (ctsRes.data ?? []).map((r) => r.class_id);
   }
 
   const sessionLabel = (currentTerm?.sessions as { label: string } | null)?.label;
@@ -154,9 +171,12 @@ export default async function AdminTeachersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Teachers & Assignments</h1>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+          Teachers &amp; Assignments
+        </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Provision teachers and assign independent Form Master and Subject Teacher responsibilities per term.
+          Provision teachers and assign independent Form Master and Subject Teacher
+          responsibilities per term.
         </p>
       </div>
 
@@ -166,6 +186,8 @@ export default async function AdminTeachersPage() {
         sectionSubjects={sectionSubjects}
         formMasters={formMasters}
         subjectTeachers={subjectTeachers}
+        publishedClassIds={publishedClassIds}
+        adminScope={profile.section_scope}
         currentTermId={currentTerm?.id ?? null}
         currentTermLabel={currentTermLabel}
       />

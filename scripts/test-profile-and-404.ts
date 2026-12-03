@@ -158,11 +158,16 @@ assert(
 
 assert(fs.existsSync(profilePage), "/portal/profile page exists");
 const profilePageSrc = fs.readFileSync(profilePage, "utf8");
+const profileServerSrc = fs.readFileSync(
+  path.join(process.cwd(), "src/lib/portal/profile.server.ts"),
+  "utf8"
+);
 assert(
   profilePageSrc.includes("requireAuth") &&
-    profilePageSrc.includes("class_teachers") &&
-    profilePageSrc.includes("teacher_subject_assignments"),
-  "/portal/profile enforces auth and loads Form Master & Subject Teacher assignments"
+    profilePageSrc.includes("getStaffProfileData") &&
+    profileServerSrc.includes("class_teachers") &&
+    profileServerSrc.includes("teacher_subject_assignments"),
+  "/portal/profile enforces auth and loads Form Master & Subject Teacher assignments via shared getStaffProfileData"
 );
 
 const headerSrc = fs.readFileSync(portalHeader, "utf8");

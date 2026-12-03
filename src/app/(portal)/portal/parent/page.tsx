@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireRole, getCurrentUser } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
+import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceContext } from "@/lib/portal/workspaces.server";
+import { resolveLandingPath } from "@/lib/portal/workspaces";
 import { Button } from "@/components/ui/button";
 import {
   GraduationCap,
@@ -11,19 +14,25 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "My Children | Parent Portal",
   description: "View published report cards, academic grades, and daily attendance records for your enrolled children.",
 };
 
 export default async function ParentPortalDashboard() {
-  await requireRole(["parent", "admin"]);
-  const user = await getCurrentUser();
-  const supabase = await createClient();
+  const [{ user, profile }, { workspaces, lastActiveWorkspace }] = await Promise.all([
+    requireAuth(),
+    getWorkspaceContext(),
+  ]);
 
-  if (!user) {
-    return null;
+  // Allow pure parents AND any staff member who holds the derived Parent workspace
+  if (profile.role !== "parent" && !workspaces.hasParentRole) {
+    redirect(resolveLandingPath(profile.role, workspaces, lastActiveWorkspace));
   }
+
+  const supabase = await createClient();
 
   // Fetch children linked to this parent account via parent_students
   const { data: linkedChildren } = await supabase
@@ -122,7 +131,7 @@ export default async function ParentPortalDashboard() {
             <div className="space-y-1">
               <h3 className="font-bold text-sm text-foreground">No Children Linked Yet</h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                No active student records are currently linked to this email. Once an application is officially approved and converted by the school administration, your child will automatically appear here.
+                No children are linked to your account yet. Please contact the school office.
               </p>
             </div>
           </div>
