@@ -106,47 +106,61 @@ export default async function TeacherEnrollmentsPage({ searchParams }: PageProps
     );
   }
 
-  // 5. Query active section subjects for this academic section
-  const { data: rawSubjects } = await supabase
-    .from("section_subjects")
+  // 5. Query ONLY subjects that have an assigned Subject Teacher for this class & active term
+  const { data: rawAssignedSubjects } = await supabase
+    .from("teacher_subject_assignments")
     .select(`
-      id,
-      code,
-      subjects (
-        name
+      section_subject_id,
+      profiles:profiles!teacher_subject_assignments_teacher_id_fkey (
+        full_name
+      ),
+      section_subjects (
+        id,
+        code,
+        subjects (
+          name
+        )
       )
     `)
-    .eq("academic_section", classData.academic_section)
-    .eq("is_active", true)
-    .order("code", { ascending: true });
-
-  type RawSubjectType = NonNullable<typeof rawSubjects>[number];
-  const gridSubjects: GridSubject[] = (rawSubjects ?? []).map((s: RawSubjectType) => {
-    const sub = s.subjects as { name: string } | null;
-    return {
-      id: s.id,
-      code: s.code,
-      name: sub?.name ?? s.code,
-    };
-  });
-
-  // 6. Query students in class
-  const { data: rawStudents } = await supabase
-    .from("students")
-    .select("id, admission_number, full_name")
-    .eq("class_id", classId)
-    .order("full_name", { ascending: true });
-
-  // 7. Query active enrollments for this class and term
-  const { data: rawEnrollments } = await supabase
-    .from("student_subject_enrollments")
-    .select("student_id, section_subject_id, is_active")
     .eq("class_id", classId)
     .eq("term_id", currentTerm.id);
 
+  const gridSubjects: GridSubject[] = [];
+  for (const row of rawAssignedSubjects ?? []) {
+    const secSub = Array.isArray(row.section_subjects)
+      ? row.section_subjects[0]
+      : row.section_subjects;
+    if (!secSub) continue;
+    const sub = Array.isArray(secSub.subjects) ? secSub.subjects[0] : secSub.subjects;
+    const teacher = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    gridSubjects.push({
+      id: secSub.id,
+      code: secSub.code,
+      name: sub?.name ?? secSub.code,
+      teacherName: teacher?.full_name ?? undefined,
+    });
+  }
+  gridSubjects.sort((a, b) => a.code.localeCompare(b.code));
+
+  const assignedSubjectIds = new Set(gridSubjects.map((s) => s.id));
+
+  // 6. Query students in class & active enrollments in parallel
+  const [{ data: rawStudents }, { data: rawEnrollments }] = await Promise.all([
+    supabase
+      .from("students")
+      .select("id, admission_number, full_name")
+      .eq("class_id", classId)
+      .order("full_name", { ascending: true }),
+    supabase
+      .from("student_subject_enrollments")
+      .select("student_id, section_subject_id, is_active")
+      .eq("class_id", classId)
+      .eq("term_id", currentTerm.id),
+  ]);
+
   const studentEnrollmentMap = new Map<string, string[]>();
   (rawEnrollments ?? []).forEach((e) => {
-    if (e.is_active) {
+    if (e.is_active && assignedSubjectIds.has(e.section_subject_id)) {
       const list = studentEnrollmentMap.get(e.student_id) || [];
       list.push(e.section_subject_id);
       studentEnrollmentMap.set(e.student_id, list);

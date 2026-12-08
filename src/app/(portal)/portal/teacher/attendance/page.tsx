@@ -4,6 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { AttendanceManager } from "@/components/teacher/attendance-manager";
 import { Card } from "@/components/ui/card";
 import { ShieldAlert } from "lucide-react";
+import {
+  getAttendanceDateBounds,
+  getTodayNigeriaDate,
+  validateAttendanceDate,
+} from "@/lib/academic/school-days";
 
 export const metadata: Metadata = {
   title: "Class Attendance | Teacher Workspace",
@@ -19,18 +24,20 @@ export default async function TeacherAttendancePage({ searchParams }: PageProps)
   const params = await searchParams;
   const supabase = await createClient();
 
-  const today = new Date().toISOString().slice(0, 10);
-  const selectedDate = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : today;
+  const today = getTodayNigeriaDate();
 
-  // 1. Get current active term
+  // 1. Get current active term (including starts_on and ends_on)
   const { data: currentTerm } = await supabase
     .from("terms")
     .select(`
       id,
       name,
+      starts_on,
+      ends_on,
       sessions (
         id,
-        label
+        label,
+        created_at
       )
     `)
     .eq("is_current", true)
@@ -42,6 +49,35 @@ export default async function TeacherAttendancePage({ searchParams }: PageProps)
         No active academic session or term configured. Please contact an administrator.
       </Card>
     );
+  }
+
+  const sessionObj = currentTerm.sessions as {
+    id: string;
+    label: string;
+    created_at?: string;
+  } | null;
+
+  const effectiveStartsOn =
+    currentTerm.starts_on ??
+    (sessionObj?.created_at ? getTodayNigeriaDate(new Date(sessionObj.created_at)) : today);
+
+  const termWindow = {
+    starts_on: effectiveStartsOn,
+    ends_on: currentTerm.ends_on ?? null,
+  };
+
+  const bounds = getAttendanceDateBounds(termWindow, today);
+
+  let selectedDate = bounds.defaultDate;
+  let dateNotice: string | null = null;
+
+  if (params.date) {
+    const check = validateAttendanceDate(params.date, termWindow, today);
+    if (check.valid) {
+      selectedDate = params.date;
+    } else {
+      dateNotice = `${check.reason} Showing ${bounds.defaultDate} instead.`;
+    }
   }
 
   // 2. Check profile role
@@ -61,7 +97,6 @@ export default async function TeacherAttendancePage({ searchParams }: PageProps)
     classId = fmRow?.class_id;
 
     if (!classId && isAdmin) {
-      // Pick first class
       const { data: firstClass } = await supabase
         .from("classes")
         .select("id")
@@ -84,7 +119,8 @@ export default async function TeacherAttendancePage({ searchParams }: PageProps)
           <ShieldAlert className="h-10 w-10 text-amber-500 mx-auto" />
           <h2 className="text-sm font-bold">Form Master Role Required</h2>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            You are not assigned as a Form Master for the active term ({((currentTerm.sessions as { label: string } | null)?.label)} • {currentTerm.name.toUpperCase()} TERM). Daily attendance registers are exclusively maintained by designated Form Masters.
+            You are not assigned as a Form Master for the active term ({sessionObj?.label} •{" "}
+            {currentTerm.name.toUpperCase()} TERM). Daily attendance registers are exclusively maintained by designated Form Masters.
           </p>
         </Card>
       </div>
@@ -133,18 +169,19 @@ export default async function TeacherAttendancePage({ searchParams }: PageProps)
     status: statusMap.get(s.id) ?? null,
   }));
 
-  const sessionLabel = (currentTerm.sessions as { label: string } | null)?.label ?? "Current Session";
+  const sessionLabel = sessionObj?.label ?? "Current Session";
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Daily Class Attendance</h1>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Mark daily morning attendance for your homeroom class.
+          School runs Monday to Saturday. All students default to Present until updated and saved.
         </p>
       </div>
 
       <AttendanceManager
+        key={`${classData.id}:${selectedDate}`}
         classId={classData.id}
         className={classData.name}
         academicSection={classData.academic_section}
@@ -153,6 +190,15 @@ export default async function TeacherAttendancePage({ searchParams }: PageProps)
         sessionLabel={sessionLabel}
         students={studentList}
         initialDate={selectedDate}
+        minDate={bounds.minDate}
+        maxDate={bounds.maxDate}
+        hasValidSchoolDay={bounds.hasValidSchoolDay}
+        termStartsOn={effectiveStartsOn}
+        termEndsOn={currentTerm.ends_on ?? null}
+        todayDate={today}
+        hasSavedRecords={(attendanceRows?.length ?? 0) > 0}
+        classIdParam={params.classId ?? null}
+        dateNotice={dateNotice}
       />
     </div>
   );

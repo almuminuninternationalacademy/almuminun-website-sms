@@ -2,7 +2,15 @@ import type { Metadata } from "next";
 import { requireAuth } from "@/lib/auth/session";
 import { getWorkspaceContext } from "@/lib/portal/workspaces.server";
 import { createClient } from "@/lib/supabase/server";
-import { ScoreSheetManager, type AssignmentOption } from "@/components/teacher/score-sheet-manager";
+import {
+  buildEnrolledStudentScores,
+  resolveActiveAssignment,
+} from "@/lib/teacher/scores-data";
+import {
+  ScoreSheetManager,
+  type AssignmentOption,
+  type AssignmentSummary,
+} from "@/components/teacher/score-sheet-manager";
 import { Card } from "@/components/ui/card";
 import { ShieldAlert } from "lucide-react";
 
@@ -15,24 +23,30 @@ interface PageProps {
   searchParams: Promise<{ assignment?: string }>;
 }
 
+type AcademicSection = "primary" | "jss" | "sss" | "daarul_quran";
+
 export default async function TeacherScoresPage({ searchParams }: PageProps) {
-  const { user, profile } = await requireAuth();
-  const params = await searchParams;
   const supabase = await createClient();
 
-  // 1. Get current active term
-  const { data: currentTerm } = await supabase
-    .from("terms")
-    .select(`
-      id,
-      name,
-      sessions (
-        id,
-        label
-      )
-    `)
-    .eq("is_current", true)
-    .single();
+  // Wave 1: Parallelize request-cached auth/workspace resolution, searchParams, and active term lookup
+  const [{ user, profile }, { workspaces }, params, { data: currentTerm }] =
+    await Promise.all([
+      requireAuth(),
+      getWorkspaceContext(),
+      searchParams,
+      supabase
+        .from("terms")
+        .select(`
+          id,
+          name,
+          sessions (
+            id,
+            label
+          )
+        `)
+        .eq("is_current", true)
+        .single(),
+    ]);
 
   if (!currentTerm) {
     return (
@@ -42,11 +56,8 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
     );
   }
 
-  // 2. Check profile role & subject teacher workspace status
+  // Wave 2: Fetch lightweight assignment list for switcher pills & active assignment resolution
   const isAdmin = profile.role === "admin";
-  const { workspaces } = await getWorkspaceContext();
-
-  // 3. Query teacher subject assignments for active term
   let assignmentsQuery = supabase
     .from("teacher_subject_assignments")
     .select(`
@@ -79,7 +90,30 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
 
   const { data: rawAssignments } = await assignmentsQuery;
 
-  if (!rawAssignments || rawAssignments.length === 0) {
+  const validAssignments = (rawAssignments ?? [])
+    .map((a) => {
+      const cls = a.classes as {
+        id: string;
+        name: string;
+        academic_section: AcademicSection;
+      } | null;
+      const secSub = a.section_subjects as {
+        id: string;
+        code: string;
+        subjects: { name: string } | null;
+      } | null;
+      if (!cls || !secSub) return null;
+      return {
+        id: a.id,
+        is_submitted: a.is_submitted,
+        submitted_at: a.submitted_at,
+        cls,
+        secSub,
+      };
+    })
+    .filter((a): a is NonNullable<typeof a> => a !== null);
+
+  if (validAssignments.length === 0) {
     return (
       <div className="space-y-4">
         <div>
@@ -99,97 +133,66 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
     );
   }
 
-  // 4. Build assignments list with student rosters and existing scores
-  const sessionLabel = (currentTerm.sessions as { label: string } | null)?.label ?? "Current Session";
+  const assignmentSummaries: AssignmentSummary[] = validAssignments.map((a) => ({
+    id: a.id,
+    class_name: a.cls.name,
+    subject_code: a.secSub.code,
+    is_submitted: a.is_submitted,
+  }));
 
-  const assignmentsList: AssignmentOption[] = [];
+  const activeRaw = resolveActiveAssignment(validAssignments, params.assignment);
+  const sessionLabel =
+    (currentTerm.sessions as { label: string } | null)?.label ?? "Current Session";
 
-  for (const a of rawAssignments) {
-    const cls = a.classes as { id: string; name: string; academic_section: "primary" | "jss" | "sss" } | null;
-    const secSub = a.section_subjects as { id: string; code: string; subjects: { name: string } | null } | null;
+  let activeAssignment: AssignmentOption | null = null;
 
-    if (!cls || !secSub) continue;
+  if (activeRaw) {
+    // Wave 3: Fetch publish status, enrolled students, and existing scores ONLY for the active assignment in parallel
+    const [{ data: cts }, { data: enrollments }, { data: scores }] =
+      await Promise.all([
+        supabase
+          .from("class_term_status")
+          .select("status")
+          .eq("class_id", activeRaw.cls.id)
+          .eq("term_id", currentTerm.id)
+          .maybeSingle(),
+        supabase
+          .from("student_subject_enrollments")
+          .select(`
+            student_id,
+            students (
+              id,
+              admission_number,
+              full_name
+            )
+          `)
+          .eq("section_subject_id", activeRaw.secSub.id)
+          .eq("class_id", activeRaw.cls.id)
+          .eq("term_id", currentTerm.id)
+          .eq("is_active", true),
+        supabase
+          .from("subject_scores")
+          .select("student_id, ca1, ca2, exam, total, remark")
+          .eq("section_subject_id", activeRaw.secSub.id)
+          .eq("term_id", currentTerm.id),
+      ]);
 
-    // Check class_term_status
-    const { data: cts } = await supabase
-      .from("class_term_status")
-      .select("status")
-      .eq("class_id", cls.id)
-      .eq("term_id", currentTerm.id)
-      .maybeSingle();
-
-    const isPublished = cts?.status === "published";
-
-    // Query active student enrollments for this (section_subject, class, term)
-    const { data: enrollments } = await supabase
-      .from("student_subject_enrollments")
-      .select(`
-        student_id,
-        students (
-          id,
-          admission_number,
-          full_name
-        )
-      `)
-      .eq("section_subject_id", secSub.id)
-      .eq("class_id", cls.id)
-      .eq("term_id", currentTerm.id)
-      .eq("is_active", true);
-
-    // Query existing scores for this (section_subject, term)
-    const { data: scores } = await supabase
-      .from("subject_scores")
-      .select("student_id, ca1, ca2, exam, total, remark")
-      .eq("section_subject_id", secSub.id)
-      .eq("term_id", currentTerm.id);
-
-    const scoreMap = new Map<string, { ca1: number | null; ca2: number | null; exam: number | null; total: number | null; remark: string | null }>();
-    (scores ?? []).forEach((sc) => {
-      scoreMap.set(sc.student_id, {
-        ca1: sc.ca1,
-        ca2: sc.ca2,
-        exam: sc.exam,
-        total: sc.total,
-        remark: sc.remark,
-      });
-    });
-
-    type RawEnrollment = NonNullable<typeof enrollments>[number];
-    const studentList = (enrollments ?? [])
-      .map((e: RawEnrollment) => {
-        const student = e.students as { id: string; admission_number: string; full_name: string } | null;
-        if (!student) return null;
-        const sc = scoreMap.get(student.id);
-        return {
-          student_id: student.id,
-          admission_number: student.admission_number,
-          full_name: student.full_name,
-          ca1: sc?.ca1 ?? null,
-          ca2: sc?.ca2 ?? null,
-          exam: sc?.exam ?? null,
-          total: sc?.total ?? null,
-          remark: sc?.remark ?? null,
-        };
-      })
-      .filter((s): s is NonNullable<typeof s> => s !== null)
-      .sort((x, y) => x.full_name.localeCompare(y.full_name));
-
-    assignmentsList.push({
-      id: a.id,
-      class_id: cls.id,
-      class_name: cls.name,
-      academic_section: cls.academic_section,
-      section_subject_id: secSub.id,
-      subject_code: secSub.code,
-      subject_name: secSub.subjects?.name ?? secSub.code,
-      is_submitted: a.is_submitted,
-      submitted_at: a.submitted_at,
+    activeAssignment = {
+      id: activeRaw.id,
+      class_id: activeRaw.cls.id,
+      class_name: activeRaw.cls.name,
+      academic_section: activeRaw.cls.academic_section,
+      section_subject_id: activeRaw.secSub.id,
+      subject_code: activeRaw.secSub.code,
+      subject_name: activeRaw.secSub.subjects?.name ?? activeRaw.secSub.code,
+      is_submitted: activeRaw.is_submitted,
+      submitted_at: activeRaw.submitted_at,
       term_id: currentTerm.id,
       term_name: currentTerm.name,
       session_label: sessionLabel,
-      students: studentList,
-      is_published: isPublished,
-    });
+      students: buildEnrolledStudentScores(enrollments, scores),
+      is_published: cts?.status === "published",
+    };
   }
 
   return (
@@ -202,8 +205,8 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
       </div>
 
       <ScoreSheetManager
-        assignments={assignmentsList}
-        currentAssignmentId={params.assignment}
+        assignments={assignmentSummaries}
+        activeAssignment={activeAssignment}
       />
     </div>
   );

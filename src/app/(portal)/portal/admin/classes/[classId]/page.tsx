@@ -85,6 +85,7 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
       enrollment_year,
       student_subject_enrollments (
         id,
+        term_id,
         is_active
       ),
       parent_students (
@@ -102,6 +103,7 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
   const students: ClassRosterStudent[] = (rawStudents ?? []).map((s: RawStudent) => {
     const enrollments = (s.student_subject_enrollments ?? []) as Array<{
       id: string;
+      term_id: string;
       is_active: boolean;
     }>;
     const rawParentLinks = (s.parent_students ?? []) as unknown as Array<{
@@ -109,12 +111,15 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
       relationship: string | null;
       profiles: { full_name: string } | Array<{ full_name: string }> | null;
     }>;
+    const activeTermEnrollments = currentTerm
+      ? enrollments.filter((e) => e.term_id === currentTerm.id && e.is_active)
+      : enrollments.filter((e) => e.is_active);
     return {
       id: s.id,
       admission_number: s.admission_number,
       full_name: s.full_name,
       enrollment_year: s.enrollment_year,
-      enrolled_subject_count: enrollments.filter((e) => e.is_active !== false).length,
+      enrolled_subject_count: activeTermEnrollments.length,
       linked_parents: rawParentLinks.map((pl) => {
         const prof = Array.isArray(pl.profiles) ? pl.profiles[0] : pl.profiles;
         return {

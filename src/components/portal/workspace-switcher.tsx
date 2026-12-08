@@ -45,11 +45,10 @@ export function WorkspaceTabs({ workspaces, activeWorkspace }: WorkspaceTabsProp
             href={WORKSPACE_META[id].homeHref}
             data-workspace={id}
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-              isActive
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground"
-            }`}
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${isActive
+              ? "bg-blue-600 text-white shadow-xs"
+              : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
           >
             <Icon className="h-3.5 w-3.5" />
             <span>{WORKSPACE_META[id].label}</span>

@@ -324,7 +324,7 @@ export function StudentOnboardingManager({
                     <span>Admit New Student</span>
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Generates permanent admission number and pre-fills active section subjects.
+                    Generates permanent admission number and enrolls student in subjects assigned to this class.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>

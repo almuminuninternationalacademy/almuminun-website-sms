@@ -166,11 +166,10 @@ export function ConfirmDialog({
             {/* Header */}
             <div className="flex items-start gap-3">
               <div
-                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                  isDestructive
-                    ? "bg-red-500/10 text-[#DC2626]"
-                    : "bg-[#1E3A8A]/10 text-[#1E3A8A] dark:text-blue-400"
-                }`}
+                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isDestructive
+                  ? "bg-red-500/10 text-[#DC2626]"
+                  : "bg-[#1E3A8A]/10 text-[#1E3A8A] dark:text-blue-400"
+                  }`}
               >
                 {isDestructive ? (
                   <AlertTriangle className="h-5 w-5" />

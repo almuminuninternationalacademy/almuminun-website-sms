@@ -6,6 +6,10 @@ import { requireAuth, requireRole } from "@/lib/auth/session";
 import { getGradeAndRemark } from "@/lib/reports/engine";
 import { canAdminAccessAcademicSection } from "@/lib/parents/schema";
 import {
+  getTodayNigeriaDate,
+  validateAttendanceDate,
+} from "@/lib/academic/school-days";
+import {
   attendanceBatchSchema,
   scoreBatchSchema,
   submitScoresSchema,
@@ -61,6 +65,35 @@ export async function upsertAttendanceAction(
       }
     }
 
+    // Verify attendance date lies within the term's Mon-Sat window (starts_on -> min(today, ends_on))
+    const { data: termRow, error: termErr } = await supabase
+      .from("terms")
+      .select("starts_on, ends_on, sessions(created_at)")
+      .eq("id", input.termId)
+      .single();
+
+    if (termErr || !termRow) {
+      return { success: false, error: "Term not found." };
+    }
+
+    const sessionMeta = Array.isArray(termRow.sessions)
+      ? termRow.sessions[0]
+      : termRow.sessions;
+    const today = getTodayNigeriaDate();
+    const effectiveStartsOn =
+      termRow.starts_on ??
+      (sessionMeta?.created_at ? getTodayNigeriaDate(new Date(sessionMeta.created_at)) : null);
+
+    const dateCheck = validateAttendanceDate(
+      input.date,
+      { starts_on: effectiveStartsOn, ends_on: termRow.ends_on ?? null },
+      today
+    );
+
+    if (!dateCheck.valid) {
+      return { success: false, error: dateCheck.reason };
+    }
+
     if (input.records.length === 0) {
       return { success: true };
     }
@@ -83,6 +116,8 @@ export async function upsertAttendanceAction(
     }
 
     revalidatePath("/portal/teacher/attendance");
+    revalidatePath("/portal/parent");
+    revalidatePath("/portal/admin/reports");
     return { success: true };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to record attendance" };
@@ -431,6 +466,25 @@ export async function toggleStudentEnrollmentAction(
       }
     }
 
+    // A subject without an assigned Subject Teacher for this class & term cannot be enrolled
+    if (input.isActive) {
+      const { data: assignedTeacher } = await supabase
+        .from("teacher_subject_assignments")
+        .select("id")
+        .eq("class_id", input.classId)
+        .eq("section_subject_id", input.sectionSubjectId)
+        .eq("term_id", input.termId)
+        .maybeSingle();
+
+      if (!assignedTeacher) {
+        return {
+          success: false,
+          error:
+            "Cannot enroll student: no Subject Teacher is assigned to this subject for this class and term.",
+        };
+      }
+    }
+
     const { error: upsertErr } = await supabase
       .from("student_subject_enrollments")
       .upsert(
@@ -449,6 +503,7 @@ export async function toggleStudentEnrollmentAction(
     }
 
     revalidatePath("/portal/teacher/enrollments");
+    revalidatePath("/portal/teacher/scores");
     return { success: true };
   } catch (err: unknown) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to toggle enrollment" };

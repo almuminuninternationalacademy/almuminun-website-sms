@@ -18,24 +18,23 @@ import {
   School,
 } from "lucide-react";
 import { saveScoresDraftAction, submitScoresAction } from "@/lib/teacher/actions";
+import type { EnrolledStudentScore } from "@/lib/teacher/scores-data";
 import { getGradeAndRemark, type GradeInfo } from "@/lib/reports/engine";
 
-export interface EnrolledStudentScore {
-  student_id: string;
-  admission_number: string;
-  full_name: string;
-  ca1: number | null;
-  ca2: number | null;
-  exam: number | null;
-  total: number | null;
-  remark: string | null;
+export type { EnrolledStudentScore };
+
+export interface AssignmentSummary {
+  id: string;
+  class_name: string;
+  subject_code: string;
+  is_submitted: boolean;
 }
 
 export interface AssignmentOption {
   id: string;
   class_id: string;
   class_name: string;
-  academic_section: "primary" | "jss" | "sss";
+  academic_section: "primary" | "jss" | "sss" | "daarul_quran";
   section_subject_id: string;
   subject_code: string;
   subject_name: string;
@@ -49,19 +48,17 @@ export interface AssignmentOption {
 }
 
 interface ScoreSheetManagerProps {
-  assignments: AssignmentOption[];
-  currentAssignmentId?: string;
+  assignments: AssignmentSummary[];
+  activeAssignment: AssignmentOption | null;
 }
 
 export function ScoreSheetManager({
   assignments,
-  currentAssignmentId,
+  activeAssignment,
 }: ScoreSheetManagerProps) {
   const router = useRouter();
-
-  // Selected assignment
-  const activeAssignment =
-    assignments.find((a) => a.id === currentAssignmentId) || assignments[0] || null;
+  const [isPending, startTransition] = React.useTransition();
+  const [pendingAssignmentId, setPendingAssignmentId] = React.useState<string | null>(null);
 
   if (!activeAssignment) {
     return (
@@ -71,6 +68,14 @@ export function ScoreSheetManager({
     );
   }
 
+  const handleSelectAssignment = (assignmentId: string) => {
+    if (assignmentId === activeAssignment.id) return;
+    setPendingAssignmentId(assignmentId);
+    startTransition(() => {
+      router.push(`?assignment=${assignmentId}`);
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* Assignment Switcher */}
@@ -78,16 +83,21 @@ export function ScoreSheetManager({
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {assignments.map((a) => {
             const isSelected = a.id === activeAssignment.id;
+            const isLoadingThis = isPending && pendingAssignmentId === a.id;
             return (
               <button
                 key={a.id}
                 type="button"
-                onClick={() => router.push(`?assignment=${a.id}`)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all border flex items-center gap-1.5 cursor-pointer ${isSelected
+                disabled={isPending}
+                onClick={() => handleSelectAssignment(a.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all border flex items-center gap-1.5 cursor-pointer disabled:cursor-wait ${isSelected
                     ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                    : "bg-card hover:bg-muted text-muted-foreground border-border/70"
+                    : isLoadingThis
+                      ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/40"
+                      : "bg-card hover:bg-muted text-muted-foreground border-border/70"
                   }`}
               >
+                {isLoadingThis && <Loader2 className="h-3 w-3 animate-spin" />}
                 <span>{a.class_name} • {a.subject_code}</span>
                 {a.is_submitted && <Lock className="h-3 w-3" />}
               </button>
@@ -97,7 +107,9 @@ export function ScoreSheetManager({
       )}
 
       {/* Render Keyed Table Form */}
-      <ScoreSheetForm key={activeAssignment.id} activeAssignment={activeAssignment} />
+      <div className={isPending ? "opacity-60 pointer-events-none transition-opacity" : "transition-opacity"}>
+        <ScoreSheetForm key={activeAssignment.id} activeAssignment={activeAssignment} />
+      </div>
     </div>
   );
 }

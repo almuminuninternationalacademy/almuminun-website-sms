@@ -313,6 +313,7 @@ export async function executeBatchSubjectAssignment(
         try {
           revalidatePath("/portal/admin/teachers");
           revalidatePath("/portal/admin/staff", "layout");
+          revalidatePath("/portal/teacher/enrollments");
         } catch {
           // Safe in non-Next script environments
         }
@@ -415,6 +416,7 @@ export async function executeBatchSubjectAssignment(
     try {
       revalidatePath("/portal/admin/teachers");
       revalidatePath("/portal/admin/staff", "layout");
+      revalidatePath("/portal/teacher/enrollments");
     } catch {
       // Safe in non-Next script environments
     }

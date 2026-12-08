@@ -5,37 +5,272 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { sessionSchema, type SessionInput } from "@/lib/admin/schema";
-import { createSessionAction, setActiveSessionAndTermAction } from "@/lib/admin/actions";
+import {
+  createSessionAction,
+  setActiveSessionAndTermAction,
+  updateTermDatesAction,
+} from "@/lib/admin/actions";
+import {
+  countSchoolDays,
+  formatShortDate,
+  isValidIsoDate,
+} from "@/lib/academic/school-days";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, CheckCircle2, Plus, Loader2 } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, Loader2, Plus, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+
+interface TermItem {
+  id: string;
+  name: "first" | "second" | "third";
+  is_current: boolean;
+  starts_on: string;
+  ends_on: string | null;
+}
 
 interface SessionWithTerms {
   id: string;
   label: string;
   is_current: boolean;
-  terms: Array<{
-    id: string;
-    name: "first" | "second" | "third";
-    is_current: boolean;
-  }>;
+  terms: TermItem[];
 }
 
 interface SessionManagerProps {
   sessions: SessionWithTerms[];
   currentSession: SessionWithTerms | null;
-  currentTermName: string | null;
+  currentTerm: TermItem | null;
+  todayDate: string;
+}
+
+interface TermCardProps {
+  sessionId: string;
+  sessionLabel: string;
+  term: TermItem;
+  isThisTermActive: boolean;
+  todayDate: string;
+  onRequestSwitch: () => void;
+  onDatesSaved: () => void;
+}
+
+function TermCard({
+  sessionLabel,
+  term,
+  isThisTermActive,
+  todayDate,
+  onRequestSwitch,
+  onDatesSaved,
+}: TermCardProps) {
+  const [startsOn, setStartsOn] = React.useState(term.starts_on);
+  const [endsOn, setEndsOn] = React.useState(term.ends_on ?? "");
+  const [isSavingDates, setIsSavingDates] = React.useState(false);
+
+  const normalizedEndsOn = endsOn.trim() === "" ? null : endsOn.trim();
+  const hasInvalidOrder =
+    isValidIsoDate(startsOn) &&
+    normalizedEndsOn !== null &&
+    isValidIsoDate(normalizedEndsOn) &&
+    normalizedEndsOn < startsOn;
+
+  const isDirty =
+    startsOn !== term.starts_on || normalizedEndsOn !== (term.ends_on ?? null);
+
+  const totalSchoolDays =
+    isValidIsoDate(startsOn) && normalizedEndsOn && !hasInvalidOrder
+      ? countSchoolDays(startsOn, normalizedEndsOn)
+      : null;
+
+  const elapsedEnd =
+    normalizedEndsOn && normalizedEndsOn < todayDate ? normalizedEndsOn : todayDate;
+  const elapsedDays =
+    isValidIsoDate(startsOn) && elapsedEnd >= startsOn
+      ? countSchoolDays(startsOn, elapsedEnd)
+      : 0;
+
+  const termLabel = `${term.name.charAt(0).toUpperCase()}${term.name.slice(1)} Term`;
+
+  const handleSaveDates = async () => {
+    if (!isValidIsoDate(startsOn)) {
+      toast.error("Please enter a valid term start date.", { duration: 6000 });
+      return;
+    }
+    if (hasInvalidOrder) {
+      toast.error("Term end date cannot be earlier than the start date.", { duration: 6000 });
+      return;
+    }
+
+    setIsSavingDates(true);
+    try {
+      const res = await updateTermDatesAction({
+        termId: term.id,
+        startsOn,
+        endsOn: normalizedEndsOn,
+      });
+
+      if (res.error) {
+        toast.error(res.error, { duration: 8000 });
+      } else {
+        const summary =
+          totalSchoolDays !== null
+            ? `${formatShortDate(startsOn)} → ${formatShortDate(normalizedEndsOn)} (${totalSchoolDays} school days)`
+            : `${formatShortDate(startsOn)} → End date pending`;
+        toast.success(`Saved dates for ${sessionLabel} ${termLabel}: ${summary}.`);
+        onDatesSaved();
+      }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to save term dates", {
+        duration: 8000,
+      });
+    } finally {
+      setIsSavingDates(false);
+    }
+  };
+
+  return (
+    <div
+      className={`p-3 rounded-lg border flex flex-col justify-between gap-3 ${
+        isThisTermActive
+          ? "border-emerald-500/60 bg-emerald-500/5"
+          : "border-border bg-card"
+      }`}
+    >
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="text-xs font-bold capitalize">{term.name} Term</span>
+          {isThisTermActive ? (
+            <Badge className="bg-emerald-600 text-white text-[10px] py-0 px-1.5">
+              Active
+            </Badge>
+          ) : null}
+        </div>
+
+        {/* Start Date */}
+        <div className="space-y-1">
+          <Label
+            htmlFor={`term-start-${term.id}`}
+            className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+          >
+            Start Date
+          </Label>
+          <Input
+            id={`term-start-${term.id}`}
+            type="date"
+            value={startsOn}
+            disabled={isSavingDates}
+            onChange={(e) => setStartsOn(e.target.value)}
+            className="h-8 text-xs bg-background"
+          />
+        </div>
+
+        {/* End Date (Pending until set) */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <Label
+              htmlFor={`term-end-${term.id}`}
+              className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+            >
+              End Date
+            </Label>
+            {normalizedEndsOn === null ? (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                <Clock className="h-2.5 w-2.5" />
+                Pending
+              </span>
+            ) : (
+              <button
+                type="button"
+                disabled={isSavingDates}
+                onClick={() => setEndsOn("")}
+                className="inline-flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                title="Reset end date to Pending"
+              >
+                <X className="h-2.5 w-2.5" />
+                Clear
+              </button>
+            )}
+          </div>
+          <Input
+            id={`term-end-${term.id}`}
+            type="date"
+            min={isValidIsoDate(startsOn) ? startsOn : undefined}
+            value={endsOn}
+            disabled={isSavingDates}
+            onChange={(e) => setEndsOn(e.target.value)}
+            className="h-8 text-xs bg-background"
+          />
+        </div>
+
+        {hasInvalidOrder && (
+          <p className="text-[10px] font-medium text-red-600 dark:text-red-400">
+            End date cannot be earlier than start date.
+          </p>
+        )}
+
+        {/* Computed Mon–Sat school days summary */}
+        <div className="rounded-md bg-muted/50 border border-border/60 px-2 py-1.5 text-[11px] flex items-center justify-between gap-2">
+          <span className="text-muted-foreground font-medium">School Days (Mon–Sat)</span>
+          {totalSchoolDays !== null ? (
+            <span className="font-bold text-foreground font-mono">{totalSchoolDays} days</span>
+          ) : (
+            <span className="font-semibold text-amber-700 dark:text-amber-400">
+              Pending{isThisTermActive && elapsedDays > 0 ? ` (${elapsedDays} elapsed)` : ""}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="space-y-1.5 pt-1 border-t border-border/40">
+        <Button
+          type="button"
+          size="sm"
+          variant={isDirty ? "default" : "outline"}
+          disabled={isSavingDates || !isDirty || hasInvalidOrder || !isValidIsoDate(startsOn)}
+          onClick={handleSaveDates}
+          className={`h-7 text-[11px] font-semibold w-full cursor-pointer ${
+            isDirty ? "bg-blue-600 hover:bg-blue-700 text-white" : ""
+          }`}
+        >
+          {isSavingDates ? (
+            <>
+              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            <>
+              <Save className="mr-1 h-3 w-3" />
+              {isDirty ? "Save Dates" : "Dates Saved"}
+            </>
+          )}
+        </Button>
+
+        <Button
+          type="button"
+          size="sm"
+          variant={isThisTermActive ? "secondary" : "outline"}
+          disabled={isThisTermActive}
+          onClick={onRequestSwitch}
+          className={`h-7 text-[10px] font-semibold w-full cursor-pointer ${
+            isThisTermActive
+              ? "text-emerald-700 dark:text-emerald-300 font-bold"
+              : "hover:bg-blue-600 hover:text-white"
+          }`}
+        >
+          {isThisTermActive ? "Active Term" : "Switch To Term"}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 export function SessionManager({
   sessions,
   currentSession,
-  currentTermName,
+  currentTerm,
+  todayDate,
 }: SessionManagerProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -94,6 +329,20 @@ export function SessionManager({
     router.refresh();
   };
 
+  const activeTermTotalDays =
+    currentTerm && currentTerm.ends_on
+      ? countSchoolDays(currentTerm.starts_on, currentTerm.ends_on)
+      : null;
+
+  const activeTermElapsedDays = currentTerm
+    ? countSchoolDays(
+        currentTerm.starts_on,
+        currentTerm.ends_on && currentTerm.ends_on < todayDate
+          ? currentTerm.ends_on
+          : todayDate
+      )
+    : 0;
+
   return (
     <div className="space-y-6">
       {/* Active Session Overview Banner */}
@@ -112,12 +361,12 @@ export function SessionManager({
             )}
           </div>
           <CardDescription className="text-xs">
-            The active academic session and term govern class enrollments, teacher assignments, and grading terms.
+            The active academic session, term, and Mon–Sat school calendar govern attendance registers, grading, and report cards.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {currentSession ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="p-3 rounded-lg bg-background border border-border space-y-1">
                 <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   Current Session
@@ -129,13 +378,49 @@ export function SessionManager({
                   Active Term
                 </span>
                 <p className="text-lg font-extrabold text-emerald-600 capitalize">
-                  {currentTermName ? `${currentTermName} Term` : "No term selected"}
+                  {currentTerm ? `${currentTerm.name} Term` : "No term selected"}
                 </p>
+                {currentTerm && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {formatShortDate(currentTerm.starts_on)} →{" "}
+                    {currentTerm.ends_on ? (
+                      formatShortDate(currentTerm.ends_on)
+                    ) : (
+                      <span className="font-semibold text-amber-700 dark:text-amber-400">
+                        End Date Pending
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
+              <div className="p-3 rounded-lg bg-background border border-border space-y-1">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  Term School Days (Mon–Sat)
+                </span>
+                {activeTermTotalDays !== null ? (
+                  <>
+                    <p className="text-lg font-extrabold text-foreground font-mono">
+                      {activeTermTotalDays} Days
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {activeTermElapsedDays} school days elapsed so far
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-lg font-extrabold text-amber-600 dark:text-amber-400">
+                      Pending
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {activeTermElapsedDays} school days elapsed • set end date below
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           ) : (
             <div className="p-4 rounded-xl border border-dashed border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400 text-xs">
-              ⚠️ No active session has been configured yet. Create a session below (e.g. 2026/2027) to activate class management and grading.
+              No active session has been configured yet. Create a session below (e.g. 2026/2027) to activate class management and grading.
             </div>
           )}
         </CardContent>
@@ -144,14 +429,14 @@ export function SessionManager({
       {/* Grid: Create Session + Sessions List */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Create Session Form */}
-        <Card className="border-border/70">
+        <Card className="border-border/70 h-fit">
           <CardHeader>
             <CardTitle className="text-sm font-bold flex items-center gap-2">
               <Plus className="h-4 w-4 text-blue-600" />
               <span>Create New Academic Session</span>
             </CardTitle>
             <CardDescription className="text-xs">
-              Automatically creates First, Second, and Third terms.
+              Automatically creates First, Second, and Third terms. Each term&apos;s start date defaults to today and end date remains pending until set.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -218,7 +503,7 @@ export function SessionManager({
           </CardContent>
         </Card>
 
-        {/* Existing Sessions Table / List */}
+        {/* Existing Sessions List */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold tracking-tight">Registered Sessions & Terms</h3>
@@ -250,50 +535,29 @@ export function SessionManager({
                       )}
                     </div>
                   </CardHeader>
-                  <CardContent className="py-2 px-4 border-t border-border/40">
-                    <div className="grid grid-cols-3 gap-2">
+                  <CardContent className="py-3 px-4 border-t border-border/40">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       {session.terms.map((term) => {
                         const isThisTermActive = session.is_current && term.is_current;
 
                         return (
-                          <div
-                            key={term.id}
-                            className={`p-2.5 rounded-lg border flex flex-col justify-between gap-2 ${
-                              isThisTermActive
-                                ? "border-emerald-500/60 bg-emerald-500/5"
-                                : "border-border bg-card"
-                            }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-semibold capitalize">
-                                {term.name} Term
-                              </span>
-                              {isThisTermActive && (
-                                <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
-                              )}
-                            </div>
-
-                            <Button
-                              size="sm"
-                              variant={isThisTermActive ? "secondary" : "outline"}
-                              disabled={isThisTermActive}
-                              onClick={() =>
-                                setPendingTermSwitch({
-                                  sessionId: session.id,
-                                  termId: term.id,
-                                  termName: term.name,
-                                  sessionLabel: session.label,
-                                })
-                              }
-                              className={`h-7 text-[10px] font-semibold w-full cursor-pointer ${
-                                isThisTermActive
-                                  ? "text-emerald-700 dark:text-emerald-300 font-bold"
-                                  : "hover:bg-blue-600 hover:text-white"
-                              }`}
-                            >
-                              {isThisTermActive ? "Active Term" : "Switch To Term"}
-                            </Button>
-                          </div>
+                          <TermCard
+                            key={`${term.id}:${term.starts_on}:${term.ends_on ?? ""}`}
+                            sessionId={session.id}
+                            sessionLabel={session.label}
+                            term={term}
+                            isThisTermActive={isThisTermActive}
+                            todayDate={todayDate}
+                            onRequestSwitch={() =>
+                              setPendingTermSwitch({
+                                sessionId: session.id,
+                                termId: term.id,
+                                termName: term.name,
+                                sessionLabel: session.label,
+                              })
+                            }
+                            onDatesSaved={() => router.refresh()}
+                          />
                         );
                       })}
                     </div>
@@ -322,7 +586,7 @@ export function SessionManager({
                 {
                   label: "Current Active Term",
                   value: currentSession
-                    ? `${currentSession.label} • ${currentTermName ? `${currentTermName} Term` : "None"}`
+                    ? `${currentSession.label} • ${currentTerm ? `${currentTerm.name} Term` : "None"}`
                     : "None",
                 },
                 { label: "New Session", value: pendingTermSwitch.sessionLabel },

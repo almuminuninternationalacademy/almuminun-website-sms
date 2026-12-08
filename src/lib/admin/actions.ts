@@ -5,8 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireRole } from "@/lib/auth/session";
 import { canAdminAccessAcademicSection } from "@/lib/parents/schema";
+import { getTodayNigeriaDate } from "@/lib/academic/school-days";
 import {
   sessionSchema,
+  updateTermDatesSchema,
   classSchema,
   subjectSchema,
   updateSubjectNameSchema,
@@ -19,6 +21,7 @@ import {
   updateStudentNameSchema,
   deleteStudentSchema,
   type SessionInput,
+  type UpdateTermDatesInput,
   type ClassInput,
   type SubjectInput,
   type UpdateSubjectNameInput,
@@ -63,12 +66,15 @@ export async function createSessionAction(input: SessionInput): Promise<ActionRe
     return { error: sessionError?.message || "Failed to create academic session" };
   }
 
-  // Create the 3 standard terms for this session
+  // Create the 3 standard terms for this session (starts_on defaults to creation date; ends_on stays Pending)
+  const createdDate = getTodayNigeriaDate();
   const termNames: Array<"first" | "second" | "third"> = ["first", "second", "third"];
   const termInserts = termNames.map((name) => ({
     session_id: newSession.id,
     name,
     is_current: false,
+    starts_on: createdDate,
+    ends_on: null,
   }));
 
   const { data: insertedTerms, error: termsError } = await supabase
@@ -115,6 +121,37 @@ export async function setActiveSessionAndTermAction(
   }
 
   revalidatePath("/portal");
+  return { success: true };
+}
+
+export async function updateTermDatesAction(
+  input: UpdateTermDatesInput
+): Promise<ActionResult> {
+  await requireRole(["admin"]);
+  const parsed = updateTermDatesSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid term date input" };
+  }
+
+  const { termId, startsOn, endsOn } = parsed.data;
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("terms")
+    .update({
+      starts_on: startsOn,
+      ends_on: endsOn,
+    })
+    .eq("id", termId);
+
+  if (error) {
+    return { error: error.message || "Failed to update term dates" };
+  }
+
+  revalidatePath("/portal/admin/sessions");
+  revalidatePath("/portal/teacher/attendance");
+  revalidatePath("/portal/admin/reports");
+  revalidatePath("/portal/parent");
   return { success: true };
 }
 
@@ -462,6 +499,7 @@ export async function assignSubjectTeacherAction(
 
   revalidatePath("/portal/admin/teachers");
   revalidatePath("/portal/admin/staff", "layout");
+  revalidatePath("/portal/teacher/enrollments");
   return { success: true };
 }
 
@@ -495,6 +533,7 @@ export async function removeSubjectTeacherAction(assignmentId: string): Promise<
 
   revalidatePath("/portal/admin/teachers");
   revalidatePath("/portal/admin/staff", "layout");
+  revalidatePath("/portal/teacher/enrollments");
   return { success: true };
 }
 

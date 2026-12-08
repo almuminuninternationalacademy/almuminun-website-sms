@@ -14,6 +14,10 @@ import {
   Award,
 } from "lucide-react";
 import type { StudentReportCalculation } from "@/lib/reports/engine";
+import {
+  computeStudentAttendanceSummary,
+  formatShortDate,
+} from "@/lib/academic/school-days";
 
 export interface AttendanceRecordItem {
   id: string;
@@ -34,7 +38,10 @@ export interface ChildRecordViewProps {
   currentTerm: {
     id: string;
     name: string;
+    startsOn: string | null;
+    endsOn: string | null;
   };
+  todayDate: string;
   isPublished: boolean;
   nextTermBegins?: string | null;
   attendanceRecords: AttendanceRecordItem[];
@@ -44,6 +51,7 @@ export interface ChildRecordViewProps {
 export function ChildRecordView({
   student,
   currentTerm,
+  todayDate,
   isPublished,
   nextTermBegins,
   attendanceRecords,
@@ -51,12 +59,19 @@ export function ChildRecordView({
 }: ChildRecordViewProps) {
   const [activeTab, setActiveTab] = React.useState<"results" | "attendance" | "report">("results");
 
-  // Attendance statistics (ungated)
-  const totalDays = attendanceRecords.length;
-  const presentDays = attendanceRecords.filter((r) => r.status === "present").length;
-  const lateDays = attendanceRecords.filter((r) => r.status === "late").length;
-  const absentDays = attendanceRecords.filter((r) => r.status === "absent").length;
-  const attendanceRate = totalDays > 0 ? Math.round(((presentDays + lateDays) / totalDays) * 100) : 0;
+  // Attendance statistics (ungated, Mon-Sat default-present semantics)
+  const attSummary = computeStudentAttendanceSummary({
+    startsOn: currentTerm.startsOn,
+    endsOn: currentTerm.endsOn,
+    today: todayDate,
+    records: attendanceRecords,
+    mode: "live",
+  });
+  const totalDays = attSummary.denominatorDays;
+  const presentDays = attSummary.effectivePresentDays;
+  const lateDays = attSummary.lateDays;
+  const absentDays = attSummary.absentDays;
+  const attendanceRate = attSummary.attendanceRate;
 
   const termTitle =
     currentTerm.name === "first"
@@ -144,7 +159,7 @@ export function ChildRecordView({
           <CalendarCheck className="h-4 w-4" />
           <span>Attendance Register</span>
           <span className="text-[10px] bg-muted px-1.5 py-0.2 rounded font-mono">
-            {totalDays} days
+            {attSummary.totalTermSchoolDays ?? totalDays} days
           </span>
         </button>
 
@@ -329,51 +344,68 @@ export function ChildRecordView({
               <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block">
                 {attendanceRate}%
               </span>
-              <span className="text-[10px] text-muted-foreground">Current Term</span>
+              <span className="text-[10px] text-muted-foreground">
+                {attSummary.totalTermSchoolDays !== null
+                  ? `${attSummary.elapsedSchoolDays} of ${attSummary.totalTermSchoolDays} term days`
+                  : "Term end date pending"}
+              </span>
             </div>
 
             <div className="p-4 rounded-xl border border-border/60 bg-card">
               <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Present</span>
               <span className="text-xl font-black text-foreground mt-1 block">{presentDays}</span>
-              <span className="text-[10px] text-muted-foreground">Out of {totalDays} recorded days</span>
+              <span className="text-[10px] text-muted-foreground">
+                Out of {totalDays} school days (Mon–Sat)
+              </span>
             </div>
 
             <div className="p-4 rounded-xl border border-border/60 bg-card">
               <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Late</span>
               <span className="text-xl font-black text-amber-600 mt-1 block">{lateDays}</span>
-              <span className="text-[10px] text-muted-foreground">Recorded late marks</span>
+              <span className="text-[10px] text-muted-foreground">Counted as present</span>
             </div>
 
             <div className="p-4 rounded-xl border border-border/60 bg-card">
               <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Absent</span>
               <span className="text-xl font-black text-red-600 mt-1 block">{absentDays}</span>
-              <span className="text-[10px] text-muted-foreground">Unexcused absences</span>
+              <span className="text-[10px] text-muted-foreground">
+                {attSummary.excusedDays > 0
+                  ? `Plus ${attSummary.excusedDays} excused`
+                  : "Unexcused absences"}
+              </span>
             </div>
           </div>
 
           {/* Daily Attendance Log */}
           <div className="border border-border/70 rounded-xl overflow-hidden bg-card shadow-xs">
-            <div className="p-4 border-b border-border/60 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-foreground">
-                Daily Attendance Register — {termTitle}
-              </h3>
-              <span className="text-xs text-muted-foreground">
+            <div className="p-4 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  Daily Attendance Register — {termTitle}
+                </h3>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  School runs Monday–Saturday ({formatShortDate(currentTerm.startsOn)} →{" "}
+                  {currentTerm.endsOn ? formatShortDate(currentTerm.endsOn) : "End Date Pending"}). Students default to Present unless updated by the Form Master.
+                </p>
+              </div>
+              <span className="text-xs text-muted-foreground shrink-0">
                 Form Master Register
               </span>
             </div>
 
             {attendanceRecords.length === 0 ? (
               <div className="p-8 text-center text-xs text-muted-foreground">
-                No attendance marks have been recorded yet for the current term.
+                No exceptions or manual register entries recorded yet — student is marked Present by default for all {totalDays} elapsed school days.
               </div>
             ) : (
               <div className="divide-y divide-border/60 max-h-96 overflow-y-auto">
                 {attendanceRecords.map((att) => {
-                  const dateStr = new Date(att.date).toLocaleDateString("en-GB", {
+                  const dateStr = new Date(`${att.date}T00:00:00Z`).toLocaleDateString("en-GB", {
                     weekday: "long",
                     day: "numeric",
                     month: "long",
                     year: "numeric",
+                    timeZone: "UTC",
                   });
 
                   return (

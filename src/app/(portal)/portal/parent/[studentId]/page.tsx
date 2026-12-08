@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getStudentReportCardData } from "@/lib/reports/actions";
 import { ChildRecordView, type AttendanceRecordItem } from "@/components/parent/child-record-view";
+import { getTodayNigeriaDate } from "@/lib/academic/school-days";
 
 interface PageProps {
   params: Promise<{
@@ -72,16 +73,24 @@ export default async function ChildDetailPage({ params }: PageProps) {
     sessions: { label: string } | null;
   } | null;
 
-  // 3. Fetch active term
+  // 3. Fetch active term (including starts_on and ends_on for Mon-Sat school-day attendance math)
   const { data: currentTerm } = await supabase
     .from("terms")
-    .select("id, name")
+    .select("id, name, starts_on, ends_on, sessions(created_at)")
     .eq("is_current", true)
     .single();
 
   if (!currentTerm) {
     notFound();
   }
+
+  const todayDate = getTodayNigeriaDate();
+  const termSessionMeta = Array.isArray(currentTerm.sessions)
+    ? currentTerm.sessions[0]
+    : currentTerm.sessions;
+  const effectiveStartsOn =
+    currentTerm.starts_on ??
+    (termSessionMeta?.created_at ? getTodayNigeriaDate(new Date(termSessionMeta.created_at)) : null);
 
   // 4. Fetch Attendance records for student in this term (ungated)
   const { data: attendanceData } = await supabase
@@ -123,7 +132,10 @@ export default async function ChildDetailPage({ params }: PageProps) {
         currentTerm={{
           id: currentTerm.id,
           name: currentTerm.name,
+          startsOn: effectiveStartsOn,
+          endsOn: currentTerm.ends_on ?? null,
         }}
+        todayDate={todayDate}
         isPublished={isPublished}
         nextTermBegins={termStatusRow?.next_term_begins}
         attendanceRecords={(attendanceData ?? []) as AttendanceRecordItem[]}

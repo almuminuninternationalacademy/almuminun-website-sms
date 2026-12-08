@@ -12,6 +12,7 @@ export interface GridSubject {
     id: string; // section_subject_id
     code: string;
     name: string;
+    teacherName?: string;
 }
 
 export interface StudentEnrollmentRow {
@@ -130,9 +131,9 @@ export function EnrollmentGridManager({
                     <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-xs text-blue-900 dark:text-blue-200 flex items-start gap-2.5">
                         <Info className="h-4 w-4 shrink-0 mt-0.5 text-blue-600" />
                         <div>
-                            <p className="font-semibold">Actual Subject Count Rule (Locked 2026-10-05)</p>
+                            <p className="font-semibold">Teacher-Assigned Subject Enrollment Rule</p>
                             <p className="text-[11px] text-blue-800/80 dark:text-blue-300/80 mt-0.5">
-                                All section subjects are automatically enrolled. Uncheck a subject only to drop it for an individual student (e.g., Arabic/French elective exemption). Each student&apos;s obtainable total score is dynamically computed from <code>(enrolled_count × 100)</code> and ranking is computed by percentage, ensuring fair standing.
+                                Students are automatically enrolled only in subjects with an assigned Subject Teacher for this class. Uncheck a subject only to drop it for an individual student (e.g., Arabic/French elective exemption). Each student&apos;s obtainable total score is dynamically computed from <code>(enrolled_count × 100)</code> and ranking is computed by percentage.
                             </p>
                         </div>
                     </div>
@@ -141,7 +142,7 @@ export function EnrollmentGridManager({
                         <div className="p-8 text-center text-xs text-muted-foreground">
                             {students.length === 0
                                 ? "No students are currently admitted to this class."
-                                : "No active subject offerings configured for this section."}
+                                : "No subjects have been assigned a Subject Teacher for this class in the active term yet."}
                         </div>
                     ) : (
                         <div className="overflow-x-auto rounded-lg border border-border/70">
@@ -161,7 +162,11 @@ export function EnrollmentGridManager({
                                             <th
                                                 key={sub.id}
                                                 className="py-2.5 px-2 font-semibold text-muted-foreground text-center min-w-[70px]"
-                                                title={sub.name}
+                                                title={
+                                                    sub.teacherName
+                                                        ? `${sub.name} — Teacher: ${sub.teacherName}`
+                                                        : sub.name
+                                                }
                                             >
                                                 <div className="text-[11px] font-mono font-bold text-foreground">
                                                     {sub.code.split("-")[1] || sub.code}

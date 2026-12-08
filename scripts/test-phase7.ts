@@ -354,8 +354,14 @@ async function runPhase7Tests() {
           );
         }
 
-        // Clean up test sibling applications and students
+        // Clean up test sibling 2 in FK-safe order
         if (convRes2.data?.studentId) {
+          await adminClient.from("applications").update({ converted_student_id: null }).eq("converted_student_id", convRes2.data.studentId);
+          await adminClient.from("subject_scores").delete().eq("student_id", convRes2.data.studentId);
+          await adminClient.from("attendance").delete().eq("student_id", convRes2.data.studentId);
+          await adminClient.from("class_term_remarks").delete().eq("student_id", convRes2.data.studentId);
+          await adminClient.from("student_subject_enrollments").delete().eq("student_id", convRes2.data.studentId);
+          await adminClient.from("parent_students").delete().eq("student_id", convRes2.data.studentId);
           await adminClient.from("students").delete().eq("id", convRes2.data.studentId);
         }
         await adminClient.from("applications").delete().eq("id", appRow2.id);
@@ -387,7 +393,13 @@ async function runPhase7Tests() {
 
         assert(!attReadErr && Array.isArray(attRead), "Attendance records accessible for linked student without publish requirement");
 
-        // Clean up Child 1
+        // Clean up Child 1 in FK-safe order
+        await adminClient.from("applications").update({ converted_student_id: null }).eq("converted_student_id", child1StudentId);
+        await adminClient.from("subject_scores").delete().eq("student_id", child1StudentId);
+        await adminClient.from("attendance").delete().eq("student_id", child1StudentId);
+        await adminClient.from("class_term_remarks").delete().eq("student_id", child1StudentId);
+        await adminClient.from("student_subject_enrollments").delete().eq("student_id", child1StudentId);
+        await adminClient.from("parent_students").delete().eq("student_id", child1StudentId);
         await adminClient.from("students").delete().eq("id", child1StudentId);
         await adminClient.from("applications").delete().eq("id", appRow1.id);
         await adminClient.auth.admin.deleteUser(createdParentId);

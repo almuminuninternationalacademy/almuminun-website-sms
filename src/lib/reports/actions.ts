@@ -16,6 +16,11 @@ import {
   type StudentSubjectScoreRecord,
 } from "./engine";
 import { invalidatePdfCache } from "@/lib/pdf/storage";
+import {
+  computeStudentAttendanceSummary,
+  getTodayNigeriaDate,
+  type AttendanceStatusValue,
+} from "@/lib/academic/school-days";
 
 export interface ReportActionResult {
   success: boolean;
@@ -148,14 +153,20 @@ export async function getClassReportCardsData(
 
   if (!cls) return null;
 
-  // 2. Fetch Term
+  // 2. Fetch Term (including starts_on, ends_on for Mon-Sat school-day attendance math)
   const { data: term } = await supabase
     .from("terms")
-    .select("id, name")
+    .select("id, name, starts_on, ends_on, sessions(created_at)")
     .eq("id", termId)
     .single();
 
   if (!term) return null;
+
+  const termSessionMeta = Array.isArray(term.sessions) ? term.sessions[0] : term.sessions;
+  const todayNigeria = getTodayNigeriaDate();
+  const effectiveStartsOn =
+    term.starts_on ??
+    (termSessionMeta?.created_at ? getTodayNigeriaDate(new Date(termSessionMeta.created_at)) : null);
 
   // 3. Fetch Class Term Status (for next_term_begins)
   const { data: cts } = await supabase
@@ -203,38 +214,52 @@ export async function getClassReportCardsData(
     });
   });
 
-  // 6. Fetch Attendance
+  // 6. Fetch Attendance (Mon-Sat default-present semantics over term start -> end)
   const { data: attendanceRows } = await supabase
     .from("attendance")
-    .select("student_id, status")
+    .select("student_id, date, status")
     .eq("class_id", classId)
     .eq("term_id", termId);
 
-  const attendanceMap = new Map<string, { present: number; total: number }>();
+  const attendanceByStudent = new Map<
+    string,
+    Array<{ date: string; status: AttendanceStatusValue }>
+  >();
   (attendanceRows ?? []).forEach((a) => {
-    const existing = attendanceMap.get(a.student_id) || { present: 0, total: 0 };
-    existing.total += 1;
-    if (a.status === "present") {
-      existing.present += 1;
-    }
-    attendanceMap.set(a.student_id, existing);
+    const list = attendanceByStudent.get(a.student_id) ?? [];
+    list.push({ date: a.date, status: a.status as AttendanceStatusValue });
+    attendanceByStudent.set(a.student_id, list);
   });
 
-  // 7. Fetch Section Subjects for this academic section
-  const { data: sectionSubjects } = await supabase
-    .from("section_subjects")
+  // 7. Fetch ONLY subjects assigned to a Subject Teacher for this (class_id, term_id)
+  const { data: assignedOfferings } = await supabase
+    .from("teacher_subject_assignments")
     .select(`
-      id,
-      code,
-      academic_section,
-      subjects (
+      section_subject_id,
+      section_subjects (
         id,
-        name,
-        abbreviation
+        code,
+        academic_section,
+        subjects (
+          id,
+          name,
+          abbreviation
+        )
       )
     `)
-    .eq("academic_section", cls.academic_section)
-    .eq("is_active", true);
+    .eq("class_id", classId)
+    .eq("term_id", termId);
+
+  type RawAssignedOffering = NonNullable<typeof assignedOfferings>[number];
+  const sectionSubjects = (assignedOfferings ?? [])
+    .map((row: RawAssignedOffering) => {
+      const ss = Array.isArray(row.section_subjects)
+        ? row.section_subjects[0]
+        : row.section_subjects;
+      return ss ?? null;
+    })
+    .filter((ss): ss is NonNullable<typeof ss> => ss !== null)
+    .sort((a, b) => a.code.localeCompare(b.code));
 
   // 8. Fetch Enrollments for these students
   const { data: enrollments } = await supabase
@@ -264,11 +289,11 @@ export async function getClassReportCardsData(
 
   // Build raw inputs per student
   const rawStudentInputs: RawStudentInput[] = students.map((s) => {
-    const studentSubjects: StudentSubjectScoreRecord[] = (sectionSubjects ?? []).map((ss) => {
-      const sub = ss.subjects as { name: string; abbreviation: string } | null;
+    const studentSubjects: StudentSubjectScoreRecord[] = sectionSubjects.map((ss) => {
+      const sub = Array.isArray(ss.subjects) ? ss.subjects[0] : ss.subjects;
       const key = `${s.id}:${ss.id}`;
-      // An enrollment is active if explicitly set to true, or defaults to true if not explicitly dropped
-      const isActiveEnrollment = enrollmentMap.has(key) ? enrollmentMap.get(key) === true : true;
+      // Only explicitly enrolled (is_active = true) teacher-assigned subjects count
+      const isActiveEnrollment = enrollmentMap.get(key) === true;
       const score = scoresMap.get(key);
 
       return {
@@ -285,7 +310,13 @@ export async function getClassReportCardsData(
       };
     });
 
-    const att = attendanceMap.get(s.id) || { present: 0, total: 0 };
+    const attSummary = computeStudentAttendanceSummary({
+      startsOn: effectiveStartsOn,
+      endsOn: term.ends_on ?? null,
+      today: todayNigeria,
+      records: attendanceByStudent.get(s.id) ?? [],
+      mode: "report_card",
+    });
     const rem = remarksMap.get(s.id);
 
     return {
@@ -294,8 +325,8 @@ export async function getClassReportCardsData(
       fullName: s.full_name,
       formTeacherRemark: rem?.ft ?? null,
       adminComment: rem?.admin ?? null,
-      attendancePresent: att.present,
-      attendanceTotalDays: att.total,
+      attendancePresent: attSummary.effectivePresentDays,
+      attendanceTotalDays: attSummary.denominatorDays,
       subjects: studentSubjects,
     };
   });

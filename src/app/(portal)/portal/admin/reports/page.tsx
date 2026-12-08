@@ -32,6 +32,8 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     .select(`
       id,
       name,
+      starts_on,
+      ends_on,
       sessions (
         id,
         label
@@ -199,6 +201,21 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
           );
         })}
       </div>
+
+      {/* Non-blocking warning if term end date is still pending */}
+      {!currentTerm.ends_on && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong>Term end date is still pending.</strong> Report cards will use elapsed Monday–Saturday school days until an end date is set.
+          </span>
+          <Link
+            href="/portal/admin/sessions"
+            className="font-semibold underline underline-offset-2 hover:opacity-80 shrink-0"
+          >
+            Set Term End Date →
+          </Link>
+        </div>
+      )}
 
       {/* Term Publishing & Official Print Action Card */}
       <TermPublishingCard

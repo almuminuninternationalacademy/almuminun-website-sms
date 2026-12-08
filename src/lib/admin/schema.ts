@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { passwordPolicySchema } from "@/lib/auth/schema";
+import { isValidIsoDate } from "@/lib/academic/school-days";
 
 export const sessionSchema = z.object({
   label: z
@@ -11,6 +12,26 @@ export const sessionSchema = z.object({
 });
 
 export type SessionInput = z.infer<typeof sessionSchema>;
+
+const isoDateField = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must follow YYYY-MM-DD format")
+  .refine((val) => isValidIsoDate(val), "Please enter a valid calendar date");
+
+export const updateTermDatesSchema = z
+  .object({
+    termId: z.string().uuid("Invalid term ID"),
+    startsOn: isoDateField,
+    endsOn: z
+      .union([isoDateField, z.literal(""), z.null()])
+      .transform((v) => (v === "" ? null : v)),
+  })
+  .refine((data) => data.endsOn === null || data.endsOn >= data.startsOn, {
+    message: "Term end date cannot be earlier than the start date",
+    path: ["endsOn"],
+  });
+
+export type UpdateTermDatesInput = z.input<typeof updateTermDatesSchema>;
 
 export const classSchema = z.object({
   name: z.string().min(2, "Class name must be at least 2 characters"),
