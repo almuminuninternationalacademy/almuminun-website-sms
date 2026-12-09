@@ -12,17 +12,35 @@ import {
   CheckCircle2,
   XCircle,
   Award,
+  Phone,
+  ShieldAlert,
 } from "lucide-react";
 import type { StudentReportCalculation } from "@/lib/reports/engine";
 import {
   computeStudentAttendanceSummary,
   formatShortDate,
 } from "@/lib/academic/school-days";
+import {
+  formatTermDisplayName,
+  getSchoolContactPhones,
+} from "@/lib/restrictions/schema";
 
 export interface AttendanceRecordItem {
   id: string;
   date: string;
   status: "present" | "absent" | "late" | "excused";
+}
+
+export interface ParentTermOption {
+  id: string;
+  name: string;
+  sessionLabel: string;
+  isCurrent: boolean;
+}
+
+export interface ParentResultRestrictionNotice {
+  reason: string;
+  restrictedAt: string;
 }
 
 export interface ChildRecordViewProps {
@@ -32,7 +50,7 @@ export interface ChildRecordViewProps {
     admissionNumber: string;
     relationship: string;
     className: string;
-    section: "primary" | "jss" | "sss";
+    section: "primary" | "jss" | "sss" | "daarul_quran";
     sessionLabel: string;
   };
   currentTerm: {
@@ -41,23 +59,29 @@ export interface ChildRecordViewProps {
     startsOn: string | null;
     endsOn: string | null;
   };
+  availableTerms?: ParentTermOption[];
   todayDate: string;
   isPublished: boolean;
   nextTermBegins?: string | null;
   attendanceRecords: AttendanceRecordItem[];
   reportCalculation?: StudentReportCalculation | null;
+  resultRestriction?: ParentResultRestrictionNotice | null;
 }
 
 export function ChildRecordView({
   student,
   currentTerm,
+  availableTerms = [],
   todayDate,
   isPublished,
   nextTermBegins,
   attendanceRecords,
   reportCalculation,
+  resultRestriction = null,
 }: ChildRecordViewProps) {
   const [activeTab, setActiveTab] = React.useState<"results" | "attendance" | "report">("results");
+  const contactPhones = React.useMemo(() => getSchoolContactPhones(), []);
+  const isRestricted = Boolean(resultRestriction);
 
   // Attendance statistics (ungated, Mon-Sat default-present semantics)
   const attSummary = computeStudentAttendanceSummary({
@@ -82,14 +106,35 @@ export function ChildRecordView({
 
   return (
     <div className="space-y-6">
-      {/* Top Navigation */}
-      <div className="flex items-center justify-between">
+      {/* Top Navigation & Term Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/portal/parent">
           <Button variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />
             <span>Back to All Children</span>
           </Button>
         </Link>
+
+        {availableTerms.length > 1 && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {availableTerms.map((t) => {
+              const isSelected = t.id === currentTerm.id;
+              return (
+                <Link
+                  key={t.id}
+                  href={`/portal/parent/${student.id}?termId=${t.id}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    isSelected
+                      ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                      : "bg-card text-muted-foreground border-border/70 hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  {formatTermDisplayName(t.name, t.sessionLabel)}
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Child Summary Profile Card */}
@@ -121,8 +166,8 @@ export function ChildRecordView({
           </div>
         </div>
 
-        {/* Quick PDF action if results are published */}
-        {isPublished && (
+        {/* Quick PDF action if results are published AND not restricted */}
+        {isPublished && !isRestricted && (
           <a
             href={`/api/pdf/report-card/${student.id}/${currentTerm.id}`}
             download
@@ -172,7 +217,7 @@ export function ChildRecordView({
         >
           <FileCheck2 className="h-4 w-4" />
           <span>Official Report Card</span>
-          {isPublished && (
+          {isPublished && !isRestricted && (
             <span className="text-[9.5px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 px-1.5 py-0.2 rounded font-bold uppercase">
               Ready
             </span>
@@ -180,10 +225,44 @@ export function ChildRecordView({
         </button>
       </div>
 
-      {/* Tab 1: Results View (Publication Gated) */}
+      {/* Tab 1: Results View (Restriction & Publication Gated) */}
       {activeTab === "results" && (
         <div className="space-y-6">
-          {!isPublished || !reportCalculation ? (
+          {isRestricted && resultRestriction ? (
+            <div className="rounded-2xl border border-amber-500/35 bg-amber-50/50 dark:bg-amber-950/20 p-6 sm:p-10 text-center space-y-5 max-w-2xl mx-auto">
+              <div className="h-14 w-14 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto">
+                <ShieldAlert className="h-7 w-7" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-base sm:text-lg font-extrabold text-foreground">
+                  Results for {termTitle} are currently unavailable
+                </h3>
+                <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed max-w-lg mx-auto bg-card/80 border border-border/70 rounded-xl p-4">
+                  {resultRestriction.reason}
+                </p>
+              </div>
+              <div className="space-y-2 pt-2 border-t border-border/50">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Contact School Management
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {contactPhones.map((p) => (
+                    <a
+                      key={p.href}
+                      href={p.href}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted text-xs font-semibold text-blue-700 dark:text-sky-400 transition-colors"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>{p.display}</span>
+                    </a>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground pt-1">
+                  Attendance records and other terms remain accessible normally.
+                </p>
+              </div>
+            </div>
+          ) : !isPublished || !reportCalculation ? (
             <div className="rounded-2xl border border-dashed border-border p-8 sm:p-12 text-center bg-card space-y-4">
               <div className="h-14 w-14 rounded-2xl bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto">
                 <Clock className="h-7 w-7" />
@@ -447,7 +526,41 @@ export function ChildRecordView({
       {/* Tab 3: Official Report Card Download View */}
       {activeTab === "report" && (
         <div className="space-y-6">
-          {!isPublished ? (
+          {isRestricted && resultRestriction ? (
+            <div className="rounded-2xl border border-amber-500/35 bg-amber-50/50 dark:bg-amber-950/20 p-6 sm:p-10 text-center space-y-5 max-w-2xl mx-auto">
+              <div className="h-14 w-14 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto">
+                <ShieldAlert className="h-7 w-7" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-base sm:text-lg font-extrabold text-foreground">
+                  Results for {termTitle} are currently unavailable
+                </h3>
+                <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed max-w-lg mx-auto bg-card/80 border border-border/70 rounded-xl p-4">
+                  {resultRestriction.reason}
+                </p>
+              </div>
+              <div className="space-y-2 pt-2 border-t border-border/50">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Contact School Management
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {contactPhones.map((p) => (
+                    <a
+                      key={p.href}
+                      href={p.href}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/70 bg-card hover:bg-muted text-xs font-semibold text-blue-700 dark:text-sky-400 transition-colors"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>{p.display}</span>
+                    </a>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground pt-1">
+                  Report card PDF download will become available immediately once the restriction is lifted.
+                </p>
+              </div>
+            </div>
+          ) : !isPublished ? (
             <div className="rounded-2xl border border-dashed border-border p-8 sm:p-12 text-center bg-card space-y-3">
               <Clock className="h-8 w-8 text-amber-600 mx-auto" />
               <h3 className="font-bold text-sm text-foreground">Report Card Not Published</h3>

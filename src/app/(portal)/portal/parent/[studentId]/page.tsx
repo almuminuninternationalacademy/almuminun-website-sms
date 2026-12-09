@@ -10,6 +10,9 @@ interface PageProps {
   params: Promise<{
     studentId: string;
   }>;
+  searchParams: Promise<{
+    termId?: string;
+  }>;
 }
 
 export const dynamic = "force-dynamic";
@@ -19,9 +22,12 @@ export const metadata: Metadata = {
   description: "View child attendance register, continuous assessment results, and download official report cards.",
 };
 
-export default async function ChildDetailPage({ params }: PageProps) {
-  const { user, profile } = await requireAuth();
-  const { studentId } = await params;
+export default async function ChildDetailPage({ params, searchParams }: PageProps) {
+  const [{ user, profile }, { studentId }, query] = await Promise.all([
+    requireAuth(),
+    params,
+    searchParams,
+  ]);
   const supabase = await createClient();
 
   // 1. Security Check: verify parent_students linkage for all non-admin callers
@@ -41,26 +47,32 @@ export default async function ChildDetailPage({ params }: PageProps) {
     relationship = link.relationship || "Parent/Guardian";
   }
 
-  // 2. Fetch Student details
-  const { data: student, error: studentError } = await supabase
-    .from("students")
-    .select(`
-      id,
-      full_name,
-      admission_number,
-      class_id,
-      enrollment_year,
-      classes (
+  // 2. Fetch Student details and available terms in parallel
+  const [{ data: student, error: studentError }, { data: allTermsRaw }] = await Promise.all([
+    supabase
+      .from("students")
+      .select(`
         id,
-        name,
-        academic_section,
-        sessions (
-          label
+        full_name,
+        admission_number,
+        class_id,
+        enrollment_year,
+        classes (
+          id,
+          name,
+          academic_section,
+          sessions (
+            label
+          )
         )
-      )
-    `)
-    .eq("id", studentId)
-    .single();
+      `)
+      .eq("id", studentId)
+      .single(),
+    supabase
+      .from("terms")
+      .select("id, name, is_current, starts_on, ends_on, sessions(label, created_at)")
+      .order("is_current", { ascending: false }),
+  ]);
 
   if (studentError || !student || !student.class_id) {
     notFound();
@@ -69,53 +81,73 @@ export default async function ChildDetailPage({ params }: PageProps) {
   const cls = student.classes as unknown as {
     id: string;
     name: string;
-    academic_section: "primary" | "jss" | "sss";
+    academic_section: "primary" | "jss" | "sss" | "daarul_quran";
     sessions: { label: string } | null;
   } | null;
 
-  // 3. Fetch active term (including starts_on and ends_on for Mon-Sat school-day attendance math)
-  const { data: currentTerm } = await supabase
-    .from("terms")
-    .select("id, name, starts_on, ends_on, sessions(created_at)")
-    .eq("is_current", true)
-    .single();
+  // 3. Resolve selected term (supports ?termId=... so restrictions apply strictly per term)
+  const allTerms = allTermsRaw ?? [];
+  const selectedTerm =
+    (query.termId ? allTerms.find((t) => t.id === query.termId) : null) ??
+    allTerms.find((t) => t.is_current) ??
+    allTerms[0];
 
-  if (!currentTerm) {
+  if (!selectedTerm) {
     notFound();
   }
 
   const todayDate = getTodayNigeriaDate();
-  const termSessionMeta = Array.isArray(currentTerm.sessions)
-    ? currentTerm.sessions[0]
-    : currentTerm.sessions;
+  const termSessionMeta = Array.isArray(selectedTerm.sessions)
+    ? selectedTerm.sessions[0]
+    : selectedTerm.sessions;
   const effectiveStartsOn =
-    currentTerm.starts_on ??
+    selectedTerm.starts_on ??
     (termSessionMeta?.created_at ? getTodayNigeriaDate(new Date(termSessionMeta.created_at)) : null);
 
-  // 4. Fetch Attendance records for student in this term (ungated)
-  const { data: attendanceData } = await supabase
-    .from("attendance")
-    .select("id, date, status")
-    .eq("student_id", studentId)
-    .eq("term_id", currentTerm.id)
-    .order("date", { ascending: false });
+  // 4. Fetch ungated Attendance, Class Term Status, and Active Result Restrictions in parallel
+  const [{ data: attendanceData }, { data: termStatusRow }, restrictionsRpc] = await Promise.all([
+    supabase
+      .from("attendance")
+      .select("id, date, status")
+      .eq("student_id", studentId)
+      .eq("term_id", selectedTerm.id)
+      .order("date", { ascending: false }),
+    supabase
+      .from("class_term_status")
+      .select("status, next_term_begins")
+      .eq("class_id", student.class_id)
+      .eq("term_id", selectedTerm.id)
+      .maybeSingle(),
+    supabase.rpc("get_parent_student_restrictions", {
+      p_student_id: studentId,
+    }),
+  ]);
 
-  // 5. Fetch Class Term Status for publication gate
-  const { data: termStatusRow } = await supabase
-    .from("class_term_status")
-    .select("status, next_term_begins")
-    .eq("class_id", student.class_id)
-    .eq("term_id", currentTerm.id)
-    .single();
+  const activeRestrictions = restrictionsRpc.error ? [] : (restrictionsRpc.data ?? []);
+  const selectedTermRestriction = activeRestrictions.find(
+    (r) => r.term_id === selectedTerm.id
+  );
+  const isRestrictedForSelectedTerm =
+    profile.role !== "admin" && Boolean(selectedTermRestriction);
 
   const isPublished = termStatusRow?.status === "published";
 
-  // 6. If published, fetch calculated student report sheet data
+  // 5. Fetch report sheet ONLY when published AND NOT restricted for this term
   let reportCalculation = null;
-  if (isPublished) {
-    const reportData = await getStudentReportCardData(studentId, student.class_id, currentTerm.id);
+  if (isPublished && !isRestrictedForSelectedTerm) {
+    const reportData = await getStudentReportCardData(studentId, student.class_id, selectedTerm.id);
     reportCalculation = reportData?.student ?? null;
   }
+
+  const termOptions = allTerms.map((t) => {
+    const sess = Array.isArray(t.sessions) ? t.sessions[0] : t.sessions;
+    return {
+      id: t.id,
+      name: t.name,
+      sessionLabel: sess?.label ?? "",
+      isCurrent: t.is_current,
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -127,19 +159,28 @@ export default async function ChildDetailPage({ params }: PageProps) {
           relationship,
           className: cls?.name || "Assigned Class",
           section: cls?.academic_section || "primary",
-          sessionLabel: cls?.sessions?.label || "2026/2027",
+          sessionLabel: termSessionMeta?.label || cls?.sessions?.label || "2026/2027",
         }}
         currentTerm={{
-          id: currentTerm.id,
-          name: currentTerm.name,
+          id: selectedTerm.id,
+          name: selectedTerm.name,
           startsOn: effectiveStartsOn,
-          endsOn: currentTerm.ends_on ?? null,
+          endsOn: selectedTerm.ends_on ?? null,
         }}
+        availableTerms={termOptions}
         todayDate={todayDate}
         isPublished={isPublished}
-        nextTermBegins={termStatusRow?.next_term_begins}
+        nextTermBegins={isRestrictedForSelectedTerm ? null : termStatusRow?.next_term_begins}
         attendanceRecords={(attendanceData ?? []) as AttendanceRecordItem[]}
         reportCalculation={reportCalculation}
+        resultRestriction={
+          isRestrictedForSelectedTerm && selectedTermRestriction
+            ? {
+                reason: selectedTermRestriction.reason,
+                restrictedAt: selectedTermRestriction.restricted_at,
+              }
+            : null
+        }
       />
     </div>
   );

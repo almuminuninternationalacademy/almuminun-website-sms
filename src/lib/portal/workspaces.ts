@@ -56,6 +56,7 @@ export type NavIconKey =
   | "admissions"
   | "parents"
   | "reports"
+  | "restrictions"
   | "homeroom"
   | "attendance"
   | "enrollments"
@@ -80,6 +81,7 @@ const ADMIN_NAV: readonly WorkspaceNavLink[] = [
   { title: "Student Admissions", href: "/portal/admin/students", icon: "admissions" },
   { title: "Parents", href: "/portal/admin/parents", icon: "parents" },
   { title: "Reports & Publishing", href: "/portal/admin/reports", icon: "reports" },
+  { title: "Result Restrictions", href: "/portal/admin/restrictions", icon: "restrictions" },
 ];
 
 const FORM_MASTER_NAV: readonly WorkspaceNavLink[] = [

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { requireRole } from "@/lib/auth/session";
 import { canAdminAccessAcademicSection } from "@/lib/parents/schema";
+import { isDevStudentDeleteEnabled } from "./feature-flags";
 import { getTodayNigeriaDate } from "@/lib/academic/school-days";
 import {
   sessionSchema,
@@ -685,12 +686,21 @@ export async function updateStudentNameAction(
 
 /**
  * [DEV-ONLY] Allow admins to delete a student and dependent academic records
- * during development/testing. Remove before production cutover.
+ * during development/testing. Gated behind ENABLE_DEV_STUDENT_DELETE (OFF by
+ * default and unconditionally disabled against the production project).
  */
 export async function deleteStudentAction(
   input: DeleteStudentInput
 ): Promise<ActionResult> {
   await requireRole(["admin"]);
+
+  if (!isDevStudentDeleteEnabled()) {
+    return {
+      error:
+        "Permanent student deletion is disabled in this environment (ENABLE_DEV_STUDENT_DELETE is off).",
+    };
+  }
+
   const parsed = deleteStudentSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid student ID" };

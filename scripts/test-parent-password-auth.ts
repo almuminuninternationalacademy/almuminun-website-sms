@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as dotenv from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
 import { NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
@@ -18,6 +19,7 @@ import {
 } from "../src/lib/auth/actions";
 
 dotenv.config({ path: ".env.local" });
+assertNotProduction("scripts/test-parent-password-auth.ts");
 
 let passed = 0;
 let failed = 0;

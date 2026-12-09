@@ -13,8 +13,10 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
 import * as dotenv from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
 
 dotenv.config({ path: ".env.local" });
+assertNotProduction("scripts/test-phase5.ts");
 
 async function runPhase5Tests() {
   console.log("==================================================");

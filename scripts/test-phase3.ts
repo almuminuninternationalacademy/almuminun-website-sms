@@ -11,8 +11,10 @@ import { OFFICIAL_SUBJECT_ARABIC } from "../src/lib/reports/engine";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
 import * as dotenv from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
 
 dotenv.config({ path: ".env.local" });
+assertNotProduction("scripts/test-phase3.ts");
 
 async function runPhase3Tests() {
   console.log("==================================================");

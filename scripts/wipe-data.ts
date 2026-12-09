@@ -1,21 +1,68 @@
 import { createClient } from "@supabase/supabase-js";
 import * as dotenv from "dotenv";
+import * as readline from "node:readline/promises";
+import { stdin as input, stdout as output } from "node:process";
+import {
+  assertNotProduction,
+  extractProjectRef,
+} from "./lib/production-guard";
 
 dotenv.config({ path: ".env.local" });
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+// 1. Hard unconditional block against the production Supabase project.
+assertNotProduction("scripts/wipe-data.ts", supabaseUrl);
+
+// 2. Explicit opt-in flag required even for non-production / staging projects.
+if (process.env.ALLOW_DESTRUCTIVE !== "true") {
+  console.error(
+    "[SAFETY BLOCK] scripts/wipe-data.ts requires ALLOW_DESTRUCTIVE=true in the environment."
+  );
+  process.exit(1);
+}
 
 if (!supabaseUrl || !serviceRoleKey) {
   console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local");
   process.exit(1);
 }
 
-const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-  auth: { autoRefreshToken: false, persistSession: false },
-});
+const targetProjectRef = extractProjectRef(supabaseUrl);
+
+async function confirmTargetProject(): Promise<void> {
+  if (!process.stdin.isTTY) {
+    console.error(
+      "[SAFETY BLOCK] scripts/wipe-data.ts requires an interactive terminal to type the target project ref."
+    );
+    process.exit(1);
+  }
+
+  const rl = readline.createInterface({ input, output });
+  try {
+    console.log(
+      `\nWARNING: This will permanently wipe ALL rows, auth users, and storage objects in non-production project '${targetProjectRef}'.`
+    );
+    const typed = (
+      await rl.question(`Type the target project ref (${targetProjectRef}) to confirm: `)
+    ).trim();
+
+    if (typed !== targetProjectRef) {
+      console.error("Confirmation mismatch. Aborting without modifying any data.");
+      process.exit(1);
+    }
+  } finally {
+    rl.close();
+  }
+}
 
 async function wipeDatabase() {
+  await confirmTargetProject();
+
+  const adminClient = createClient(supabaseUrl!, serviceRoleKey!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
   console.log("==================================================");
   console.log("       AL-MUMINUN COMPLETE DATA WIPE SCRIPT       ");
   console.log("==================================================\n");

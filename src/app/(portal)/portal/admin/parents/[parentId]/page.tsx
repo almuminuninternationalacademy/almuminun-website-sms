@@ -13,6 +13,8 @@ import {
   ParentDetailManager,
   type ParentDetailData,
 } from "@/components/admin/parents/parent-detail-manager";
+import { canManageResultRestrictions } from "@/lib/restrictions/schema";
+import type { RestrictionTermOption } from "@/components/admin/restrictions/student-restriction-dialogs";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 
@@ -179,6 +181,24 @@ export default async function AdminParentDetailPage({ params }: PageProps) {
     linkedChildren,
   };
 
+  const canManageRestrictions = canManageResultRestrictions(adminProfile);
+  let terms: RestrictionTermOption[] = [];
+  if (canManageRestrictions) {
+    const { data: termsRaw } = await adminClient
+      .from("terms")
+      .select("id, name, is_current, sessions(label)")
+      .order("is_current", { ascending: false });
+    terms = (termsRaw ?? []).map((t) => {
+      const sess = Array.isArray(t.sessions) ? t.sessions[0] : t.sessions;
+      return {
+        id: t.id,
+        name: t.name,
+        sessionLabel: sess?.label ?? "",
+        isCurrent: t.is_current,
+      };
+    });
+  }
+
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
@@ -190,7 +210,11 @@ export default async function AdminParentDetailPage({ params }: PageProps) {
         </Link>
       </div>
 
-      <ParentDetailManager parent={detail} />
+      <ParentDetailManager
+        parent={detail}
+        canManageRestrictions={canManageRestrictions}
+        terms={terms}
+      />
     </div>
   );
 }

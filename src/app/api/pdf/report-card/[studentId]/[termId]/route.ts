@@ -54,20 +54,73 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "Student is not assigned to a class" }, { status: 400 });
   }
 
-  // 4. Role Authorization Checks
-  if (profile.role === "parent") {
+  // 4. Role Authorization & Result Restriction Checks (enforced BEFORE cache or generation)
+  let enforceParentGates = profile.role === "parent";
+
+  if (profile.role === "teacher") {
+    // Teachers have unchanged access for classes they form-master or teach in this term.
+    // If a teacher is accessing a child outside their assigned classes (e.g. as a staff-parent),
+    // enforce the same parent linkage, publish, and restriction gates.
+    const [{ data: fmRow }, { data: stRow }] = await Promise.all([
+      supabase
+        .from("class_teachers")
+        .select("id")
+        .eq("teacher_id", user.id)
+        .eq("class_id", student.class_id)
+        .eq("term_id", termId)
+        .maybeSingle(),
+      supabase
+        .from("teacher_subject_assignments")
+        .select("id")
+        .eq("teacher_id", user.id)
+        .eq("class_id", student.class_id)
+        .eq("term_id", termId)
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    if (!fmRow && !stRow) {
+      enforceParentGates = true;
+    }
+  } else if (profile.role !== "admin" && profile.role !== "parent") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (enforceParentGates) {
     // Check linkage in parent_students
     const { data: link } = await supabase
       .from("parent_students")
       .select("id")
       .eq("parent_id", user.id)
       .eq("student_id", studentId)
-      .single();
+      .maybeSingle();
 
     if (!link) {
       return NextResponse.json(
         { error: "Forbidden: You are not authorized to view this student's records." },
         { status: 403 }
+      );
+    }
+
+    // Check active result access restriction BEFORE publish or PDF cache
+    const { data: activeRestrictions } = await supabase.rpc(
+      "get_parent_student_restrictions",
+      { p_student_id: studentId }
+    );
+    const termRestriction = (activeRestrictions ?? []).find(
+      (r) => r.term_id === termId
+    );
+    if (termRestriction) {
+      return NextResponse.json(
+        {
+          error: "Results for this term are currently unavailable.",
+          reason: termRestriction.reason,
+          restricted: true,
+        },
+        {
+          status: 403,
+          headers: { "Cache-Control": "private, no-store" },
+        }
       );
     }
 
@@ -77,7 +130,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .select("status")
       .eq("class_id", student.class_id)
       .eq("term_id", termId)
-      .single();
+      .maybeSingle();
 
     if (!statusRow || statusRow.status !== "published") {
       return NextResponse.json(
@@ -85,8 +138,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         { status: 403 }
       );
     }
-  } else if (profile.role !== "admin" && profile.role !== "teacher") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   // 5. Check cached PDF first
@@ -100,6 +151,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${safeFilename}"`,
+        "Cache-Control": "private, no-store",
         "X-PDF-Source": "cache",
       },
     });
@@ -136,6 +188,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${safeFilename}"`,
+        "Cache-Control": "private, no-store",
         "X-PDF-Source": "generated",
       },
     });

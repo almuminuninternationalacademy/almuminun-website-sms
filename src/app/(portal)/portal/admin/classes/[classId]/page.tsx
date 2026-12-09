@@ -3,6 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { isDevStudentDeleteEnabled } from "@/lib/admin/feature-flags";
+import {
+  canManageResultRestrictions,
+  formatTermDisplayName,
+} from "@/lib/restrictions/schema";
+import type {
+  ActiveRestrictionSummary,
+  RestrictionTermOption,
+} from "@/components/admin/restrictions/student-restriction-dialogs";
 import { ClassRosterTable, type ClassRosterStudent } from "@/components/admin/class-roster-table";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -56,12 +65,46 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  // Get active term to resolve current Form Master
-  const { data: currentTerm } = await supabase
-    .from("terms")
-    .select("id")
-    .eq("is_current", true)
-    .maybeSingle();
+  // Get terms (including active term) + active restrictions for this class's students
+  const [{ data: allTermsRaw }, { data: rawStudents }] = await Promise.all([
+    supabase
+      .from("terms")
+      .select("id, name, is_current, sessions(label)")
+      .order("is_current", { ascending: false }),
+    supabase
+      .from("students")
+      .select(`
+        id,
+        admission_number,
+        full_name,
+        enrollment_year,
+        student_subject_enrollments (
+          id,
+          term_id,
+          is_active
+        ),
+        parent_students (
+          parent_id,
+          relationship,
+          profiles:parent_id (
+            full_name
+          )
+        )
+      `)
+      .eq("class_id", classId)
+      .order("full_name", { ascending: true }),
+  ]);
+
+  const terms: RestrictionTermOption[] = (allTermsRaw ?? []).map((t) => {
+    const sess = Array.isArray(t.sessions) ? t.sessions[0] : t.sessions;
+    return {
+      id: t.id,
+      name: t.name,
+      sessionLabel: sess?.label ?? "",
+      isCurrent: t.is_current,
+    };
+  });
+  const currentTerm = terms.find((t) => t.isCurrent) ?? null;
 
   let formMasterName: string | null = null;
   if (currentTerm) {
@@ -75,29 +118,29 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
       (fm?.profiles as { full_name: string } | null)?.full_name ?? null;
   }
 
-  // Fetch all students in this class including linked parents
-  const { data: rawStudents } = await supabase
-    .from("students")
-    .select(`
-      id,
-      admission_number,
-      full_name,
-      enrollment_year,
-      student_subject_enrollments (
-        id,
-        term_id,
-        is_active
-      ),
-      parent_students (
-        parent_id,
-        relationship,
-        profiles:parent_id (
-          full_name
-        )
-      )
-    `)
-    .eq("class_id", classId)
-    .order("full_name", { ascending: true });
+  // Fetch active restrictions for current term (gracefully returns empty if migration 022 pending)
+  const studentIds = (rawStudents ?? []).map((s) => s.id);
+  const activeRestrictionByStudentId = new Map<string, ActiveRestrictionSummary>();
+  if (currentTerm && studentIds.length > 0) {
+    const { data: activeRestrictions } = await supabase
+      .from("result_restrictions")
+      .select("id, student_id, term_id, reason, restricted_at")
+      .eq("term_id", currentTerm.id)
+      .eq("status", "active")
+      .in("student_id", studentIds);
+
+    const currentTermLabel = formatTermDisplayName(currentTerm.name, currentTerm.sessionLabel);
+    for (const r of activeRestrictions ?? []) {
+      activeRestrictionByStudentId.set(r.student_id, {
+        id: r.id,
+        studentId: r.student_id,
+        termId: r.term_id,
+        termLabel: currentTermLabel,
+        reason: r.reason,
+        restrictedAt: r.restricted_at,
+      });
+    }
+  }
 
   type RawStudent = NonNullable<typeof rawStudents>[number];
   const students: ClassRosterStudent[] = (rawStudents ?? []).map((s: RawStudent) => {
@@ -128,8 +171,11 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
           relationship: pl.relationship ?? "parent",
         };
       }),
+      active_restriction: activeRestrictionByStudentId.get(s.id) ?? null,
     };
   });
+
+  const canManageRestrictions = canManageResultRestrictions(profile);
 
   const sessionLabel = (cls.sessions as { label: string } | null)?.label ?? "Active Session";
 
@@ -198,7 +244,13 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
         </CardContent>
       </Card>
 
-      <ClassRosterTable className={cls.name} students={students} />
+      <ClassRosterTable
+        className={cls.name}
+        students={students}
+        allowDevStudentDelete={isDevStudentDeleteEnabled()}
+        canManageRestrictions={canManageRestrictions}
+        terms={terms}
+      />
     </div>
   );
 }

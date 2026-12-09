@@ -443,6 +443,80 @@ export type Database = {
           },
         ]
       }
+      result_restrictions: {
+        Row: {
+          created_at: string
+          id: string
+          lift_note: string | null
+          lifted_at: string | null
+          lifted_by: string | null
+          reason: string
+          restricted_at: string
+          restricted_by: string | null
+          source: string
+          status: string
+          student_id: string
+          term_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lift_note?: string | null
+          lifted_at?: string | null
+          lifted_by?: string | null
+          reason: string
+          restricted_at?: string
+          restricted_by?: string | null
+          source?: string
+          status?: string
+          student_id: string
+          term_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lift_note?: string | null
+          lifted_at?: string | null
+          lifted_by?: string | null
+          reason?: string
+          restricted_at?: string
+          restricted_by?: string | null
+          source?: string
+          status?: string
+          student_id?: string
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "result_restrictions_lifted_by_fkey"
+            columns: ["lifted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "result_restrictions_restricted_by_fkey"
+            columns: ["restricted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "result_restrictions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "result_restrictions_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -882,6 +956,7 @@ export type Database = {
         Args: { p_students: Json }
         Returns: Json
       }
+      can_manage_result_restrictions: { Args: never; Returns: boolean }
       generate_admission_number: { Args: { p_year: number }; Returns: string }
       generate_application_reference: {
         Args: { p_year: number }
@@ -891,8 +966,22 @@ export type Database = {
         Args: { p_parent_phone: string; p_reference_number: string }
         Returns: Json
       }
+      get_parent_student_restrictions: {
+        Args: { p_student_id: string }
+        Returns: {
+          id: string
+          reason: string
+          restricted_at: string
+          student_id: string
+          term_id: string
+        }[]
+      }
       is_admin: { Args: never; Returns: boolean }
       is_initial_setup_required: { Args: never; Returns: boolean }
+      is_result_restricted: {
+        Args: { p_student_id: string; p_term_id: string }
+        Returns: boolean
+      }
       publish_class_term_results: {
         Args: {
           p_class_id: string

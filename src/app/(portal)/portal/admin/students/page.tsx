@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { isDevStudentDeleteEnabled } from "@/lib/admin/feature-flags";
+import {
+  canManageResultRestrictions,
+  formatTermDisplayName,
+} from "@/lib/restrictions/schema";
+import type {
+  ActiveRestrictionSummary,
+  RestrictionTermOption,
+} from "@/components/admin/restrictions/student-restriction-dialogs";
 import { StudentOnboardingManager } from "@/components/admin/student-onboarding-manager";
 
 export const metadata: Metadata = {
@@ -9,12 +18,15 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminStudentsPage() {
-  await requireRole(["admin"]);
+  const { profile } = await requireRole(["admin"]);
   const supabase = await createClient();
 
-  // Parallel fetch: active term, classes, and students with enrollments & linked parents
-  const [{ data: currentTerm }, { data: rawClasses }, { data: rawStudents }] = await Promise.all([
-    supabase.from("terms").select("id").eq("is_current", true).maybeSingle(),
+  // Parallel fetch: terms, classes, and students with enrollments & linked parents
+  const [{ data: allTermsRaw }, { data: rawClasses }, { data: rawStudents }] = await Promise.all([
+    supabase
+      .from("terms")
+      .select("id, name, is_current, sessions(label)")
+      .order("is_current", { ascending: false }),
     supabase
       .from("classes")
       .select("id, name, academic_section")
@@ -46,6 +58,38 @@ export default async function AdminStudentsPage() {
       `)
       .order("created_at", { ascending: false }),
   ]);
+
+  const terms: RestrictionTermOption[] = (allTermsRaw ?? []).map((t) => {
+    const sess = Array.isArray(t.sessions) ? t.sessions[0] : t.sessions;
+    return {
+      id: t.id,
+      name: t.name,
+      sessionLabel: sess?.label ?? "",
+      isCurrent: t.is_current,
+    };
+  });
+  const currentTerm = terms.find((t) => t.isCurrent) ?? null;
+
+  const activeRestrictionByStudentId = new Map<string, ActiveRestrictionSummary>();
+  if (currentTerm) {
+    const { data: activeRestrictions } = await supabase
+      .from("result_restrictions")
+      .select("id, student_id, term_id, reason, restricted_at")
+      .eq("term_id", currentTerm.id)
+      .eq("status", "active");
+
+    const currentTermLabel = formatTermDisplayName(currentTerm.name, currentTerm.sessionLabel);
+    for (const r of activeRestrictions ?? []) {
+      activeRestrictionByStudentId.set(r.student_id, {
+        id: r.id,
+        studentId: r.student_id,
+        termId: r.term_id,
+        termLabel: currentTermLabel,
+        reason: r.reason,
+        restrictedAt: r.restricted_at,
+      });
+    }
+  }
 
   type RawStudentType = NonNullable<typeof rawStudents>[number];
   const students = (rawStudents ?? []).map((s: RawStudentType) => {
@@ -79,8 +123,11 @@ export default async function AdminStudentsPage() {
           relationship: pl.relationship ?? "parent",
         };
       }),
+      active_restriction: activeRestrictionByStudentId.get(s.id) ?? null,
     };
   });
+
+  const canManageRestrictions = canManageResultRestrictions(profile);
 
   return (
     <div className="space-y-6">
@@ -95,6 +142,9 @@ export default async function AdminStudentsPage() {
         classes={rawClasses ?? []}
         students={students}
         currentYear={new Date().getFullYear()}
+        allowDevStudentDelete={isDevStudentDeleteEnabled()}
+        canManageRestrictions={canManageRestrictions}
+        terms={terms}
       />
     </div>
   );

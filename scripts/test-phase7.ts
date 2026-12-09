@@ -7,8 +7,10 @@ import { GENERIC_PASSWORD_RESET_MESSAGE } from "../src/lib/auth/schema";
 import { requestPasswordResetAction } from "../src/lib/auth/actions";
 import { convertApplicationToStudent } from "../src/app/(portal)/portal/admin/applications/actions";
 import * as dotenv from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
 
 dotenv.config({ path: ".env.local" });
+assertNotProduction("scripts/test-phase7.ts");
 
 async function runPhase7Tests() {
   console.log("==================================================");

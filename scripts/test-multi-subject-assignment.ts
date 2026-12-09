@@ -4,6 +4,7 @@ import * as crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
 import { executeBatchSubjectAssignment } from "../src/lib/admin/batch-assignments";
+import { assertNotProduction } from "./lib/production-guard";
 
 // Load .env.local
 const envPath = path.join(process.cwd(), ".env.local");
@@ -15,6 +16,7 @@ if (fs.existsSync(envPath)) {
     }
   }
 }
+assertNotProduction("scripts/test-multi-subject-assignment.ts");
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;

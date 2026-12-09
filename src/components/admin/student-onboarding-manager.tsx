@@ -40,9 +40,17 @@ import {
   Pencil,
   Trash2,
   Check,
+  CheckCircle2,
   X,
   Link2,
+  ShieldBan,
 } from "lucide-react";
+import {
+  LiftRestrictionDialog,
+  RestrictStudentDialog,
+  type ActiveRestrictionSummary,
+  type RestrictionTermOption,
+} from "@/components/admin/restrictions/student-restriction-dialogs";
 
 interface ClassOption {
   id: string;
@@ -63,18 +71,25 @@ interface StudentDirectoryItem {
     fullName: string;
     relationship: string;
   }>;
+  active_restriction?: ActiveRestrictionSummary | null;
 }
 
 interface StudentOnboardingManagerProps {
   classes: ClassOption[];
   students: StudentDirectoryItem[];
   currentYear: number;
+  allowDevStudentDelete?: boolean;
+  canManageRestrictions?: boolean;
+  terms?: RestrictionTermOption[];
 }
 
 export function StudentOnboardingManager({
   classes,
   students,
   currentYear,
+  allowDevStudentDelete = false,
+  canManageRestrictions = false,
+  terms = [],
 }: StudentOnboardingManagerProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -86,6 +101,8 @@ export function StudentOnboardingManager({
   const [isBulkConfirmOpen, setIsBulkConfirmOpen] = React.useState(false);
   const [deleteCandidate, setDeleteCandidate] = React.useState<StudentDirectoryItem | null>(null);
   const [linkStudent, setLinkStudent] = React.useState<StudentForParentLink | null>(null);
+  const [restrictCandidate, setRestrictCandidate] = React.useState<StudentDirectoryItem | null>(null);
+  const [liftCandidate, setLiftCandidate] = React.useState<StudentDirectoryItem | null>(null);
 
   // Individual Entry Form
   const {
@@ -575,7 +592,19 @@ export function StudentOnboardingManager({
                                     </Button>
                                   </div>
                                 ) : (
-                                  <span className="font-bold text-foreground truncate">{s.full_name}</span>
+                                  <>
+                                    <span className="font-bold text-foreground truncate">{s.full_name}</span>
+                                    {s.active_restriction && (
+                                      <Badge
+                                        variant="outline"
+                                        className="text-[10px] font-bold bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 shrink-0"
+                                        title={s.active_restriction.reason}
+                                      >
+                                        <ShieldBan className="h-2.5 w-2.5 mr-1" />
+                                        Results Restricted
+                                      </Badge>
+                                    )}
+                                  </>
                                 )}
                               </div>
                               <p className="text-[11px] text-muted-foreground">
@@ -629,6 +658,35 @@ export function StudentOnboardingManager({
                                   <Link2 className="h-3 w-3" />
                                   <span>Link parent</span>
                                 </Button>
+                                {canManageRestrictions && (
+                                  s.active_restriction ? (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={isBusy}
+                                      onClick={() => setLiftCandidate(s)}
+                                      className="h-7 px-2 text-[10.5px] font-semibold text-emerald-700 border-emerald-300 hover:bg-emerald-50 cursor-pointer gap-1"
+                                      aria-label={`Lift restriction for ${s.full_name}`}
+                                    >
+                                      <CheckCircle2 className="h-3 w-3" />
+                                      <span>Lift restriction</span>
+                                    </Button>
+                                  ) : (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={isBusy}
+                                      onClick={() => setRestrictCandidate(s)}
+                                      className="h-7 px-2 text-[10.5px] font-semibold text-red-600 border-red-200 hover:bg-red-50 cursor-pointer gap-1"
+                                      aria-label={`Restrict result access for ${s.full_name}`}
+                                    >
+                                      <ShieldBan className="h-3 w-3" />
+                                      <span>Restrict results</span>
+                                    </Button>
+                                  )
+                                )}
                                 <Button
                                   type="button"
                                   size="sm"
@@ -643,17 +701,19 @@ export function StudentOnboardingManager({
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  disabled={isBusy}
-                                  onClick={() => setDeleteCandidate(s)}
-                                  className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                                  aria-label={`Delete ${s.full_name}`}
-                                >
-                                  {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                                </Button>
+                                {allowDevStudentDelete && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={isBusy}
+                                    onClick={() => setDeleteCandidate(s)}
+                                    className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                                    aria-label={`Delete ${s.full_name}`}
+                                  >
+                                    {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                                  </Button>
+                                )}
                               </div>
                             )}
                           </div>
@@ -797,36 +857,74 @@ export function StudentOnboardingManager({
       />
 
       {/* Terminal Confirmation: [DEV-ONLY] Delete Student */}
-      <ConfirmDialog
-        open={Boolean(deleteCandidate)}
-        onOpenChange={(open) => {
-          if (!open) setDeleteCandidate(null);
-        }}
-        title={
-          deleteCandidate
-            ? `Permanently delete ${deleteCandidate.full_name}?`
-            : "Permanently delete student?"
-        }
-        description="This permanently deletes the student and all associated enrollments, attendance, scores, and remarks. This action cannot be undone."
-        details={
-          deleteCandidate
-            ? [
-              { label: "Student", value: deleteCandidate.full_name },
-              { label: "Admission No.", value: deleteCandidate.admission_number },
-              { label: "Class", value: deleteCandidate.class_name ?? "Unassigned" },
-            ]
-            : undefined
-        }
-        confirmLabel="Permanently Delete"
-        variant="destructive"
-        requireTypedText={deleteCandidate?.admission_number}
-        onConfirm={handleConfirmDeleteStudent}
-      />
+      {allowDevStudentDelete && (
+        <ConfirmDialog
+          open={Boolean(deleteCandidate)}
+          onOpenChange={(open) => {
+            if (!open) setDeleteCandidate(null);
+          }}
+          title={
+            deleteCandidate
+              ? `Permanently delete ${deleteCandidate.full_name}?`
+              : "Permanently delete student?"
+          }
+          description="This permanently deletes the student and all associated enrollments, attendance, scores, and remarks. This action cannot be undone."
+          details={
+            deleteCandidate
+              ? [
+                { label: "Student", value: deleteCandidate.full_name },
+                { label: "Admission No.", value: deleteCandidate.admission_number },
+                { label: "Class", value: deleteCandidate.class_name ?? "Unassigned" },
+              ]
+              : undefined
+          }
+          confirmLabel="Permanently Delete"
+          variant="destructive"
+          requireTypedText={deleteCandidate?.admission_number}
+          onConfirm={handleConfirmDeleteStudent}
+        />
+      )}
 
       <LinkParentToStudentDialog
         student={linkStudent}
         onClose={() => setLinkStudent(null)}
       />
+
+      {canManageRestrictions && (
+        <>
+          <RestrictStudentDialog
+            open={Boolean(restrictCandidate)}
+            students={
+              restrictCandidate
+                ? [
+                    {
+                      id: restrictCandidate.id,
+                      fullName: restrictCandidate.full_name,
+                      admissionNumber: restrictCandidate.admission_number,
+                      className: restrictCandidate.class_name,
+                    },
+                  ]
+                : []
+            }
+            terms={terms}
+            onClose={() => setRestrictCandidate(null)}
+          />
+          <LiftRestrictionDialog
+            restriction={
+              liftCandidate?.active_restriction
+                ? {
+                    id: liftCandidate.active_restriction.id,
+                    studentName: liftCandidate.full_name,
+                    admissionNumber: liftCandidate.admission_number,
+                    termLabel: liftCandidate.active_restriction.termLabel,
+                    reason: liftCandidate.active_restriction.reason,
+                  }
+                : null
+            }
+            onClose={() => setLiftCandidate(null)}
+          />
+        </>
+      )}
     </div>
   );
 }

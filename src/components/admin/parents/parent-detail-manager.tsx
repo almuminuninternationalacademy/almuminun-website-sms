@@ -44,10 +44,15 @@ import {
   Phone,
   Save,
   Search,
+  ShieldBan,
   ShieldCheck,
   Unlink,
   User,
 } from "lucide-react";
+import {
+  RestrictStudentDialog,
+  type RestrictionTermOption,
+} from "@/components/admin/restrictions/student-restriction-dialogs";
 
 export interface ParentDetailData {
   id: string;
@@ -84,8 +89,17 @@ function formatDate(iso: string | null | undefined): string {
   return d.toLocaleDateString("en-NG", { year: "numeric", month: "short", day: "numeric" });
 }
 
-export function ParentDetailManager({ parent }: { parent: ParentDetailData }) {
+export function ParentDetailManager({
+  parent,
+  canManageRestrictions = false,
+  terms = [],
+}: {
+  parent: ParentDetailData;
+  canManageRestrictions?: boolean;
+  terms?: RestrictionTermOption[];
+}) {
   const router = useRouter();
+  const [isRestrictAllOpen, setIsRestrictAllOpen] = React.useState(false);
 
   // Edit details state
   const [fullName, setFullName] = React.useState(parent.fullName);
@@ -500,14 +514,26 @@ export function ParentDetailManager({ parent }: { parent: ParentDetailData }) {
         <div className="lg:col-span-7 space-y-6">
           <Card className="border-border/70 shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold flex items-center justify-between">
+              <CardTitle className="text-base font-bold flex items-center justify-between gap-2 flex-wrap">
                 <span className="flex items-center gap-2">
                   <Link2 className="h-4 w-4 text-[#0284C7]" />
                   <span>Linked Children</span>
+                  <Badge variant="secondary" className="text-[11px] font-bold">
+                    {parent.linkedChildren.length}
+                  </Badge>
                 </span>
-                <Badge variant="secondary" className="text-[11px] font-bold">
-                  {parent.linkedChildren.length}
-                </Badge>
+                {canManageRestrictions && parent.linkedChildren.length > 0 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsRestrictAllOpen(true)}
+                    className="h-7 px-2.5 text-[11px] font-semibold text-red-600 border-red-200 hover:bg-red-50 cursor-pointer gap-1"
+                  >
+                    <ShieldBan className="h-3 w-3" />
+                    <span>Restrict all children</span>
+                  </Button>
+                )}
               </CardTitle>
               <CardDescription className="text-xs">
                 Students visible to this parent in the Parent Portal.
@@ -736,6 +762,22 @@ export function ParentDetailManager({ parent }: { parent: ParentDetailData }) {
             onConfirm={handleConfirmDisable}
           />
         </>
+      )}
+      {canManageRestrictions && parent.linkedChildren.length > 0 && (
+        <RestrictStudentDialog
+          open={isRestrictAllOpen}
+          onClose={() => setIsRestrictAllOpen(false)}
+          terms={terms}
+          contextLabel={`Restricting all ${parent.linkedChildren.length} linked ${
+            parent.linkedChildren.length === 1 ? "child" : "children"
+          } of ${parent.fullName}`}
+          students={parent.linkedChildren.map((c) => ({
+            id: c.studentId,
+            fullName: c.fullName,
+            admissionNumber: c.admissionNumber,
+            className: c.className,
+          }))}
+        />
       )}
     </div>
   );

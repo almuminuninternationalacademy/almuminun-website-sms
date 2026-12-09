@@ -1,5 +1,7 @@
 import { config } from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
 config({ path: ".env.local" });
+assertNotProduction("scripts/test-parent-phone-auth.ts");
 
 import fs from "node:fs";
 import path from "node:path";

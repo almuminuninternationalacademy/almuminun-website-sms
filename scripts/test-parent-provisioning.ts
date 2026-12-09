@@ -23,6 +23,7 @@ import {
   resolveUserWorkspaces,
   shouldShowWorkspaceSwitcher,
 } from "../src/lib/portal/workspaces";
+import { assertNotProduction } from "./lib/production-guard";
 
 // Load .env.local
 const envPath = path.join(process.cwd(), ".env.local");
@@ -34,6 +35,7 @@ if (fs.existsSync(envPath)) {
     }
   }
 }
+assertNotProduction("scripts/test-parent-provisioning.ts");
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;

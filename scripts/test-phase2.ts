@@ -2,8 +2,10 @@ import { loginSchema, initialAdminSetupSchema } from "../src/lib/auth/schema";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
 import * as dotenv from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
 
 dotenv.config({ path: ".env.local" });
+assertNotProduction("scripts/test-phase2.ts");
 
 async function runTests() {
   console.log("==================================================");

@@ -8,13 +8,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { updateStudentNameAction, deleteStudentAction } from "@/lib/admin/actions";
 import { formatRelationshipLabel } from "@/lib/parents/schema";
-import { Check, Link2, Loader2, Pencil, Search, Trash2, Users, X } from "lucide-react";
+import { Check, CheckCircle2, Link2, Loader2, Pencil, Search, ShieldBan, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
     LinkParentToStudentDialog,
     type StudentForParentLink,
 } from "@/components/admin/parents/link-parent-dialog";
+import {
+    LiftRestrictionDialog,
+    RestrictStudentDialog,
+    type ActiveRestrictionSummary,
+    type RestrictionTermOption,
+} from "@/components/admin/restrictions/student-restriction-dialogs";
 
 export interface ClassRosterStudent {
     id: string;
@@ -27,14 +33,24 @@ export interface ClassRosterStudent {
         fullName: string;
         relationship: string;
     }>;
+    active_restriction?: ActiveRestrictionSummary | null;
 }
 
 interface ClassRosterTableProps {
     className: string;
     students: ClassRosterStudent[];
+    allowDevStudentDelete?: boolean;
+    canManageRestrictions?: boolean;
+    terms?: RestrictionTermOption[];
 }
 
-export function ClassRosterTable({ className, students }: ClassRosterTableProps) {
+export function ClassRosterTable({
+    className,
+    students,
+    allowDevStudentDelete = false,
+    canManageRestrictions = false,
+    terms = [],
+}: ClassRosterTableProps) {
     const router = useRouter();
     const [search, setSearch] = React.useState("");
     const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -42,6 +58,8 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
     const [busyId, setBusyId] = React.useState<string | null>(null);
     const [deleteCandidate, setDeleteCandidate] = React.useState<ClassRosterStudent | null>(null);
     const [linkStudent, setLinkStudent] = React.useState<StudentForParentLink | null>(null);
+    const [restrictCandidate, setRestrictCandidate] = React.useState<ClassRosterStudent | null>(null);
+    const [liftCandidate, setLiftCandidate] = React.useState<ClassRosterStudent | null>(null);
 
     const filtered = React.useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -197,7 +215,19 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
                                                     </Button>
                                                 </div>
                                             ) : (
-                                                student.full_name
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <span>{student.full_name}</span>
+                                                    {student.active_restriction && (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="text-[10px] font-bold bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30"
+                                                            title={student.active_restriction.reason}
+                                                        >
+                                                            <ShieldBan className="h-2.5 w-2.5 mr-1" />
+                                                            Results Restricted
+                                                        </Badge>
+                                                    )}
+                                                </div>
                                             )}
                                         </td>
                                         <td className="py-2.5 px-3">
@@ -254,6 +284,35 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
                                                         <Link2 className="h-3 w-3 mr-1" />
                                                         Link parent
                                                     </Button>
+                                                    {canManageRestrictions && (
+                                                        student.active_restriction ? (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="ghost"
+                                                                disabled={isBusy}
+                                                                onClick={() => setLiftCandidate(student)}
+                                                                className="h-7 px-2 text-[11px] text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                                                aria-label={`Lift restriction for ${student.full_name}`}
+                                                            >
+                                                                <CheckCircle2 className="h-3 w-3 mr-1" />
+                                                                Lift restriction
+                                                            </Button>
+                                                        ) : (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="ghost"
+                                                                disabled={isBusy}
+                                                                onClick={() => setRestrictCandidate(student)}
+                                                                className="h-7 px-2 text-[11px] text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                                                                aria-label={`Restrict result access for ${student.full_name}`}
+                                                            >
+                                                                <ShieldBan className="h-3 w-3 mr-1" />
+                                                                Restrict
+                                                            </Button>
+                                                        )
+                                                    )}
                                                     <Button
                                                         type="button"
                                                         size="sm"
@@ -266,24 +325,26 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
                                                         <Pencil className="h-3 w-3 mr-1" />
                                                         Edit
                                                     </Button>
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="ghost"
-                                                        disabled={isBusy}
-                                                        onClick={() => setDeleteCandidate(student)}
-                                                        className="h-7 px-2 text-[11px] text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                                                        aria-label={`Delete ${student.full_name}`}
-                                                    >
-                                                        {isBusy ? (
-                                                            <Loader2 className="h-3 w-3 animate-spin" />
-                                                        ) : (
-                                                            <>
-                                                                <Trash2 className="h-3 w-3 mr-1" />
-                                                                Delete
-                                                            </>
-                                                        )}
-                                                    </Button>
+                                                    {allowDevStudentDelete && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            disabled={isBusy}
+                                                            onClick={() => setDeleteCandidate(student)}
+                                                            className="h-7 px-2 text-[11px] text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                                                            aria-label={`Delete ${student.full_name}`}
+                                                        >
+                                                            {isBusy ? (
+                                                                <Loader2 className="h-3 w-3 animate-spin" />
+                                                            ) : (
+                                                                <>
+                                                                    <Trash2 className="h-3 w-3 mr-1" />
+                                                                    Delete
+                                                                </>
+                                                            )}
+                                                        </Button>
+                                                    )}
                                                 </div>
                                             )}
                                         </td>
@@ -295,36 +356,74 @@ export function ClassRosterTable({ className, students }: ClassRosterTableProps)
                 </div>
             )}
 
-            <ConfirmDialog
-                open={Boolean(deleteCandidate)}
-                onOpenChange={(open) => {
-                    if (!open) setDeleteCandidate(null);
-                }}
-                title={
-                    deleteCandidate
-                        ? `Permanently delete ${deleteCandidate.full_name}?`
-                        : "Permanently delete student?"
-                }
-                description="This permanently deletes the student and all associated enrollments, attendance, scores, and remarks. This action cannot be undone."
-                details={
-                    deleteCandidate
-                        ? [
-                            { label: "Student", value: deleteCandidate.full_name },
-                            { label: "Admission No.", value: deleteCandidate.admission_number },
-                            { label: "Class", value: className },
-                        ]
-                        : undefined
-                }
-                confirmLabel="Permanently Delete"
-                variant="destructive"
-                requireTypedText={deleteCandidate?.admission_number}
-                onConfirm={handleConfirmDelete}
-            />
+            {allowDevStudentDelete && (
+                <ConfirmDialog
+                    open={Boolean(deleteCandidate)}
+                    onOpenChange={(open) => {
+                        if (!open) setDeleteCandidate(null);
+                    }}
+                    title={
+                        deleteCandidate
+                            ? `Permanently delete ${deleteCandidate.full_name}?`
+                            : "Permanently delete student?"
+                    }
+                    description="This permanently deletes the student and all associated enrollments, attendance, scores, and remarks. This action cannot be undone."
+                    details={
+                        deleteCandidate
+                            ? [
+                                { label: "Student", value: deleteCandidate.full_name },
+                                { label: "Admission No.", value: deleteCandidate.admission_number },
+                                { label: "Class", value: className },
+                            ]
+                            : undefined
+                    }
+                    confirmLabel="Permanently Delete"
+                    variant="destructive"
+                    requireTypedText={deleteCandidate?.admission_number}
+                    onConfirm={handleConfirmDelete}
+                />
+            )}
 
             <LinkParentToStudentDialog
                 student={linkStudent}
                 onClose={() => setLinkStudent(null)}
             />
+
+            {canManageRestrictions && (
+                <>
+                    <RestrictStudentDialog
+                        open={Boolean(restrictCandidate)}
+                        students={
+                            restrictCandidate
+                                ? [
+                                    {
+                                        id: restrictCandidate.id,
+                                        fullName: restrictCandidate.full_name,
+                                        admissionNumber: restrictCandidate.admission_number,
+                                        className,
+                                    },
+                                ]
+                                : []
+                        }
+                        terms={terms}
+                        onClose={() => setRestrictCandidate(null)}
+                    />
+                    <LiftRestrictionDialog
+                        restriction={
+                            liftCandidate?.active_restriction
+                                ? {
+                                    id: liftCandidate.active_restriction.id,
+                                    studentName: liftCandidate.full_name,
+                                    admissionNumber: liftCandidate.admission_number,
+                                    termLabel: liftCandidate.active_restriction.termLabel,
+                                    reason: liftCandidate.active_restriction.reason,
+                                }
+                                : null
+                        }
+                        onClose={() => setLiftCandidate(null)}
+                    />
+                </>
+            )}
         </div>
     );
 }

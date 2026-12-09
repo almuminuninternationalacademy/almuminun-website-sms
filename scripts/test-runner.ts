@@ -1,4 +1,9 @@
 import { execSync } from "child_process";
+import * as dotenv from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
+
+dotenv.config({ path: ".env.local" });
+assertNotProduction("scripts/test-runner.ts");
 
 console.log("Running all automated test suites...\n");
 

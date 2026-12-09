@@ -14,7 +14,9 @@
  */
 
 import * as dotenv from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
 dotenv.config({ path: ".env.local" });
+assertNotProduction("scripts/test-term-dates-attendance.ts");
 
 import { createClient } from "@supabase/supabase-js";
 import {

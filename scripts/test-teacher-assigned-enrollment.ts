@@ -4,6 +4,7 @@ import * as crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
 import { computeClassReportCards } from "../src/lib/reports/engine";
+import { assertNotProduction } from "./lib/production-guard";
 
 // Load .env.local
 const envPath = path.join(process.cwd(), ".env.local");
@@ -15,6 +16,7 @@ if (fs.existsSync(envPath)) {
     }
   }
 }
+assertNotProduction("scripts/test-teacher-assigned-enrollment.ts");
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;

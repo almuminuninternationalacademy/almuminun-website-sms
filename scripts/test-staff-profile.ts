@@ -11,6 +11,7 @@ import {
 import { resolveAdminGuardRedirect } from "../src/lib/portal/workspaces";
 import { teacherProvisionSchema } from "../src/lib/admin/schema";
 import { canAdminAccessAcademicSection } from "../src/lib/parents/schema";
+import { assertNotProduction } from "./lib/production-guard";
 
 // Load .env.local
 const envPath = path.join(process.cwd(), ".env.local");
@@ -22,6 +23,7 @@ if (fs.existsSync(envPath)) {
     }
   }
 }
+assertNotProduction("scripts/test-staff-profile.ts");
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;

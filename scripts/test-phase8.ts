@@ -3,7 +3,9 @@ import nextConfig from "../next.config";
 import type { Database } from "../src/lib/supabase/database.types";
 
 import * as dotenv from "dotenv";
+import { assertNotProduction } from "./lib/production-guard";
 dotenv.config({ path: ".env.local" });
+assertNotProduction("scripts/test-phase8.ts");
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
