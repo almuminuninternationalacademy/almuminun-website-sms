@@ -42,9 +42,14 @@ export const classSchema = z.object({
 export type ClassInput = z.infer<typeof classSchema>;
 
 export const subjectSchema = z.object({
-  name: z.string().min(2, "Subject name must be at least 2 characters"),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Subject name must be at least 2 characters")
+    .max(100, "Subject name is too long"),
   abbreviation: z
     .string()
+    .trim()
     .min(2, "Abbreviation must be at least 2 characters")
     .max(6, "Abbreviation must be at most 6 characters")
     .toUpperCase(),

@@ -148,11 +148,16 @@ export function SubjectCatalogManager({
   const onCreateSubject = async (data: SubjectInput) => {
     setIsSubmitting(true);
     try {
-      const res = await createSubjectAction(data);
+      const normalized: SubjectInput = {
+        name: data.name.trim(),
+        abbreviation: data.abbreviation.trim().toUpperCase(),
+        nameAr: data.nameAr?.trim() ?? "",
+      };
+      const res = await createSubjectAction(normalized);
       if (res.error) {
         toast.error(res.error, { duration: 8000 });
       } else {
-        toast.success(`Subject "${data.name}" (${data.abbreviation.toUpperCase()}) added to master catalog.`);
+        toast.success(`Subject "${normalized.name}" (${normalized.abbreviation}) added to master catalog.`);
         resetSubjectForm();
         router.refresh();
       }
