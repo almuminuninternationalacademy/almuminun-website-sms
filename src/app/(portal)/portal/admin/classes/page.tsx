@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { isActiveStudentStatus } from "@/lib/students/status";
+import { isMissingStatusSchemaError } from "@/lib/students/active-query";
 import { ClassManager } from "@/components/admin/class-manager";
 
 export const metadata: Metadata = {
@@ -30,7 +32,7 @@ export default async function AdminClassesPage() {
   }> = [];
 
   if (currentSession) {
-    const { data: rawClasses } = await supabase
+    let classesRes = await supabase
       .from("classes")
       .select(`
         id,
@@ -38,7 +40,8 @@ export default async function AdminClassesPage() {
         academic_section,
         session_id,
         students (
-          id
+          id,
+          status
         ),
         class_teachers (
           profiles (
@@ -49,13 +52,38 @@ export default async function AdminClassesPage() {
       .eq("session_id", currentSession.id)
       .order("name", { ascending: true });
 
+    if (isMissingStatusSchemaError(classesRes.error)) {
+      const fb = await supabase
+        .from("classes")
+        .select(`
+          id,
+          name,
+          academic_section,
+          session_id,
+          students (
+            id
+          ),
+          class_teachers (
+            profiles (
+              full_name
+            )
+          )
+        `)
+        .eq("session_id", currentSession.id)
+        .order("name", { ascending: true });
+      classesRes = fb as unknown as typeof classesRes;
+    }
+
+    const rawClasses = classesRes.data;
     type RawClassType = NonNullable<typeof rawClasses>[number];
     classesData = (rawClasses ?? []).map((c: RawClassType) => ({
       id: c.id,
       name: c.name,
       academic_section: c.academic_section,
       session_id: c.session_id,
-      student_count: (c.students as Array<{ id: string }>)?.length ?? 0,
+      student_count: ((c.students as Array<{ id: string; status?: string | null }>) ?? []).filter(
+        (s) => isActiveStudentStatus(s.status)
+      ).length,
       form_master_name:
         (c.class_teachers as Array<{ profiles: { full_name: string } | null }>)?.[0]?.profiles?.full_name ??
         null,

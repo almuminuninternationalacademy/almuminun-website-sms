@@ -6,6 +6,8 @@
  * and Arabic bilingual translations.
  */
 
+import type { HifzTermRecordView } from "@/lib/daarul-quran/hifz";
+
 export interface GradeInfo {
   grade: "A" | "B" | "C" | "D" | "E" | "F";
   remark: "EXCELLENT" | "V.GOOD" | "GOOD" | "FAIR" | "POOR";
@@ -176,6 +178,7 @@ export interface StudentSubjectScoreRecord {
   subjectCode: string;
   subjectAbbreviation: string;
   subjectName: string;
+  subjectNameAr?: string | null;
   ca1: number | null;
   ca2: number | null;
   exam: number | null;
@@ -199,6 +202,7 @@ export interface StudentReportCalculation {
   attendanceTotalDays: number;
   formTeacherRemark: string | null;
   adminComment: string | null;
+  hifzRecord?: HifzTermRecordView | null;
   subjects: {
     sectionSubjectId: string;
     subjectCode: string;
@@ -236,6 +240,7 @@ export interface RawStudentInput {
   adminComment: string | null;
   attendancePresent: number;
   attendanceTotalDays: number;
+  hifzRecord?: HifzTermRecordView | null;
   subjects: StudentSubjectScoreRecord[];
 }
 
@@ -284,7 +289,8 @@ export function computeClassReportCards(
       }
 
       const gradeInfo = obtained !== null ? getGradeAndRemark(obtained) : null;
-      const arabicName = getArabicSubjectName(sub.subjectAbbreviation || sub.subjectCode, sub.subjectName);
+      // Report card Arabic column uses subjects.name_ar strictly; blank when empty (never falls back to English)
+      const arabicName = (sub.subjectNameAr ?? "").trim();
 
       return {
         sectionSubjectId: sub.sectionSubjectId,
@@ -319,6 +325,7 @@ export function computeClassReportCards(
       attendanceTotalDays: raw.attendanceTotalDays,
       formTeacherRemark: raw.formTeacherRemark,
       adminComment: raw.adminComment,
+      hifzRecord: raw.hifzRecord ?? null,
       subjects: processedSubjects,
     };
   });

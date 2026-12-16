@@ -48,6 +48,11 @@ export const subjectSchema = z.object({
     .min(2, "Abbreviation must be at least 2 characters")
     .max(6, "Abbreviation must be at most 6 characters")
     .toUpperCase(),
+  nameAr: z
+    .string()
+    .trim()
+    .max(120, "Arabic name is too long")
+    .optional(),
 });
 
 export type SubjectInput = z.infer<typeof subjectSchema>;
@@ -59,6 +64,11 @@ export const updateSubjectNameSchema = z.object({
     .trim()
     .min(2, "Subject name must be at least 2 characters")
     .max(100, "Subject name is too long"),
+  nameAr: z
+    .string()
+    .trim()
+    .max(120, "Arabic name is too long")
+    .optional(),
 });
 
 export type UpdateSubjectNameInput = z.infer<typeof updateSubjectNameSchema>;

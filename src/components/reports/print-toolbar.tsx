@@ -11,6 +11,8 @@ interface PrintToolbarProps {
   subtitle?: string;
   documentCount?: number;
   downloadPdfHref?: string;
+  /** Exact document.title applied for Chrome's Save as PDF filename (restored on unmount). */
+  documentTitle?: string;
 }
 
 export function PrintToolbar({
@@ -19,8 +21,21 @@ export function PrintToolbar({
   subtitle,
   documentCount,
   downloadPdfHref,
+  documentTitle,
 }: PrintToolbarProps) {
+  React.useEffect(() => {
+    if (!documentTitle) return;
+    const previousTitle = document.title;
+    document.title = documentTitle;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [documentTitle]);
+
   const handlePrint = () => {
+    if (documentTitle) {
+      document.title = documentTitle;
+    }
     window.print();
   };
 

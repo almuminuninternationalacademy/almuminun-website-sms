@@ -21,6 +21,16 @@ import {
   getTodayNigeriaDate,
   type AttendanceStatusValue,
 } from "@/lib/academic/school-days";
+import { isActiveStudentStatus } from "@/lib/students/status";
+import {
+  fetchActiveStudentsForClass,
+  isMissingStatusSchemaError,
+} from "@/lib/students/active-query";
+import type {
+  HifzProgressUnit,
+  HifzRating,
+  HifzTermRecordView,
+} from "@/lib/daarul-quran/hifz";
 
 export interface ReportActionResult {
   success: boolean;
@@ -153,10 +163,10 @@ export async function getClassReportCardsData(
 
   if (!cls) return null;
 
-  // 2. Fetch Term (including starts_on, ends_on for Mon-Sat school-day attendance math)
+  // 2. Fetch Term (including is_current, starts_on, ends_on)
   const { data: term } = await supabase
     .from("terms")
-    .select("id, name, starts_on, ends_on, sessions(created_at)")
+    .select("id, name, is_current, starts_on, ends_on, sessions(created_at)")
     .eq("id", termId)
     .single();
 
@@ -168,7 +178,7 @@ export async function getClassReportCardsData(
     term.starts_on ??
     (termSessionMeta?.created_at ? getTodayNigeriaDate(new Date(termSessionMeta.created_at)) : null);
 
-  // 3. Fetch Class Term Status (for next_term_begins)
+  // 3. Fetch Class Term Status (for next_term_begins & historical/published detection)
   const { data: cts } = await supabase
     .from("class_term_status")
     .select("status, next_term_begins")
@@ -176,12 +186,65 @@ export async function getClassReportCardsData(
     .eq("term_id", termId)
     .maybeSingle();
 
-  // 4. Fetch Students in Class
-  const { data: students } = await supabase
-    .from("students")
-    .select("id, admission_number, full_name")
-    .eq("class_id", classId)
-    .order("full_name", { ascending: true });
+  // 4. Fetch Students in Class:
+  //    - For CURRENT unpublished term: active students ONLY (via active_students view).
+  //    - For PUBLISHED or HISTORICAL (non-current) terms: include active students PLUS
+  //      any student in this class who has recorded scores/remarks for this term so past
+  //      report cards and class sizes remain stable after a later withdrawal.
+  const isHistoricalOrPublished = !term.is_current || cts?.status === "published";
+  let students: Array<{ id: string; admission_number: string; full_name: string }> = [];
+
+  if (!isHistoricalOrPublished) {
+    students = await fetchActiveStudentsForClass(supabase, classId);
+  } else {
+    let allRes = await supabase
+      .from("students")
+      .select("id, admission_number, full_name, status")
+      .eq("class_id", classId)
+      .order("full_name", { ascending: true });
+
+    if (isMissingStatusSchemaError(allRes.error)) {
+      const fb = await supabase
+        .from("students")
+        .select("id, admission_number, full_name")
+        .eq("class_id", classId)
+        .order("full_name", { ascending: true });
+      allRes = fb as unknown as typeof allRes;
+    }
+
+    const allInClass = (allRes.data ?? []) as Array<{
+      id: string;
+      admission_number: string;
+      full_name: string;
+      status?: string | null;
+    }>;
+    const nonActiveIds = allInClass
+      .filter((s) => !isActiveStudentStatus(s.status))
+      .map((s) => s.id);
+
+    const historicalParticipantIds = new Set<string>();
+    if (nonActiveIds.length > 0) {
+      const [{ data: termScoreStudents }, { data: termRemarkStudents }] = await Promise.all([
+        supabase
+          .from("subject_scores")
+          .select("student_id")
+          .eq("term_id", termId)
+          .in("student_id", nonActiveIds),
+        supabase
+          .from("class_term_remarks")
+          .select("student_id")
+          .eq("class_id", classId)
+          .eq("term_id", termId)
+          .in("student_id", nonActiveIds),
+      ]);
+      for (const r of termScoreStudents ?? []) historicalParticipantIds.add(r.student_id);
+      for (const r of termRemarkStudents ?? []) historicalParticipantIds.add(r.student_id);
+    }
+
+    students = allInClass.filter(
+      (s) => isActiveStudentStatus(s.status) || historicalParticipantIds.has(s.id)
+    );
+  }
 
   if (!students || students.length === 0) {
     return {
@@ -232,7 +295,8 @@ export async function getClassReportCardsData(
   });
 
   // 7. Fetch ONLY subjects assigned to a Subject Teacher for this (class_id, term_id)
-  const { data: assignedOfferings } = await supabase
+  //    Gracefully falls back if migration 023 (`subjects.name_ar`) has not yet been applied.
+  let assignedOfferingsRes = await supabase
     .from("teacher_subject_assignments")
     .select(`
       section_subject_id,
@@ -243,12 +307,36 @@ export async function getClassReportCardsData(
         subjects (
           id,
           name,
-          abbreviation
+          abbreviation,
+          name_ar
         )
       )
     `)
     .eq("class_id", classId)
     .eq("term_id", termId);
+
+  if (assignedOfferingsRes.error && assignedOfferingsRes.error.message.includes("name_ar")) {
+    const fallback = await supabase
+      .from("teacher_subject_assignments")
+      .select(`
+        section_subject_id,
+        section_subjects (
+          id,
+          code,
+          academic_section,
+          subjects (
+            id,
+            name,
+            abbreviation
+          )
+        )
+      `)
+      .eq("class_id", classId)
+      .eq("term_id", termId);
+    assignedOfferingsRes = fallback as unknown as typeof assignedOfferingsRes;
+  }
+
+  const assignedOfferings = assignedOfferingsRes.data;
 
   type RawAssignedOffering = NonNullable<typeof assignedOfferings>[number];
   const sectionSubjects = (assignedOfferings ?? [])
@@ -287,6 +375,47 @@ export async function getClassReportCardsData(
     scoresMap.set(`${s.student_id}:${s.section_subject_id}`, s);
   });
 
+  // 10. For Daarul-Qur'an classes, fetch per-student Hifz memorization records
+  //     (gracefully falls back to empty if migration 025 has not been applied yet).
+  const hifzMap = new Map<string, HifzTermRecordView>();
+  if (cls.academic_section === "daarul_quran") {
+    const { data: hifzRows, error: hifzErr } = await supabase
+      .from("hifz_term_records")
+      .select(
+        "student_id, progress_unit, hifz_start_rub, hifz_end_rub, term_target_rub, next_term_target_rub, surah_start_count, surah_end_count, term_target_surah, next_term_target_surah, portion_from, portion_to, revision_from, revision_to, retention, muroja_consistency, fluency, adab, hifz_remark, resumption_test_result, resumption_test_rating, submitted_at"
+      )
+      .eq("term_id", termId)
+      .in("student_id", studentIds);
+
+    if (!hifzErr && hifzRows) {
+      for (const h of hifzRows) {
+        hifzMap.set(h.student_id, {
+          progressUnit: (h.progress_unit === "surah" ? "surah" : "hizb") as HifzProgressUnit,
+          hifzStartRub: h.hifz_start_rub,
+          hifzEndRub: h.hifz_end_rub,
+          termTargetRub: h.term_target_rub,
+          nextTermTargetRub: h.next_term_target_rub,
+          surahStartCount: h.surah_start_count,
+          surahEndCount: h.surah_end_count,
+          termTargetSurah: h.term_target_surah,
+          nextTermTargetSurah: h.next_term_target_surah,
+          portionFrom: h.portion_from,
+          portionTo: h.portion_to,
+          revisionFrom: h.revision_from,
+          revisionTo: h.revision_to,
+          retention: (h.retention as HifzRating | null) ?? null,
+          murojaConsistency: (h.muroja_consistency as HifzRating | null) ?? null,
+          fluency: (h.fluency as HifzRating | null) ?? null,
+          adab: (h.adab as HifzRating | null) ?? null,
+          hifzRemark: h.hifz_remark,
+          resumptionTestResult: h.resumption_test_result,
+          resumptionTestRating: (h.resumption_test_rating as HifzRating | null) ?? null,
+          submittedAt: h.submitted_at,
+        });
+      }
+    }
+  }
+
   // Build raw inputs per student
   const rawStudentInputs: RawStudentInput[] = students.map((s) => {
     const studentSubjects: StudentSubjectScoreRecord[] = sectionSubjects.map((ss) => {
@@ -301,6 +430,7 @@ export async function getClassReportCardsData(
         subjectCode: ss.code,
         subjectAbbreviation: sub?.abbreviation ?? "",
         subjectName: sub?.name ?? ss.code,
+        subjectNameAr: (sub as { name_ar?: string | null } | null)?.name_ar ?? null,
         ca1: score?.ca1 ?? null,
         ca2: score?.ca2 ?? null,
         exam: score?.exam ?? null,
@@ -327,6 +457,7 @@ export async function getClassReportCardsData(
       adminComment: rem?.admin ?? null,
       attendancePresent: attSummary.effectivePresentDays,
       attendanceTotalDays: attSummary.denominatorDays,
+      hifzRecord: cls.academic_section === "daarul_quran" ? (hifzMap.get(s.id) ?? null) : null,
       subjects: studentSubjects,
     };
   });

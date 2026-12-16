@@ -12,11 +12,32 @@ export default async function AdminSubjectsPage() {
   const { profile } = await requireRole(["admin"]);
   const supabase = await createClient();
 
-  // Query master catalog subjects
-  const { data: rawSubjects } = await supabase
+  // Query master catalog subjects (graceful fallback if migration 023 name_ar is not yet applied)
+  let rawSubjects: Array<{
+    id: string;
+    name: string;
+    abbreviation: string;
+    name_ar: string | null;
+  }> = [];
+
+  const subjectsRes = await supabase
     .from("subjects")
-    .select("id, name, abbreviation")
+    .select("id, name, abbreviation, name_ar")
     .order("name", { ascending: true });
+
+  if (subjectsRes.error && subjectsRes.error.message.includes("name_ar")) {
+    const fallback = await supabase
+      .from("subjects")
+      .select("id, name, abbreviation")
+      .order("name", { ascending: true });
+    rawSubjects = (fallback.data ?? []).map((s) => ({ ...s, name_ar: null }));
+  } else {
+    rawSubjects = subjectsRes.data ?? [];
+  }
+
+  const nameArBySubjectId = new Map<string, string | null>(
+    rawSubjects.map((s) => [s.id, s.name_ar ?? null])
+  );
 
   // Query section-specific offerings
   const { data: rawOfferings } = await supabase
@@ -45,6 +66,7 @@ export default async function AdminSubjectsPage() {
     subjects: {
       name: (o.subjects as { name: string; abbreviation: string })?.name ?? "Unknown",
       abbreviation: (o.subjects as { name: string; abbreviation: string })?.abbreviation ?? "",
+      name_ar: nameArBySubjectId.get(o.subject_id) ?? null,
     },
   }));
 

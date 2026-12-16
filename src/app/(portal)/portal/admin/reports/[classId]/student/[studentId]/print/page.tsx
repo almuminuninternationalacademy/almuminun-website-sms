@@ -7,6 +7,7 @@ import { ReportCardSheet } from "@/components/reports/report-card-sheet";
 import { PrintToolbar } from "@/components/reports/print-toolbar";
 import { MissingReportFieldsBanner } from "@/components/reports/missing-report-fields-banner";
 import { getMissingReportFields } from "@/lib/reports/missing-fields";
+import { buildStudentReportFilename } from "@/lib/reports/filename";
 
 export const metadata: Metadata = {
   title: "Student Report Card Print | Admin Portal",
@@ -44,6 +45,14 @@ export default async function StudentReportCardPrintPage({ params }: PageProps) 
     students: [data.student],
   });
 
+  const pdfDocumentTitle = buildStudentReportFilename({
+    admissionNumber: data.student.admissionNumber,
+    studentName: data.student.fullName,
+    className: data.classInfo.className,
+    termName: data.classInfo.termName,
+    sessionLabel: data.classInfo.sessionLabel,
+  });
+
   return (
     <div className="min-h-screen bg-slate-100 print:bg-white print:min-h-0">
       <PrintToolbar
@@ -52,6 +61,7 @@ export default async function StudentReportCardPrintPage({ params }: PageProps) 
         subtitle={`${data.classInfo.className} • ${data.classInfo.termName.toUpperCase()} TERM • Position: ${data.student.positionOrdinal}`}
         documentCount={1}
         downloadPdfHref={`/api/pdf/report-card/${studentId}/${currentTerm.id}`}
+        documentTitle={pdfDocumentTitle}
       />
 
       <MissingReportFieldsBanner

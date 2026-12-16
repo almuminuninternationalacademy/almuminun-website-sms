@@ -5,9 +5,11 @@ import { requireRole } from "@/lib/auth/session";
 import { resolveLandingPath } from "@/lib/portal/workspaces";
 import { getWorkspaceContext } from "@/lib/portal/workspaces.server";
 import { createClient } from "@/lib/supabase/server";
+import { countActiveStudents } from "@/lib/students/active-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
+  BookOpen,
   CalendarCheck,
   ListChecks,
   MessageSquare,
@@ -52,12 +54,9 @@ export default async function FormMasterOverviewPage() {
 
   const primaryClass = assignedClasses[0];
 
-  const { count: studentCount } = primaryClass
-    ? await supabase
-        .from("students")
-        .select("id", { count: "exact", head: true })
-        .eq("class_id", primaryClass.id)
-    : { count: 0 };
+  const studentCount = primaryClass
+    ? await countActiveStudents(supabase, primaryClass.id)
+    : 0;
 
   return (
     <div className="space-y-8 animate-in fade-in-50 duration-300">
@@ -195,6 +194,35 @@ export default async function FormMasterOverviewPage() {
               </Link>
             </CardContent>
           </Card>
+
+          {assignedClasses.some((c) => c.academic_section === "daarul_quran") && (
+            <Card className="border-emerald-300/70 bg-emerald-50/30 dark:bg-emerald-950/10 hover:shadow-xs transition-all">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <Badge variant="outline" className="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 border-emerald-300">
+                    Daarul-Qur&apos;an
+                  </Badge>
+                  <BookOpen className="h-4 w-4 text-emerald-700" />
+                </div>
+                <CardTitle className="text-sm font-bold mt-2">
+                  Qur&apos;an Memorization (Hifz) &amp; Planner
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Record term Hizb/Surah memorization progress, ratings, and print Holiday Muroja&apos;ah Planners.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link
+                  href={`/portal/teacher/hifz?classId=${
+                    assignedClasses.find((c) => c.academic_section === "daarul_quran")?.id ?? ""
+                  }`}
+                  className="w-full inline-flex items-center justify-center rounded-lg h-8 px-2.5 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition-colors"
+                >
+                  Open Hifz &amp; Planner
+                </Link>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

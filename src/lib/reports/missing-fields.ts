@@ -1,7 +1,12 @@
 import type { StudentReportCalculation } from "@/lib/reports/engine";
 
 export interface MissingReportFieldItem {
-  key: "next_term_begins" | "teacher_remark" | "admin_comment" | "subject_scores";
+  key:
+    | "next_term_begins"
+    | "teacher_remark"
+    | "admin_comment"
+    | "subject_scores"
+    | "hifz_records";
   label: string;
   detail: string;
 }
@@ -88,6 +93,24 @@ export function getMissingReportFields(params: {
           ? `${missingScores[0].subjects.filter((sub) => sub.obtained === null).length} enrolled subject(s) have no recorded score yet.`
           : `${missingScores.length} student(s) have unscored subjects (e.g. ${sample}${missingScores.length > 3 ? ", ..." : ""}).`,
     });
+  }
+
+  if (academicSection === "daarul_quran") {
+    const missingHifz = students.filter((s) => !s.hifzRecord);
+    if (missingHifz.length > 0) {
+      const sample = missingHifz
+        .slice(0, 3)
+        .map((s) => s.fullName)
+        .join(", ");
+      items.push({
+        key: "hifz_records",
+        label: "Qur'an Memorization Report (Hifz)",
+        detail:
+          students.length === 1
+            ? "Qur'an Memorization Report has not been entered yet (will print with blank lines)."
+            : `Missing for ${missingHifz.length} of ${students.length} student(s) (e.g. ${sample}${missingHifz.length > 3 ? ", ..." : ""}). Blank lines will print; publishing is not blocked.`,
+      });
+    }
   }
 
   return items;

@@ -28,7 +28,7 @@ export default async function PortalLayout({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50/50 dark:bg-zinc-950 text-foreground">
+    <div className="min-h-screen flex flex-col bg-slate-50/50 dark:bg-zinc-950 text-foreground print:bg-white print:min-h-0">
       <WorkspaceTracker workspaces={workspaces} />
       <PortalHeader
         profile={profile}
@@ -37,19 +37,19 @@ export default async function PortalLayout({
         lastActiveWorkspace={lastActiveWorkspace}
       />
 
-      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+      <div className="flex-1 flex max-w-7xl w-full mx-auto print:block print:max-w-none">
         <PortalSidebar
           profile={profile}
           workspaces={workspaces}
           lastActiveWorkspace={lastActiveWorkspace}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 overflow-y-auto print:p-0 print:overflow-visible">
           {children}
         </main>
       </div>
 
-      <footer className="border-t border-border/40 py-3 px-4 sm:px-8 text-center text-[11px] text-muted-foreground/80 bg-background/50">
+      <footer className="print:hidden border-t border-border/40 py-3 px-4 sm:px-8 text-center text-[11px] text-muted-foreground/80 bg-background/50">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>Al-Mu’minun International Academy SMS</span>
           <span>

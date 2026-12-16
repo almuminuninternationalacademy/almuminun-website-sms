@@ -6,6 +6,8 @@ import {
   canManageResultRestrictions,
   formatTermDisplayName,
 } from "@/lib/restrictions/schema";
+import { isActiveStudentStatus } from "@/lib/students/status";
+import { isMissingStatusSchemaError } from "@/lib/students/active-query";
 import {
   RestrictionsManager,
   type RestrictionClassOption,
@@ -38,7 +40,7 @@ export default async function AdminRestrictionsPage() {
       .order("name", { ascending: true }),
     supabase
       .from("students")
-      .select("id, full_name, admission_number, class_id, classes(id, name, academic_section)")
+      .select("id, full_name, admission_number, class_id, status, classes(id, name, academic_section)")
       .order("full_name", { ascending: true }),
     supabase
       .from("result_restrictions")
@@ -89,8 +91,24 @@ export default async function AdminRestrictionsPage() {
     }
   >();
 
+  let studentRows = (studentsRes.data ?? []) as Array<{
+    id: string;
+    full_name: string;
+    admission_number: string;
+    class_id: string | null;
+    status?: string | null;
+    classes: unknown;
+  }>;
+  if (isMissingStatusSchemaError(studentsRes.error)) {
+    const fb = await supabase
+      .from("students")
+      .select("id, full_name, admission_number, class_id, classes(id, name, academic_section)")
+      .order("full_name", { ascending: true });
+    studentRows = (fb.data ?? []) as typeof studentRows;
+  }
+
   const scopedStudents: RestrictionStudentOption[] = [];
-  for (const s of studentsRes.data ?? []) {
+  for (const s of studentRows) {
     const cls = (Array.isArray(s.classes) ? s.classes[0] : s.classes) as {
       id: string;
       name: string;
@@ -113,13 +131,16 @@ export default async function AdminRestrictionsPage() {
       academicSection: cls?.academic_section ?? null,
     };
     studentById.set(s.id, entry);
-    scopedStudents.push({
-      id: entry.id,
-      fullName: entry.fullName,
-      admissionNumber: entry.admissionNumber,
-      classId: entry.classId,
-      className: entry.className,
-    });
+    // Bulk restrict checklist only includes active students; audit log keeps all
+    if (isActiveStudentStatus(s.status)) {
+      scopedStudents.push({
+        id: entry.id,
+        fullName: entry.fullName,
+        admissionNumber: entry.admissionNumber,
+        classId: entry.classId,
+        className: entry.className,
+      });
+    }
   }
 
   // Resolve actor profile names (restricted_by / lifted_by)

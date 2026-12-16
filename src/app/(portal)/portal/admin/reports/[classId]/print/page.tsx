@@ -7,6 +7,7 @@ import { ReportCardSheet } from "@/components/reports/report-card-sheet";
 import { PrintToolbar } from "@/components/reports/print-toolbar";
 import { MissingReportFieldsBanner } from "@/components/reports/missing-report-fields-banner";
 import { getMissingReportFields } from "@/lib/reports/missing-fields";
+import { buildClassReportFilename } from "@/lib/reports/filename";
 
 export const metadata: Metadata = {
   title: "Batch Report Cards Print | Admin Portal",
@@ -44,6 +45,12 @@ export default async function BatchReportCardsPrintPage({ params }: PageProps) {
     students: reportData.students,
   });
 
+  const pdfDocumentTitle = buildClassReportFilename({
+    className: reportData.className,
+    termName: reportData.termName,
+    sessionLabel: reportData.sessionLabel,
+  });
+
   return (
     <div className="min-h-screen bg-slate-100 print:bg-white print:min-h-0">
       <PrintToolbar
@@ -51,6 +58,7 @@ export default async function BatchReportCardsPrintPage({ params }: PageProps) {
         title={`Batch Report Cards: ${reportData.className}`}
         subtitle={`${reportData.sessionLabel} • ${reportData.termName.toUpperCase()} TERM`}
         documentCount={reportData.students.length}
+        documentTitle={pdfDocumentTitle}
       />
 
       <MissingReportFieldsBanner

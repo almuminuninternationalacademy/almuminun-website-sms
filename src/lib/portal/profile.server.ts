@@ -1,4 +1,5 @@
 import { createClient as createDirectClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isMissingStatusSchemaError } from "@/lib/students/active-query";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import {
@@ -306,10 +307,18 @@ export async function getStaffProfileData(
     const allClassIds = Array.from(allClassIdSet);
     const sectionSubjectIds = Array.from(sectionSubjectIdSet);
 
-    // Round 3 (parallel, batched): students, active enrollments, draft scores, and class_term_status
+    // Round 3 (parallel, batched): active students, active enrollments, draft scores, and class_term_status
     const [studentsRes, enrollmentsRes, scoresRes, ctsRes] = await Promise.all([
       allClassIds.length > 0
-        ? supabase.from("students").select("id, class_id").in("class_id", allClassIds)
+        ? supabase
+            .from("active_students")
+            .select("id, class_id")
+            .in("class_id", allClassIds)
+            .then(async (r) =>
+              isMissingStatusSchemaError(r.error)
+                ? supabase.from("students").select("id, class_id").in("class_id", allClassIds)
+                : r
+            )
         : Promise.resolve({ data: [] as Array<{ id: string; class_id: string | null }> }),
       allClassIds.length > 0 && sectionSubjectIds.length > 0
         ? supabase

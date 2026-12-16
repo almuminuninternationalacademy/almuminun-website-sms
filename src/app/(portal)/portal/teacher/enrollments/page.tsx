@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { fetchActiveStudentsForClass } from "@/lib/students/active-query";
 import {
   EnrollmentGridManager,
   type GridSubject,
@@ -144,13 +145,9 @@ export default async function TeacherEnrollmentsPage({ searchParams }: PageProps
 
   const assignedSubjectIds = new Set(gridSubjects.map((s) => s.id));
 
-  // 6. Query students in class & active enrollments in parallel
-  const [{ data: rawStudents }, { data: rawEnrollments }] = await Promise.all([
-    supabase
-      .from("students")
-      .select("id, admission_number, full_name")
-      .eq("class_id", classId)
-      .order("full_name", { ascending: true }),
+  // 6. Query active students in class & active enrollments in parallel
+  const [rawStudents, { data: rawEnrollments }] = await Promise.all([
+    fetchActiveStudentsForClass(supabase, classId),
     supabase
       .from("student_subject_enrollments")
       .select("student_id, section_subject_id, is_active")

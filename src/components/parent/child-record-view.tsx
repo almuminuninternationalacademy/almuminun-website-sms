@@ -24,6 +24,11 @@ import {
   formatTermDisplayName,
   getSchoolContactPhones,
 } from "@/lib/restrictions/schema";
+import {
+  STUDENT_STATUS_META,
+  isActiveStudentStatus,
+  type StudentStatus,
+} from "@/lib/students/status";
 
 export interface AttendanceRecordItem {
   id: string;
@@ -52,6 +57,7 @@ export interface ChildRecordViewProps {
     className: string;
     section: "primary" | "jss" | "sss" | "daarul_quran";
     sessionLabel: string;
+    status?: StudentStatus;
   };
   currentTerm: {
     id: string;
@@ -82,6 +88,8 @@ export function ChildRecordView({
   const [activeTab, setActiveTab] = React.useState<"results" | "attendance" | "report">("results");
   const contactPhones = React.useMemo(() => getSchoolContactPhones(), []);
   const isRestricted = Boolean(resultRestriction);
+  const studentStatus: StudentStatus = student.status ?? "active";
+  const isStudentActive = isActiveStudentStatus(studentStatus);
 
   // Attendance statistics (ungated, Mon-Sat default-present semantics)
   const attSummary = computeStudentAttendanceSummary({
@@ -140,13 +148,20 @@ export function ChildRecordView({
       {/* Child Summary Profile Card */}
       <div className="rounded-2xl border border-border/70 bg-card p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
               {student.section.toUpperCase()} SECTION
             </span>
             <span className="text-[10px] font-semibold text-muted-foreground">
               {student.relationship}
             </span>
+            {!isStudentActive && (
+              <span
+                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${STUDENT_STATUS_META[studentStatus].badgeClass}`}
+              >
+                {STUDENT_STATUS_META[studentStatus].label} • Past Records Only
+              </span>
+            )}
           </div>
 
           <h1 className="text-xl sm:text-2xl font-black text-foreground">{student.fullName}</h1>
@@ -194,19 +209,21 @@ export function ChildRecordView({
           <span>Academic Results</span>
         </button>
 
-        <button
-          onClick={() => setActiveTab("attendance")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === "attendance"
-              ? "border-blue-600 text-blue-600 dark:text-sky-400 font-extrabold"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-        >
-          <CalendarCheck className="h-4 w-4" />
-          <span>Attendance Register</span>
-          <span className="text-[10px] bg-muted px-1.5 py-0.2 rounded font-mono">
-            {attSummary.totalTermSchoolDays ?? totalDays} days
-          </span>
-        </button>
+        {isStudentActive && (
+          <button
+            onClick={() => setActiveTab("attendance")}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === "attendance"
+                ? "border-blue-600 text-blue-600 dark:text-sky-400 font-extrabold"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+          >
+            <CalendarCheck className="h-4 w-4" />
+            <span>Attendance Register</span>
+            <span className="text-[10px] bg-muted px-1.5 py-0.2 rounded font-mono">
+              {attSummary.totalTermSchoolDays ?? totalDays} days
+            </span>
+          </button>
+        )}
 
         <button
           onClick={() => setActiveTab("report")}

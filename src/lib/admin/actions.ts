@@ -180,14 +180,24 @@ export async function createSubjectAction(input: SubjectInput): Promise<ActionRe
     return { error: parsed.error.issues[0]?.message ?? "Invalid subject details" };
   }
 
-  const { name, abbreviation } = parsed.data;
+  const { name, abbreviation, nameAr } = parsed.data;
   const supabase = await createClient();
 
-  const { error } = await supabase.from("subjects").insert({
+  let { error } = await supabase.from("subjects").insert({
     name,
     abbreviation: abbreviation.toUpperCase(),
+    name_ar: nameAr && nameAr.length > 0 ? nameAr : null,
     created_by: user.id,
   });
+
+  if (error && error.message.includes("name_ar")) {
+    const retry = await supabase.from("subjects").insert({
+      name,
+      abbreviation: abbreviation.toUpperCase(),
+      created_by: user.id,
+    });
+    error = retry.error;
+  }
 
   if (error) {
     return { error: error.message };
@@ -206,13 +216,26 @@ export async function updateSubjectNameAction(
     return { error: parsed.error.issues[0]?.message ?? "Invalid subject name" };
   }
 
-  const { subjectId, name } = parsed.data;
+  const { subjectId, name, nameAr } = parsed.data;
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const updatePayload: { name: string; name_ar?: string | null } = { name };
+  if (nameAr !== undefined) {
+    updatePayload.name_ar = nameAr.length > 0 ? nameAr : null;
+  }
+
+  let { error } = await supabase
     .from("subjects")
-    .update({ name })
+    .update(updatePayload)
     .eq("id", subjectId);
+
+  if (error && error.message.includes("name_ar")) {
+    const retry = await supabase
+      .from("subjects")
+      .update({ name })
+      .eq("id", subjectId);
+    error = retry.error;
+  }
 
   if (error) {
     return { error: error.message };
@@ -220,7 +243,7 @@ export async function updateSubjectNameAction(
 
   revalidatePath("/portal/admin/subjects");
   revalidatePath("/portal/teacher/scores");
-  revalidatePath("/portal/admin/reports");
+  revalidatePath("/portal/admin/reports", "layout");
   return { success: true };
 }
 

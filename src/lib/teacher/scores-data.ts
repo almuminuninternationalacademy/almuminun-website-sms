@@ -1,3 +1,5 @@
+import { isActiveStudentStatus } from "@/lib/students/status";
+
 export interface EnrolledStudentScore {
   student_id: string;
   admission_number: string;
@@ -16,11 +18,13 @@ export interface RawEnrollmentRow {
         id: string;
         admission_number: string;
         full_name: string;
+        status?: string | null;
       }
     | Array<{
         id: string;
         admission_number: string;
         full_name: string;
+        status?: string | null;
       }>
     | null;
 }
@@ -82,7 +86,7 @@ export function buildEnrolledStudentScores(
   return (enrollments ?? [])
     .map((e) => {
       const student = Array.isArray(e.students) ? e.students[0] ?? null : e.students;
-      if (!student) return null;
+      if (!student || !isActiveStudentStatus(student.status)) return null;
       const sc = scoreMap.get(student.id);
       return {
         student_id: student.id,

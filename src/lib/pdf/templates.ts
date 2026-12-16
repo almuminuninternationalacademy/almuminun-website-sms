@@ -1,8 +1,25 @@
 import fs from "fs";
 import path from "path";
 import { type StudentReportCalculation, toArabicNumerals } from "@/lib/reports/engine";
+import {
+  formatHifzRecordDisplay,
+  formatRubAsHizbQuarters,
+} from "@/lib/daarul-quran/hifz";
+import {
+  DEFAULT_SCHOOL_IDENTITY,
+  type CanonicalSchoolIdentity,
+} from "@/lib/settings/school-identity";
 
-function getLogoBase64(): string {
+export function escapePdfHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function getLogoBase64(): string {
   try {
     const candidates = [
       path.join(process.cwd(), "public", "brand-logo.png"),
@@ -20,7 +37,7 @@ function getLogoBase64(): string {
   return "";
 }
 
-function getCrestLogoBase64(): string {
+export function getCrestLogoBase64(): string {
   try {
     const crestPath = path.join(process.cwd(), "public", "crest-logo.png");
     if (fs.existsSync(/*turbopackIgnore: true*/ crestPath)) {
@@ -45,15 +62,107 @@ export interface ReportCardTemplateProps {
     nextTermBegins: string | null;
   };
   student: StudentReportCalculation;
+  schoolIdentity?: CanonicalSchoolIdentity;
 }
 
 /**
  * Generate standalone, vector-sharp printable HTML for Al-Mu'minun Student Report Cards.
  */
-export function generateReportCardHtml({ classInfo, student }: ReportCardTemplateProps): string {
+export function generateReportCardHtml({
+  classInfo,
+  student,
+  schoolIdentity = DEFAULT_SCHOOL_IDENTITY,
+}: ReportCardTemplateProps): string {
   const logoDataUri = getLogoBase64();
   const crestLogoDataUri = getCrestLogoBase64();
   const isPrimary = classInfo.academicSection === "primary";
+  const isDaarulQuran = classInfo.academicSection === "daarul_quran";
+  const hifz = student.hifzRecord ?? null;
+  const hifzDisplay = isDaarulQuran ? formatHifzRecordDisplay(hifz) : null;
+  const hifzEndWithJuz =
+    hifz?.progressUnit === "hizb" && hifz.hifzEndRub !== null
+      ? formatRubAsHizbQuarters(hifz.hifzEndRub, true)
+      : (hifzDisplay?.endLabel ?? "");
+
+  const hifzBlockHtml = isDaarulQuran
+    ? `
+      <div style="margin-top: 8px; border: 1.5px solid #0f172a; background: #ffffff; font-size: 8.5px; page-break-inside: avoid;">
+        <div style="background: #172554; color: #ffffff; padding: 3px 8px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #0f172a;">
+          <span style="font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase;">QUR'AN MEMORIZATION REPORT</span>
+          <span dir="rtl" style="font-family: 'Amiri', serif; font-weight: 700; font-size: 10.5px;">تقرير الحفظ</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #0f172a; background: #f8fafc;">
+          <div style="padding: 4px 6px; border-right: 1px solid #0f172a;">
+            <div style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Memorized at Start of Term</div>
+            <div style="font-weight: 800; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzDisplay?.startLabel || "")}</div>
+          </div>
+          <div style="padding: 4px 6px; border-right: 1px solid #0f172a;">
+            <div style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Memorized at End of Term</div>
+            <div style="font-weight: 800; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzEndWithJuz || "")}</div>
+          </div>
+          <div style="padding: 4px 6px; background: #eff6ff;">
+            <div style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #1e3a8a;">Memorized This Term</div>
+            <div style="font-weight: 900; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzDisplay?.thisTermLabel || "")}</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 7fr 5fr; border-bottom: 1px solid #0f172a;">
+          <div style="padding: 4px 6px; border-right: 1px solid #0f172a;">
+            <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Portion Memorized This Term:</span>
+            <span style="font-weight: 700; color: #0f172a; margin-left: 4px;">${
+              hifz?.portionFrom || hifz?.portionTo
+                ? `${escapePdfHtml(hifz?.portionFrom ?? "")} &rarr; ${escapePdfHtml(hifz?.portionTo ?? "")}`
+                : "____________________________________"
+            }</span>
+          </div>
+          <div style="padding: 4px 6px;">
+            <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Term Target vs Achieved:</span>
+            <span style="font-weight: 700; color: #172554; margin-left: 4px;">${
+              hifzDisplay?.targetLabel || hifzDisplay?.thisTermLabel
+                ? `${escapePdfHtml(hifzDisplay?.targetLabel || "—")} / ${escapePdfHtml(hifzDisplay?.thisTermLabel || "—")}`
+                : "____________________"
+            }</span>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #0f172a; background: #f8fafc; text-align: center;">
+          <div style="padding: 3px 4px; border-right: 1px solid #0f172a;">
+            <div style="font-size: 7px; font-weight: 700; text-transform: uppercase; color: #475569;">Retention</div>
+            <div style="font-weight: 800; color: #0f172a;">${escapePdfHtml(hifz?.retention || "________")}</div>
+          </div>
+          <div style="padding: 3px 4px; border-right: 1px solid #0f172a;">
+            <div style="font-size: 7px; font-weight: 700; text-transform: uppercase; color: #475569;">Muroja'ah Consistency</div>
+            <div style="font-weight: 800; color: #0f172a;">${escapePdfHtml(hifz?.murojaConsistency || "________")}</div>
+          </div>
+          <div style="padding: 3px 4px; border-right: 1px solid #0f172a;">
+            <div style="font-size: 7px; font-weight: 700; text-transform: uppercase; color: #475569;">Fluency</div>
+            <div style="font-weight: 800; color: #0f172a;">${escapePdfHtml(hifz?.fluency || "________")}</div>
+          </div>
+          <div style="padding: 3px 4px;">
+            <div style="font-size: 7px; font-weight: 700; text-transform: uppercase; color: #475569;">Adab</div>
+            <div style="font-weight: 800; color: #0f172a;">${escapePdfHtml(hifz?.adab || "________")}</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 8fr 4fr; border-bottom: 1px solid #0f172a;">
+          <div style="padding: 4px 6px; border-right: 1px solid #0f172a;">
+            <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Hifz Teacher's Remark:</span>
+            <span style="font-style: italic; color: #0f172a; margin-left: 4px;">${
+              hifz?.hifzRemark ? escapePdfHtml(hifz.hifzRemark) : "_________________________________________"
+            }</span>
+          </div>
+          <div style="padding: 4px 6px;">
+            <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Next Term Target:</span>
+            <span style="font-weight: 700; color: #172554; margin-left: 4px;">${escapePdfHtml(hifzDisplay?.nextTermTargetLabel || "____________")}</span>
+          </div>
+        </div>
+        <div style="padding: 4px 6px; background: #fffbeb;">
+          <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Holiday Revision Portion (Muroja'ah):</span>
+          <span style="font-weight: 700; color: #0f172a; margin-left: 4px;">${
+            hifz?.revisionFrom || hifz?.revisionTo
+              ? `${escapePdfHtml(hifz?.revisionFrom ?? "")} &rarr; ${escapePdfHtml(hifz?.revisionTo ?? "")}`
+              : "____________________________________________________"
+          }</span>
+        </div>
+      </div>`
+    : "";
 
   // Title selection
   let titleArabic = "كشف الدرجات";
@@ -377,8 +486,8 @@ export function generateReportCardHtml({ classInfo, student }: ReportCardTemplat
         <div class="header-top">
           ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : `<div style="width: 68px;"></div>`}
           <div class="header-center">
-            <p dir="rtl" class="arabic-title">مدرسة المؤمنين العالمية الأكاديمية</p>
-            <h1 class="eng-title">AL-MU’MINUN INTERNATIONAL ACADEMY</h1>
+            <p dir="rtl" class="arabic-title">${escapePdfHtml(schoolIdentity.schoolNameAr)}</p>
+            <h1 class="eng-title">${escapePdfHtml(schoolIdentity.schoolNameEn.toUpperCase())}</h1>
             <p class="sub-title">NURSERY, PRIMARY AND SECONDARY SCHOOL</p>
             <p class="address">Angwan Gwari New Site Kwamba, Suleja, Niger State.</p>
             <p class="contacts">Tel: ${phoneNumbers} • Email: ${schoolEmail}</p>
@@ -461,6 +570,8 @@ export function generateReportCardHtml({ classInfo, student }: ReportCardTemplat
           </tr>
         </tbody>
       </table>
+
+      ${hifzBlockHtml}
 
       <div>
         <div class="metrics-bar">
@@ -551,7 +662,10 @@ export interface AdmissionVoucherData {
 /**
  * Generate standalone, vector-sharp printable HTML for Al-Mu'minun Admission Vouchers.
  */
-export function generateAdmissionVoucherHtml(app: AdmissionVoucherData): string {
+export function generateAdmissionVoucherHtml(
+  app: AdmissionVoucherData,
+  schoolIdentity: CanonicalSchoolIdentity = DEFAULT_SCHOOL_IDENTITY
+): string {
   const logoDataUri = getLogoBase64();
   const dateFormatted = app.createdAt
     ? new Date(app.createdAt).toLocaleDateString("en-GB", {
@@ -788,8 +902,8 @@ export function generateAdmissionVoucherHtml(app: AdmissionVoucherData): string 
       <div class="header-left">
         ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : ""}
         <div>
-          <h1 class="school-name">Al-Mu’minun International Academy</h1>
-          <p dir="rtl" class="arabic-name">مدرسة المؤمنين العالمية الأكاديمية — للحضانة والابتدائية والثانوية</p>
+          <h1 class="school-name">${escapePdfHtml(schoolIdentity.schoolNameEn)}</h1>
+          <p dir="rtl" class="arabic-name">${escapePdfHtml(schoolIdentity.schoolNameAr)}</p>
           <p style="font-size: 9px; color: #475569; margin-top: 2px;">
             Angwan Gwari New Site, Kwamba, Suleja, Niger State • Tel: 07066650238, 08102301860
           </p>
@@ -1197,8 +1311,8 @@ export function generateParentPortalSlipHtml(data: ParentPortalSlipData): string
       <div class="header-left">
         ${logoDataUri ? `<img src="${logoDataUri}" alt="Al-Mu'minun Logo" class="logo" />` : ""}
         <div>
-          <div class="school-name">Al-Mu’minun International Academy</div>
-          <div class="arabic-name">مدرسة المؤمنين العالمية</div>
+          <div class="school-name">${escapePdfHtml(DEFAULT_SCHOOL_IDENTITY.schoolNameEn)}</div>
+          <div dir="rtl" class="arabic-name">${escapePdfHtml(DEFAULT_SCHOOL_IDENTITY.schoolNameAr)}</div>
           <div class="school-sub">Kwamba, Suleja, Niger State • Parent Portal Access</div>
         </div>
       </div>

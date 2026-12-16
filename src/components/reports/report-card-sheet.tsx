@@ -6,6 +6,14 @@ import {
   type StudentReportCalculation,
   toArabicNumerals,
 } from "@/lib/reports/engine";
+import {
+  formatHifzRecordDisplay,
+  formatRubAsHizbQuarters,
+} from "@/lib/daarul-quran/hifz";
+import {
+  DEFAULT_SCHOOL_IDENTITY,
+  type CanonicalSchoolIdentity,
+} from "@/lib/settings/school-identity";
 
 export interface ReportCardSheetProps {
   classInfo: {
@@ -20,14 +28,23 @@ export interface ReportCardSheetProps {
   };
   student: StudentReportCalculation;
   pageBreakAfter?: boolean;
+  schoolIdentity?: CanonicalSchoolIdentity;
 }
 
 export function ReportCardSheet({
   classInfo,
   student,
   pageBreakAfter = false,
+  schoolIdentity = DEFAULT_SCHOOL_IDENTITY,
 }: ReportCardSheetProps) {
   const isPrimary = classInfo.academicSection === "primary";
+  const isDaarulQuran = classInfo.academicSection === "daarul_quran";
+  const hifz = student.hifzRecord ?? null;
+  const hifzDisplay = isDaarulQuran ? formatHifzRecordDisplay(hifz) : null;
+  const endWithJuz =
+    hifz?.progressUnit === "hizb" && hifz.hifzEndRub !== null
+      ? formatRubAsHizbQuarters(hifz.hifzEndRub, true)
+      : (hifzDisplay?.endLabel ?? "");
 
   // Title selection
   let titleArabic = "كشف الدرجات";
@@ -60,7 +77,7 @@ export function ReportCardSheet({
 
   return (
     <div
-      className={`relative mx-auto bg-white text-slate-900 border border-slate-300 p-6 md:p-8 max-w-[210mm] min-h-[297mm] flex flex-col justify-between font-sans print:border-none print:p-0 print:m-0 print:max-w-none print:w-full print:min-h-0 ${pageBreakAfter ? "break-after-page print:break-after-page" : ""
+      className={`relative mx-auto bg-white text-slate-900 border border-slate-300 p-6 md:p-8 max-w-[210mm] min-h-[297mm] flex flex-col justify-between font-sans print:border-none print:shadow-none print:p-[7mm] print:m-0 print:max-w-none print:w-[210mm] print:h-[297mm] print:min-h-0 print:max-h-[297mm] print:overflow-hidden print:break-inside-avoid ${pageBreakAfter ? "break-after-page print:break-after-page" : ""
         }`}
       style={{
         boxSizing: "border-box",
@@ -81,11 +98,11 @@ export function ReportCardSheet({
 
       <div className="relative z-10 flex flex-col h-full justify-between">
         {/* HEADER SECTION */}
-        <header className="border-b-2 border-slate-900 pb-3">
-          <div className="flex items-center justify-between gap-3">
+        <header className="border-b-2 border-slate-900 pb-3 print:pb-1.5">
+          <div className="flex items-center justify-between gap-3 print:gap-2">
             {/* Left Crest */}
             <div className="shrink-0">
-              <div className="relative w-16 h-16 sm:w-20 sm:h-20">
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20 print:w-14 print:h-14">
                 <Image
                   src="/brand-logo.png"
                   alt="Al-Muminun Logo"
@@ -102,10 +119,10 @@ export function ReportCardSheet({
                 dir="rtl"
                 className="text-base sm:text-lg font-bold text-blue-900 leading-tight font-serif"
               >
-                مدرسة المؤمنين العالمية الأكاديمية
+                {schoolIdentity.schoolNameAr}
               </p>
               <h1 className="text-sm sm:text-base md:text-lg font-black tracking-tight text-blue-950 uppercase leading-snug">
-                AL-MU’MINUN INTERNATIONAL ACADEMY
+                {schoolIdentity.schoolNameEn}
               </h1>
               <p className="text-[10px] sm:text-xs font-semibold text-slate-700 uppercase tracking-wide">
                 NURSERY, PRIMARY AND SECONDARY SCHOOL
@@ -120,7 +137,7 @@ export function ReportCardSheet({
 
             {/* Right Crest */}
             <div className="shrink-0">
-              <div className="relative w-16 h-16 sm:w-20 sm:h-20">
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20 print:w-14 print:h-14">
                 <Image
                   src="/crest-logo.png"
                   alt="Al-Muminun Crest"
@@ -133,20 +150,20 @@ export function ReportCardSheet({
           </div>
 
           {/* Title Banner */}
-          <div className="mt-3 text-center border-t border-red-600 pt-1.5">
+          <div className="mt-3 print:mt-1.5 text-center border-t border-red-600 pt-1.5 print:pt-1">
             <h2
               dir="rtl"
-              className="text-lg sm:text-xl font-extrabold text-red-600 font-serif leading-none tracking-wide"
+              className="text-lg sm:text-xl print:text-base font-extrabold text-red-600 font-serif leading-none tracking-wide"
             >
               {titleArabic}
             </h2>
-            <h3 className="text-xs sm:text-sm font-black text-red-700 tracking-wider uppercase mt-0.5">
+            <h3 className="text-xs sm:text-sm print:text-xs font-black text-red-700 tracking-wider uppercase mt-0.5">
               {titleEnglish}
             </h3>
           </div>
 
           {/* Demographic Metadata Bar */}
-          <div className="mt-3 border border-slate-900 rounded-xs text-[10px] sm:text-[11px] font-semibold divide-y divide-slate-800 bg-slate-50/50">
+          <div className="mt-3 print:mt-1.5 border border-slate-900 rounded-xs text-[10px] sm:text-[11px] print:text-[9.5px] font-semibold divide-y divide-slate-800 bg-slate-50/50">
             <div className="grid grid-cols-12 divide-x divide-slate-800">
               <div className="col-span-12 sm:col-span-7 px-2.5 py-1 flex items-center gap-1.5">
                 <span className="text-slate-600 uppercase font-bold text-[9.5px]">EXAMINATION:</span>
@@ -202,8 +219,8 @@ export function ReportCardSheet({
         </header>
 
         {/* 10-COLUMN MIRRORED BILINGUAL SCORE TABLE */}
-        <main className="my-2.5 flex-1 overflow-x-auto">
-          <table className="w-full border-collapse border border-slate-900 text-[9.5px] sm:text-[10.5px]">
+        <main className="my-2.5 print:my-1.5 flex-1 overflow-x-auto print:overflow-visible">
+          <table className="w-full border-collapse border border-slate-900 text-[9.5px] sm:text-[10.5px] print:text-[9px] print:leading-tight break-inside-avoid print:break-inside-avoid">
             <thead>
               <tr className="bg-blue-950 text-white font-bold text-center border-b border-slate-900 divide-x divide-slate-700 leading-tight">
                 {/* English Columns */}
@@ -256,34 +273,34 @@ export function ReportCardSheet({
                 return (
                   <tr
                     key={sub.sectionSubjectId}
-                    className={`divide-x divide-slate-300 hover:bg-blue-50/30 transition-colors ${isEven ? "bg-white" : "bg-slate-50/60"
+                    className={`divide-x divide-slate-300 hover:bg-blue-50/30 transition-colors break-inside-avoid print:break-inside-avoid ${isEven ? "bg-white" : "bg-slate-50/60"
                       }`}
                   >
                     {/* 1. English Subject */}
-                    <td className="py-1 px-1.5 font-semibold text-slate-900 uppercase">
+                    <td className="py-1 print:py-[2px] px-1.5 font-semibold text-slate-900 uppercase">
                       {sub.subjectName}
                     </td>
 
                     {/* 2. CA Total */}
-                    <td className="py-1 px-1 text-center font-mono font-medium text-slate-800">
+                    <td className="py-1 print:py-[2px] px-1 text-center font-mono font-medium text-slate-800">
                       {sub.caTotal !== null ? sub.caTotal : "-"}
                     </td>
 
                     {/* 3. Exam */}
-                    <td className="py-1 px-1 text-center font-mono font-medium text-slate-800">
+                    <td className="py-1 print:py-[2px] px-1 text-center font-mono font-medium text-slate-800">
                       {sub.exam !== null ? sub.exam : "-"}
                     </td>
 
                     {/* 4. Obtainable */}
-                    <td className="py-1 px-1 text-center font-mono text-slate-500">100</td>
+                    <td className="py-1 print:py-[2px] px-1 text-center font-mono text-slate-500">100</td>
 
                     {/* 5. Total Obtained */}
-                    <td className="py-1 px-1 text-center font-mono font-black text-blue-950 bg-blue-50/40">
+                    <td className="py-1 print:py-[2px] px-1 text-center font-mono font-black text-blue-950 bg-blue-50/40">
                       {sub.obtained !== null ? sub.obtained : "-"}
                     </td>
 
                     {/* 6. Remarks */}
-                    <td className="py-1 px-1 text-center font-bold text-[9px] text-slate-800">
+                    <td className="py-1 print:py-[2px] px-1 text-center font-bold text-[9px] print:text-[8.5px] text-slate-800">
                       {hasScore ? (
                         <span>
                           {sub.gradeInfo?.remark || "-"}
@@ -294,22 +311,22 @@ export function ReportCardSheet({
                     </td>
 
                     {/* 7. Arabic Total Obtained */}
-                    <td className="py-1 px-1 text-center font-serif font-bold text-blue-950 bg-blue-50/40">
+                    <td className="py-1 print:py-[2px] px-1 text-center font-serif font-bold text-blue-950 bg-blue-50/40">
                       {sub.obtained !== null ? toArabicNumerals(sub.obtained) : "-"}
                     </td>
 
                     {/* 8. Arabic Exam */}
-                    <td className="py-1 px-1 text-center font-serif text-slate-800">
+                    <td className="py-1 print:py-[2px] px-1 text-center font-serif text-slate-800">
                       {sub.exam !== null ? toArabicNumerals(sub.exam) : "-"}
                     </td>
 
                     {/* 9. Arabic CA */}
-                    <td className="py-1 px-1 text-center font-serif text-slate-800">
+                    <td className="py-1 print:py-[2px] px-1 text-center font-serif text-slate-800">
                       {sub.caTotal !== null ? toArabicNumerals(sub.caTotal) : "-"}
                     </td>
 
                     {/* 10. Arabic Subject Name */}
-                    <td dir="rtl" className="py-1 px-1.5 font-serif font-bold text-slate-900 text-right">
+                    <td dir="rtl" className="py-1 print:py-[2px] px-1.5 font-serif font-bold text-slate-900 text-right">
                       {sub.arabicName}
                     </td>
                   </tr>
@@ -343,12 +360,146 @@ export function ReportCardSheet({
               </tr>
             </tbody>
           </table>
+
+          {/* DAARUL-QUR'AN MEMORIZATION REPORT BLOCK (Daarul-Qur'an only) */}
+          {isDaarulQuran && (
+            <section className="mt-2.5 print:mt-1.5 border border-slate-900 rounded-xs bg-white text-[9.5px] print:text-[8.5px] break-inside-avoid print:break-inside-avoid">
+              <div className="bg-blue-950 text-white px-2.5 py-1 flex items-center justify-between border-b border-slate-900">
+                <span className="font-extrabold tracking-wider uppercase text-[9.5px] print:text-[8.5px]">
+                  QUR&apos;AN MEMORIZATION REPORT
+                </span>
+                <span dir="rtl" className="font-serif font-bold text-[11px] print:text-[10px]">
+                  تقرير الحفظ
+                </span>
+              </div>
+
+              {/* 1. Progress Summary Table */}
+              <div className="grid grid-cols-3 divide-x divide-slate-800 border-b border-slate-800 bg-slate-50/70">
+                <div className="px-2 py-1">
+                  <span className="block text-[8px] font-bold uppercase text-slate-600">
+                    Memorized at Start of Term
+                  </span>
+                  <span className="font-extrabold text-blue-950 min-h-[1rem] block border-b border-dotted border-slate-400">
+                    {hifzDisplay?.startLabel || ""}
+                  </span>
+                </div>
+                <div className="px-2 py-1">
+                  <span className="block text-[8px] font-bold uppercase text-slate-600">
+                    Memorized at End of Term
+                  </span>
+                  <span className="font-extrabold text-blue-950 min-h-[1rem] block border-b border-dotted border-slate-400">
+                    {endWithJuz || ""}
+                  </span>
+                </div>
+                <div className="px-2 py-1 bg-blue-50/50">
+                  <span className="block text-[8px] font-bold uppercase text-blue-900">
+                    Memorized This Term
+                  </span>
+                  <span className="font-black text-blue-950 min-h-[1rem] block border-b border-dotted border-slate-400">
+                    {hifzDisplay?.thisTermLabel || ""}
+                  </span>
+                </div>
+              </div>
+
+              {/* 2. Portion Memorized & 3. Term Target vs Achieved */}
+              <div className="grid grid-cols-12 divide-x divide-slate-800 border-b border-slate-800">
+                <div className="col-span-7 px-2 py-1">
+                  <span className="text-[8px] font-bold uppercase text-slate-600 mr-1">
+                    Portion Memorized This Term:
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {hifz?.portionFrom || hifz?.portionTo
+                      ? `${hifz?.portionFrom ?? ""} \u2192 ${hifz?.portionTo ?? ""}`
+                      : "________________________________________"}
+                  </span>
+                </div>
+                <div className="col-span-5 px-2 py-1">
+                  <span className="text-[8px] font-bold uppercase text-slate-600 mr-1">
+                    Term Target vs Achieved:
+                  </span>
+                  <span className="font-bold text-blue-950">
+                    {hifzDisplay?.targetLabel || hifzDisplay?.thisTermLabel
+                      ? `${hifzDisplay?.targetLabel || "—"} / ${hifzDisplay?.thisTermLabel || "—"}`
+                      : "______________________"}
+                  </span>
+                </div>
+              </div>
+
+              {/* 4. Four Ratings Compact Row */}
+              <div className="grid grid-cols-4 divide-x divide-slate-800 border-b border-slate-800 bg-slate-50/40 text-center">
+                <div className="px-1.5 py-1">
+                  <span className="block text-[7.5px] font-bold uppercase text-slate-600">
+                    Retention
+                  </span>
+                  <span className="font-extrabold text-slate-900 min-h-[0.9rem] block">
+                    {hifz?.retention || "________"}
+                  </span>
+                </div>
+                <div className="px-1.5 py-1">
+                  <span className="block text-[7.5px] font-bold uppercase text-slate-600">
+                    Muroja&apos;ah Consistency
+                  </span>
+                  <span className="font-extrabold text-slate-900 min-h-[0.9rem] block">
+                    {hifz?.murojaConsistency || "________"}
+                  </span>
+                </div>
+                <div className="px-1.5 py-1">
+                  <span className="block text-[7.5px] font-bold uppercase text-slate-600">
+                    Fluency
+                  </span>
+                  <span className="font-extrabold text-slate-900 min-h-[0.9rem] block">
+                    {hifz?.fluency || "________"}
+                  </span>
+                </div>
+                <div className="px-1.5 py-1">
+                  <span className="block text-[7.5px] font-bold uppercase text-slate-600">
+                    Adab
+                  </span>
+                  <span className="font-extrabold text-slate-900 min-h-[0.9rem] block">
+                    {hifz?.adab || "________"}
+                  </span>
+                </div>
+              </div>
+
+              {/* 5. Hifz Teacher's Remark & Next Term Target */}
+              <div className="grid grid-cols-12 divide-x divide-slate-800 border-b border-slate-800">
+                <div className="col-span-8 px-2 py-1">
+                  <span className="text-[8px] font-bold uppercase text-slate-600 mr-1">
+                    Hifz Teacher&apos;s Remark:
+                  </span>
+                  <span className="italic text-slate-900">
+                    {hifz?.hifzRemark || "_____________________________________________"}
+                  </span>
+                </div>
+                <div className="col-span-4 px-2 py-1">
+                  <span className="text-[8px] font-bold uppercase text-slate-600 mr-1">
+                    Next Term Target:
+                  </span>
+                  <span className="font-bold text-blue-950">
+                    {hifzDisplay?.nextTermTargetLabel || "______________"}
+                  </span>
+                </div>
+              </div>
+
+              {/* 6. Holiday Revision Portion */}
+              <div className="px-2 py-1 bg-amber-50/40">
+                <span className="text-[8px] font-bold uppercase text-slate-700 mr-1">
+                  Holiday Revision Portion (Muroja&apos;ah):
+                </span>
+                <span className="font-bold text-slate-900">
+                  {hifz?.revisionFrom || hifz?.revisionTo
+                    ? `${hifz?.revisionFrom ?? ""} \u2192 ${hifz?.revisionTo ?? ""}`
+                    : "________________________________________________________"}
+                </span>
+              </div>
+            </section>
+          )}
         </main>
 
         {/* FOOTER & OFFICIAL COMMENTS SECTION */}
-        <footer className="border-t-2 border-slate-900 pt-2 space-y-2.5">
+        <footer className="border-t-2 border-slate-900 pt-2 print:pt-1.5 space-y-2.5 print:space-y-1.5 break-inside-avoid print:break-inside-avoid">
           {/* Key Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] sm:text-[11px] font-bold border border-slate-800 p-2 rounded-xs bg-slate-50">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] sm:text-[11px] print:text-[9.5px] font-bold border border-slate-800 p-2 print:p-1.5 rounded-xs bg-slate-50">
             <div>
               <span className="text-slate-600 text-[9px] block">TOTAL SUBJECTS:</span>
               <span className="text-blue-950 text-xs font-black">{student.enrolledSubjectCount}</span>
@@ -374,23 +525,23 @@ export function ReportCardSheet({
           </div>
 
           {/* Teacher and Administrative Endorsements */}
-          <div className="space-y-1.5 text-[10px] sm:text-[10.5px]">
+          <div className="space-y-1.5 print:space-y-1 text-[10px] sm:text-[10.5px] print:text-[9.5px] break-inside-avoid print:break-inside-avoid">
             {/* Form Master Comment */}
-            <div className="border border-slate-300 p-1.5 rounded-xs bg-white">
+            <div className="border border-slate-300 p-1.5 print:p-1 rounded-xs bg-white">
               <span className="font-extrabold text-blue-950 uppercase text-[9px] block">
                 CLASS TEACHER&apos;S COMMENT:
               </span>
-              <p className="italic text-slate-800 min-h-[1.2rem] pt-0.5">
+              <p className="italic text-slate-800 min-h-[1.2rem] print:min-h-[0.95rem] pt-0.5">
                 {student.formTeacherRemark || ""}
               </p>
             </div>
 
             {/* Section Head Comment (Headmaster or Principal) */}
-            <div className="border border-slate-300 p-1.5 rounded-xs bg-white">
+            <div className="border border-slate-300 p-1.5 print:p-1 rounded-xs bg-white">
               <span className="font-extrabold text-blue-950 uppercase text-[9px] block">
                 {isPrimary ? "HEADMASTER / HEADMISTRESS'S COMMENT:" : "PRINCIPAL'S COMMENT:"}
               </span>
-              <p className="italic text-slate-800 min-h-[1.2rem] pt-0.5">
+              <p className="italic text-slate-800 min-h-[1.2rem] print:min-h-[0.95rem] pt-0.5">
                 {student.adminComment || ""}
               </p>
             </div>
@@ -405,10 +556,10 @@ export function ReportCardSheet({
           </div>
 
           {/* Signatures & Official Stamp Grid */}
-          <div className="pt-2 border-t border-slate-300 grid grid-cols-3 gap-3 items-end text-[9px] sm:text-[10px]">
+          <div className="pt-2 print:pt-1 border-t border-slate-300 grid grid-cols-3 gap-3 items-end text-[9px] sm:text-[10px] print:text-[8.5px] break-inside-avoid print:break-inside-avoid">
             {/* Class Teacher Signature */}
-            <div className="text-center space-y-1">
-              <div className="border-b border-slate-800 h-7 mx-auto w-4/5"></div>
+            <div className="text-center space-y-1 print:space-y-0.5">
+              <div className="border-b border-slate-800 h-7 print:h-5 mx-auto w-4/5"></div>
               <p className="font-bold uppercase text-slate-800">
                 TEACHER&apos;S SIGNATURE
               </p>
@@ -418,8 +569,8 @@ export function ReportCardSheet({
             </div>
 
             {/* Date / Center Block */}
-            <div className="text-center space-y-1">
-              <div className="border-b border-slate-800 h-7 mx-auto w-4/5 flex items-end justify-center pb-0.5">
+            <div className="text-center space-y-1 print:space-y-0.5">
+              <div className="border-b border-slate-800 h-7 print:h-5 mx-auto w-4/5 flex items-end justify-center pb-0.5">
                 <span className="text-[9px] font-mono text-slate-700">
                   {new Date().toLocaleDateString("en-GB")}
                 </span>
@@ -431,8 +582,8 @@ export function ReportCardSheet({
             </div>
 
             {/* Principal / Headmaster Signature + Stamp Box */}
-            <div className="text-center space-y-1">
-              <div className="border-b border-slate-800 h-7 mx-auto w-4/5"></div>
+            <div className="text-center space-y-1 print:space-y-0.5">
+              <div className="border-b border-slate-800 h-7 print:h-5 mx-auto w-4/5"></div>
               <p className="font-bold uppercase text-slate-800">
                 {isPrimary ? "HM'S SIGNATURE" : "PRINCIPAL'S SIGNATURE"}
               </p>

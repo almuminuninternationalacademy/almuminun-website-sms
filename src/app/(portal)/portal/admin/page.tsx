@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { countActiveStudents } from "@/lib/students/active-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,14 +25,14 @@ export default async function AdminDashboardPage() {
   const { profile } = await requireRole(["admin"]);
   const supabase = await createClient();
 
-  // Query live counts for dashboard overview metrics
+  // Query live counts for dashboard overview metrics (active students only)
   const [
-    { count: studentCount },
+    studentCount,
     { count: classCount },
     { count: subjectCount },
     { count: staffCount },
   ] = await Promise.all([
-    supabase.from("students").select("*", { count: "exact", head: true }),
+    countActiveStudents(supabase),
     supabase.from("classes").select("*", { count: "exact", head: true }),
     supabase.from("subjects").select("*", { count: "exact", head: true }),
     supabase.from("profiles").select("*", { count: "exact", head: true }),

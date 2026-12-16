@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import {
   buildEnrolledStudentScores,
   resolveActiveAssignment,
+  type RawEnrollmentRow,
 } from "@/lib/teacher/scores-data";
+import { isMissingStatusSchemaError } from "@/lib/students/active-query";
 import {
   ScoreSheetManager,
   type AssignmentOption,
@@ -147,8 +149,8 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
   let activeAssignment: AssignmentOption | null = null;
 
   if (activeRaw) {
-    // Wave 3: Fetch publish status, enrolled students, and existing scores ONLY for the active assignment in parallel
-    const [{ data: cts }, { data: enrollments }, { data: scores }] =
+    // Wave 3: Fetch publish status, enrolled active students, and existing scores ONLY for the active assignment in parallel
+    const [{ data: cts }, enrollmentsRes, { data: scores }] =
       await Promise.all([
         supabase
           .from("class_term_status")
@@ -163,7 +165,8 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
             students (
               id,
               admission_number,
-              full_name
+              full_name,
+              status
             )
           `)
           .eq("section_subject_id", activeRaw.secSub.id)
@@ -176,6 +179,25 @@ export default async function TeacherScoresPage({ searchParams }: PageProps) {
           .eq("section_subject_id", activeRaw.secSub.id)
           .eq("term_id", currentTerm.id),
       ]);
+
+    let enrollments: RawEnrollmentRow[] = (enrollmentsRes.data ?? []) as RawEnrollmentRow[];
+    if (isMissingStatusSchemaError(enrollmentsRes.error)) {
+      const fb = await supabase
+        .from("student_subject_enrollments")
+        .select(`
+          student_id,
+          students (
+            id,
+            admission_number,
+            full_name
+          )
+        `)
+        .eq("section_subject_id", activeRaw.secSub.id)
+        .eq("class_id", activeRaw.cls.id)
+        .eq("term_id", currentTerm.id)
+        .eq("is_active", true);
+      enrollments = (fb.data ?? []) as RawEnrollmentRow[];
+    }
 
     activeAssignment = {
       id: activeRaw.id,

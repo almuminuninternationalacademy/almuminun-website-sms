@@ -4,6 +4,7 @@ import { getStudentReportCardData } from "@/lib/reports/actions";
 import { generateReportCardHtml } from "@/lib/pdf/templates";
 import { renderHtmlToPdf } from "@/lib/pdf/render";
 import { getCachedPdf, storeCachedPdf } from "@/lib/pdf/storage";
+import { getCanonicalSchoolIdentity } from "@/lib/settings/school-identity.server";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -165,9 +166,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
   // 7. Generate HTML & render headless PDF
   try {
+    const schoolIdentity = await getCanonicalSchoolIdentity();
     const html = generateReportCardHtml({
       classInfo: reportData.classInfo,
       student: reportData.student,
+      schoolIdentity,
     });
 
     const pdfBuffer = await renderHtmlToPdf(html, {

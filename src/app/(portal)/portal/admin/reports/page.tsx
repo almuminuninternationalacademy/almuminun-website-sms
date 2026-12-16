@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole, getCurrentProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { fetchActiveStudentsForClass } from "@/lib/students/active-query";
 import {
   RemarksReviewManager,
   type StudentReviewItem,
@@ -125,12 +126,8 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     };
   });
 
-  // 6. Query students in class
-  const { data: rawStudents } = await supabase
-    .from("students")
-    .select("id, admission_number, full_name")
-    .eq("class_id", selectedClass.id)
-    .order("full_name", { ascending: true });
+  // 6. Query active students in class
+  const rawStudents = await fetchActiveStudentsForClass(supabase, selectedClass.id);
 
   // 7. Query existing remarks
   const { data: rawRemarks } = await supabase
@@ -214,6 +211,36 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
           >
             Set Term End Date →
           </Link>
+        </div>
+      )}
+
+      {/* Daarul-Qur'an Hifz Memorization & Holiday Muroja'ah Planner Quick Actions */}
+      {selectedClass.academic_section === "daarul_quran" && (
+        <div className="rounded-xl border border-emerald-300/70 bg-emerald-50/50 dark:bg-emerald-950/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+              Daarul-Qur&apos;an Hifz Records &amp; Holiday Muroja&apos;ah Planner
+            </p>
+            <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+              Enter or review per-student Hizb/Surah memorization reports and download the A4 Holiday Muroja&apos;ah Planner for {selectedClass.name}.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href={`/portal/teacher/hifz?classId=${selectedClass.id}`}
+              className="inline-flex items-center justify-center rounded-lg h-8 px-3 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition-colors"
+            >
+              Manage Hifz Records
+            </Link>
+            <a
+              href={`/api/pdf/holiday-planner/${selectedClass.id}/${currentTerm.id}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center rounded-lg h-8 px-3 text-xs font-semibold border border-emerald-700 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 transition-colors"
+            >
+              Download Circle Planner (PDF)
+            </a>
+          </div>
         </div>
       )}
 

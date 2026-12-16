@@ -44,6 +44,7 @@ import {
   X,
   Link2,
   ShieldBan,
+  UserCog,
 } from "lucide-react";
 import {
   LiftRestrictionDialog,
@@ -51,6 +52,11 @@ import {
   type ActiveRestrictionSummary,
   type RestrictionTermOption,
 } from "@/components/admin/restrictions/student-restriction-dialogs";
+import { StudentStatusDialog } from "@/components/admin/students/student-status-dialogs";
+import {
+  STUDENT_STATUS_META,
+  type StudentStatus,
+} from "@/lib/students/status";
 
 interface ClassOption {
   id: string;
@@ -72,6 +78,8 @@ interface StudentDirectoryItem {
     relationship: string;
   }>;
   active_restriction?: ActiveRestrictionSummary | null;
+  status?: StudentStatus;
+  status_reason?: string | null;
 }
 
 interface StudentOnboardingManagerProps {
@@ -80,6 +88,7 @@ interface StudentOnboardingManagerProps {
   currentYear: number;
   allowDevStudentDelete?: boolean;
   canManageRestrictions?: boolean;
+  canManageStatus?: boolean;
   terms?: RestrictionTermOption[];
 }
 
@@ -89,11 +98,13 @@ export function StudentOnboardingManager({
   currentYear,
   allowDevStudentDelete = false,
   canManageRestrictions = false,
+  canManageStatus = false,
   terms = [],
 }: StudentOnboardingManagerProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<StudentStatus | "all">("active");
   const [editingStudentId, setEditingStudentId] = React.useState<string | null>(null);
   const [editingStudentName, setEditingStudentName] = React.useState("");
   const [busyStudentId, setBusyStudentId] = React.useState<string | null>(null);
@@ -103,6 +114,7 @@ export function StudentOnboardingManager({
   const [linkStudent, setLinkStudent] = React.useState<StudentForParentLink | null>(null);
   const [restrictCandidate, setRestrictCandidate] = React.useState<StudentDirectoryItem | null>(null);
   const [liftCandidate, setLiftCandidate] = React.useState<StudentDirectoryItem | null>(null);
+  const [statusCandidate, setStatusCandidate] = React.useState<StudentDirectoryItem | null>(null);
 
   // Individual Entry Form
   const {
@@ -307,6 +319,8 @@ export function StudentOnboardingManager({
   };
 
   const filteredStudents = students.filter((s) => {
+    const st = s.status ?? "active";
+    if (statusFilter !== "all" && st !== statusFilter) return false;
     const matchesSearch =
       s.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.admission_number.toLowerCase().includes(searchQuery.toLowerCase());
@@ -450,7 +464,19 @@ export function StudentOnboardingManager({
                     </CardTitle>
 
                     {/* Filter controls */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value as StudentStatus | "all")}
+                        aria-label="Filter by student status"
+                        className="h-8 rounded-lg border border-input bg-background px-2 text-xs"
+                      >
+                        <option value="active">Active Only</option>
+                        <option value="withdrawn">Withdrawn</option>
+                        <option value="transferred">Transferred</option>
+                        <option value="graduated">Graduated</option>
+                        <option value="all">All Statuses</option>
+                      </select>
                       <select
                         value={classFilter}
                         onChange={(e) => setClassFilter(e.target.value)}
@@ -594,6 +620,15 @@ export function StudentOnboardingManager({
                                 ) : (
                                   <>
                                     <span className="font-bold text-foreground truncate">{s.full_name}</span>
+                                    {(s.status ?? "active") !== "active" && (
+                                      <Badge
+                                        variant="outline"
+                                        className={`text-[10px] font-bold shrink-0 ${STUDENT_STATUS_META[s.status ?? "active"].badgeClass}`}
+                                        title={s.status_reason ?? undefined}
+                                      >
+                                        {STUDENT_STATUS_META[s.status ?? "active"].label}
+                                      </Badge>
+                                    )}
                                     {s.active_restriction && (
                                       <Badge
                                         variant="outline"
@@ -687,6 +722,18 @@ export function StudentOnboardingManager({
                                     </Button>
                                   )
                                 )}
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={isBusy}
+                                  onClick={() => setStatusCandidate(s)}
+                                  className="h-7 px-2 text-[10.5px] font-semibold text-indigo-700 border-indigo-200 hover:bg-indigo-50 cursor-pointer gap-1"
+                                  aria-label={`Manage status for ${s.full_name}`}
+                                >
+                                  <UserCog className="h-3 w-3" />
+                                  <span>Status</span>
+                                </Button>
                                 <Button
                                   type="button"
                                   size="sm"
@@ -925,6 +972,23 @@ export function StudentOnboardingManager({
           />
         </>
       )}
+
+      <StudentStatusDialog
+        student={
+          statusCandidate
+            ? {
+                id: statusCandidate.id,
+                fullName: statusCandidate.full_name,
+                admissionNumber: statusCandidate.admission_number,
+                className: statusCandidate.class_name,
+                status: statusCandidate.status ?? "active",
+                statusReason: statusCandidate.status_reason,
+              }
+            : null
+        }
+        canManageStatus={canManageStatus}
+        onClose={() => setStatusCandidate(null)}
+      />
     </div>
   );
 }

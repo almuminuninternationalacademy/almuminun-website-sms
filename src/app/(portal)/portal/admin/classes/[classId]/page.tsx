@@ -8,6 +8,12 @@ import {
   canManageResultRestrictions,
   formatTermDisplayName,
 } from "@/lib/restrictions/schema";
+import {
+  canManageStudentStatus,
+  isActiveStudentStatus,
+  normalizeStudentStatus,
+} from "@/lib/students/status";
+import { isMissingStatusSchemaError } from "@/lib/students/active-query";
 import type {
   ActiveRestrictionSummary,
   RestrictionTermOption,
@@ -65,13 +71,51 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  // Get terms (including active term) + active restrictions for this class's students
-  const [{ data: allTermsRaw }, { data: rawStudents }] = await Promise.all([
+  // Get terms (including active term) + students for this class (with graceful pre-migration status fallback)
+  const [{ data: allTermsRaw }, studentsRes] = await Promise.all([
     supabase
       .from("terms")
       .select("id, name, is_current, sessions(label)")
       .order("is_current", { ascending: false }),
     supabase
+      .from("students")
+      .select(`
+        id,
+        admission_number,
+        full_name,
+        enrollment_year,
+        status,
+        status_reason,
+        student_subject_enrollments (
+          id,
+          term_id,
+          is_active
+        ),
+        parent_students (
+          parent_id,
+          relationship,
+          profiles:parent_id (
+            full_name
+          )
+        )
+      `)
+      .eq("class_id", classId)
+      .order("full_name", { ascending: true }),
+  ]);
+
+  let rawStudents = studentsRes.data as Array<{
+    id: string;
+    admission_number: string;
+    full_name: string;
+    enrollment_year: number;
+    status?: string | null;
+    status_reason?: string | null;
+    student_subject_enrollments: unknown;
+    parent_students: unknown;
+  }> | null;
+
+  if (isMissingStatusSchemaError(studentsRes.error)) {
+    const fb = await supabase
       .from("students")
       .select(`
         id,
@@ -92,8 +136,9 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
         )
       `)
       .eq("class_id", classId)
-      .order("full_name", { ascending: true }),
-  ]);
+      .order("full_name", { ascending: true });
+    rawStudents = fb.data as typeof rawStudents;
+  }
 
   const terms: RestrictionTermOption[] = (allTermsRaw ?? []).map((t) => {
     const sess = Array.isArray(t.sessions) ? t.sessions[0] : t.sessions;
@@ -172,10 +217,14 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
         };
       }),
       active_restriction: activeRestrictionByStudentId.get(s.id) ?? null,
+      status: normalizeStudentStatus(s.status),
+      status_reason: s.status_reason ?? null,
     };
   });
 
+  const activeStudentsCount = students.filter((s) => isActiveStudentStatus(s.status)).length;
   const canManageRestrictions = canManageResultRestrictions(profile);
+  const canManageStatus = canManageStudentStatus(profile);
 
   const sessionLabel = (cls.sessions as { label: string } | null)?.label ?? "Active Session";
 
@@ -228,8 +277,8 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/40 border border-border/60">
               <Users className="h-4 w-4 text-blue-600" />
               <div>
-                <span className="text-muted-foreground block text-[10px]">Enrolled Students</span>
-                <span className="font-bold text-foreground">{students.length}</span>
+                <span className="text-muted-foreground block text-[10px]">Active Students</span>
+                <span className="font-bold text-foreground">{activeStudentsCount}</span>
               </div>
             </div>
 
@@ -249,6 +298,7 @@ export default async function AdminClassDetailPage({ params }: PageProps) {
         students={students}
         allowDevStudentDelete={isDevStudentDeleteEnabled()}
         canManageRestrictions={canManageRestrictions}
+        canManageStatus={canManageStatus}
         terms={terms}
       />
     </div>

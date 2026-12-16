@@ -5,6 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { getStudentReportCardData } from "@/lib/reports/actions";
 import { ChildRecordView, type AttendanceRecordItem } from "@/components/parent/child-record-view";
 import { getTodayNigeriaDate } from "@/lib/academic/school-days";
+import {
+  isActiveStudentStatus,
+  normalizeStudentStatus,
+} from "@/lib/students/status";
+import { isMissingStatusSchemaError } from "@/lib/students/active-query";
 
 interface PageProps {
   params: Promise<{
@@ -47,8 +52,8 @@ export default async function ChildDetailPage({ params, searchParams }: PageProp
     relationship = link.relationship || "Parent/Guardian";
   }
 
-  // 2. Fetch Student details and available terms in parallel
-  const [{ data: student, error: studentError }, { data: allTermsRaw }] = await Promise.all([
+  // 2. Fetch Student details (including status) and available terms in parallel
+  const [studentRes, { data: allTermsRaw }] = await Promise.all([
     supabase
       .from("students")
       .select(`
@@ -57,6 +62,7 @@ export default async function ChildDetailPage({ params, searchParams }: PageProp
         admission_number,
         class_id,
         enrollment_year,
+        status,
         classes (
           id,
           name,
@@ -74,9 +80,48 @@ export default async function ChildDetailPage({ params, searchParams }: PageProp
       .order("is_current", { ascending: false }),
   ]);
 
+  let studentData = studentRes.data as {
+    id: string;
+    full_name: string;
+    admission_number: string;
+    class_id: string | null;
+    enrollment_year: number;
+    status?: string | null;
+    classes: unknown;
+  } | null;
+  let studentError = studentRes.error;
+
+  if (isMissingStatusSchemaError(studentRes.error)) {
+    const fb = await supabase
+      .from("students")
+      .select(`
+        id,
+        full_name,
+        admission_number,
+        class_id,
+        enrollment_year,
+        classes (
+          id,
+          name,
+          academic_section,
+          sessions (
+            label
+          )
+        )
+      `)
+      .eq("id", studentId)
+      .single();
+    studentData = fb.data as typeof studentData;
+    studentError = fb.error;
+  }
+
+  const student = studentData;
   if (studentError || !student || !student.class_id) {
     notFound();
   }
+
+  const studentStatus = normalizeStudentStatus(student.status);
+  const isStudentActive = isActiveStudentStatus(studentStatus);
 
   const cls = student.classes as unknown as {
     id: string;
@@ -85,16 +130,24 @@ export default async function ChildDetailPage({ params, searchParams }: PageProp
     sessions: { label: string } | null;
   } | null;
 
-  // 3. Resolve selected term (supports ?termId=... so restrictions apply strictly per term)
+  // 3. Resolve selected term:
+  //    For non-active students, hide current-term features and default to past terms
+  //    (read-only access to past published results).
   const allTerms = allTermsRaw ?? [];
+  const visibleTerms = isStudentActive
+    ? allTerms
+    : allTerms.filter((t) => !t.is_current);
+  const selectableTerms = visibleTerms.length > 0 ? visibleTerms : allTerms;
   const selectedTerm =
-    (query.termId ? allTerms.find((t) => t.id === query.termId) : null) ??
-    allTerms.find((t) => t.is_current) ??
-    allTerms[0];
+    (query.termId ? selectableTerms.find((t) => t.id === query.termId) : null) ??
+    selectableTerms.find((t) => t.is_current) ??
+    selectableTerms[0];
 
   if (!selectedTerm) {
     notFound();
   }
+
+  const isViewingCurrentTermAsInactive = !isStudentActive && selectedTerm.is_current;
 
   const todayDate = getTodayNigeriaDate();
   const termSessionMeta = Array.isArray(selectedTerm.sessions)
@@ -132,14 +185,14 @@ export default async function ChildDetailPage({ params, searchParams }: PageProp
 
   const isPublished = termStatusRow?.status === "published";
 
-  // 5. Fetch report sheet ONLY when published AND NOT restricted for this term
+  // 5. Fetch report sheet ONLY when published, NOT restricted, AND not viewing current term for a non-active student
   let reportCalculation = null;
-  if (isPublished && !isRestrictedForSelectedTerm) {
+  if (isPublished && !isRestrictedForSelectedTerm && !isViewingCurrentTermAsInactive) {
     const reportData = await getStudentReportCardData(studentId, student.class_id, selectedTerm.id);
     reportCalculation = reportData?.student ?? null;
   }
 
-  const termOptions = allTerms.map((t) => {
+  const termOptions = visibleTerms.map((t) => {
     const sess = Array.isArray(t.sessions) ? t.sessions[0] : t.sessions;
     return {
       id: t.id,
@@ -160,6 +213,7 @@ export default async function ChildDetailPage({ params, searchParams }: PageProp
           className: cls?.name || "Assigned Class",
           section: cls?.academic_section || "primary",
           sessionLabel: termSessionMeta?.label || cls?.sessions?.label || "2026/2027",
+          status: studentStatus,
         }}
         currentTerm={{
           id: selectedTerm.id,
@@ -169,9 +223,15 @@ export default async function ChildDetailPage({ params, searchParams }: PageProp
         }}
         availableTerms={termOptions}
         todayDate={todayDate}
-        isPublished={isPublished}
-        nextTermBegins={isRestrictedForSelectedTerm ? null : termStatusRow?.next_term_begins}
-        attendanceRecords={(attendanceData ?? []) as AttendanceRecordItem[]}
+        isPublished={isViewingCurrentTermAsInactive ? false : isPublished}
+        nextTermBegins={
+          isRestrictedForSelectedTerm || isViewingCurrentTermAsInactive
+            ? null
+            : termStatusRow?.next_term_begins
+        }
+        attendanceRecords={
+          isStudentActive ? ((attendanceData ?? []) as AttendanceRecordItem[]) : []
+        }
         reportCalculation={reportCalculation}
         resultRestriction={
           isRestrictedForSelectedTerm && selectedTermRestriction

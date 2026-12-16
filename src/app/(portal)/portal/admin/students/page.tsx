@@ -6,6 +6,11 @@ import {
   canManageResultRestrictions,
   formatTermDisplayName,
 } from "@/lib/restrictions/schema";
+import {
+  canManageStudentStatus,
+  normalizeStudentStatus,
+} from "@/lib/students/status";
+import { isMissingStatusSchemaError } from "@/lib/students/active-query";
 import type {
   ActiveRestrictionSummary,
   RestrictionTermOption,
@@ -21,8 +26,8 @@ export default async function AdminStudentsPage() {
   const { profile } = await requireRole(["admin"]);
   const supabase = await createClient();
 
-  // Parallel fetch: terms, classes, and students with enrollments & linked parents
-  const [{ data: allTermsRaw }, { data: rawClasses }, { data: rawStudents }] = await Promise.all([
+  // Parallel fetch: terms, classes, and students with status, enrollments & linked parents
+  const [{ data: allTermsRaw }, { data: rawClasses }, studentsRes] = await Promise.all([
     supabase
       .from("terms")
       .select("id, name, is_current, sessions(label)")
@@ -32,6 +37,50 @@ export default async function AdminStudentsPage() {
       .select("id, name, academic_section")
       .order("name", { ascending: true }),
     supabase
+      .from("students")
+      .select(`
+        id,
+        admission_number,
+        full_name,
+        enrollment_year,
+        class_id,
+        status,
+        status_reason,
+        classes (
+          name,
+          academic_section
+        ),
+        student_subject_enrollments (
+          id,
+          term_id,
+          is_active
+        ),
+        parent_students (
+          parent_id,
+          relationship,
+          profiles:parent_id (
+            full_name
+          )
+        )
+      `)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  let rawStudents = studentsRes.data as Array<{
+    id: string;
+    admission_number: string;
+    full_name: string;
+    enrollment_year: number;
+    class_id: string | null;
+    status?: string | null;
+    status_reason?: string | null;
+    classes: unknown;
+    student_subject_enrollments: unknown;
+    parent_students: unknown;
+  }> | null;
+
+  if (isMissingStatusSchemaError(studentsRes.error)) {
+    const fb = await supabase
       .from("students")
       .select(`
         id,
@@ -56,8 +105,9 @@ export default async function AdminStudentsPage() {
           )
         )
       `)
-      .order("created_at", { ascending: false }),
-  ]);
+      .order("created_at", { ascending: false });
+    rawStudents = fb.data as typeof rawStudents;
+  }
 
   const terms: RestrictionTermOption[] = (allTermsRaw ?? []).map((t) => {
     const sess = Array.isArray(t.sessions) ? t.sessions[0] : t.sessions;
@@ -124,10 +174,13 @@ export default async function AdminStudentsPage() {
         };
       }),
       active_restriction: activeRestrictionByStudentId.get(s.id) ?? null,
+      status: normalizeStudentStatus(s.status),
+      status_reason: s.status_reason ?? null,
     };
   });
 
   const canManageRestrictions = canManageResultRestrictions(profile);
+  const canManageStatus = canManageStudentStatus(profile);
 
   return (
     <div className="space-y-6">
@@ -144,6 +197,7 @@ export default async function AdminStudentsPage() {
         currentYear={new Date().getFullYear()}
         allowDevStudentDelete={isDevStudentDeleteEnabled()}
         canManageRestrictions={canManageRestrictions}
+        canManageStatus={canManageStatus}
         terms={terms}
       />
     </div>

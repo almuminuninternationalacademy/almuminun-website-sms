@@ -344,6 +344,156 @@ export type Database = {
           },
         ]
       }
+      hifz_term_records: {
+        Row: {
+          adab: string | null
+          created_at: string
+          fluency: string | null
+          hifz_end_rub: number | null
+          hifz_remark: string | null
+          hifz_start_rub: number | null
+          id: string
+          muroja_consistency: string | null
+          next_term_target_rub: number | null
+          next_term_target_surah: number | null
+          portion_from: string | null
+          portion_to: string | null
+          progress_unit: string
+          resumption_test_rating: string | null
+          resumption_test_result: string | null
+          retention: string | null
+          revision_from: string | null
+          revision_to: string | null
+          student_id: string
+          submitted_at: string | null
+          submitted_by: string | null
+          surah_end_count: number | null
+          surah_start_count: number | null
+          term_id: string
+          term_target_rub: number | null
+          term_target_surah: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          adab?: string | null
+          created_at?: string
+          fluency?: string | null
+          hifz_end_rub?: number | null
+          hifz_remark?: string | null
+          hifz_start_rub?: number | null
+          id?: string
+          muroja_consistency?: string | null
+          next_term_target_rub?: number | null
+          next_term_target_surah?: number | null
+          portion_from?: string | null
+          portion_to?: string | null
+          progress_unit?: string
+          resumption_test_rating?: string | null
+          resumption_test_result?: string | null
+          retention?: string | null
+          revision_from?: string | null
+          revision_to?: string | null
+          student_id: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          surah_end_count?: number | null
+          surah_start_count?: number | null
+          term_id: string
+          term_target_rub?: number | null
+          term_target_surah?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          adab?: string | null
+          created_at?: string
+          fluency?: string | null
+          hifz_end_rub?: number | null
+          hifz_remark?: string | null
+          hifz_start_rub?: number | null
+          id?: string
+          muroja_consistency?: string | null
+          next_term_target_rub?: number | null
+          next_term_target_surah?: number | null
+          portion_from?: string | null
+          portion_to?: string | null
+          progress_unit?: string
+          resumption_test_rating?: string | null
+          resumption_test_result?: string | null
+          retention?: string | null
+          revision_from?: string | null
+          revision_to?: string | null
+          student_id?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          surah_end_count?: number | null
+          surah_start_count?: number | null
+          term_id?: string
+          term_target_rub?: number | null
+          term_target_surah?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hifz_term_records_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hifz_term_records_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_settings: {
+        Row: {
+          address: string
+          email_primary: string
+          email_secondary: string
+          id: string
+          phone_primary: string
+          phone_secondary: string
+          school_name_ar: string
+          school_name_en: string
+          subtitle_en: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          address?: string
+          email_primary?: string
+          email_secondary?: string
+          id?: string
+          phone_primary?: string
+          phone_secondary?: string
+          school_name_ar?: string
+          school_name_en?: string
+          subtitle_en?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          address?: string
+          email_primary?: string
+          email_secondary?: string
+          id?: string
+          phone_primary?: string
+          phone_secondary?: string
+          school_name_ar?: string
+          school_name_en?: string
+          subtitle_en?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       parent_students: {
         Row: {
           created_at: string
@@ -681,6 +831,51 @@ export type Database = {
           },
         ]
       }
+      student_status_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          new_status: string
+          old_status: string
+          reason: string
+          student_id: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_status: string
+          old_status: string
+          reason: string
+          student_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_status?: string
+          old_status?: string
+          reason?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_status_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_status_history_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           admission_number: string
@@ -689,6 +884,10 @@ export type Database = {
           enrollment_year: number
           full_name: string
           id: string
+          status: string
+          status_changed_at: string | null
+          status_changed_by: string | null
+          status_reason: string | null
         }
         Insert: {
           admission_number: string
@@ -697,6 +896,10 @@ export type Database = {
           enrollment_year: number
           full_name: string
           id?: string
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          status_reason?: string | null
         }
         Update: {
           admission_number?: string
@@ -705,6 +908,10 @@ export type Database = {
           enrollment_year?: number
           full_name?: string
           id?: string
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          status_reason?: string | null
         }
         Relationships: [
           {
@@ -712,6 +919,13 @@ export type Database = {
             columns: ["class_id"]
             isOneToOne: false
             referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_status_changed_by_fkey"
+            columns: ["status_changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -794,6 +1008,7 @@ export type Database = {
           created_by: string | null
           id: string
           name: string
+          name_ar: string | null
         }
         Insert: {
           abbreviation: string
@@ -801,6 +1016,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           name: string
+          name_ar?: string | null
         }
         Update: {
           abbreviation?: string
@@ -808,6 +1024,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           name?: string
+          name_ar?: string | null
         }
         Relationships: [
           {
@@ -925,7 +1142,29 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      active_students: {
+        Row: {
+          admission_number: string
+          class_id: string | null
+          created_at: string
+          enrollment_year: number
+          full_name: string
+          id: string
+          status: string
+          status_changed_at: string | null
+          status_changed_by: string | null
+          status_reason: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "students_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       admin_can_access_section:
@@ -956,7 +1195,28 @@ export type Database = {
         Args: { p_students: Json }
         Returns: Json
       }
+      bulk_graduate_students: {
+        Args: { p_reason: string; p_student_ids: string[] }
+        Returns: Json
+      }
       can_manage_result_restrictions: { Args: never; Returns: boolean }
+      can_manage_student_status: { Args: never; Returns: boolean }
+      change_student_status: {
+        Args: { p_new_status: string; p_reason: string; p_student_id: string }
+        Returns: Json
+      }
+      class_hifz_is_complete: {
+        Args: { p_class_id: string; p_term_id: string }
+        Returns: boolean
+      }
+      reopen_class_hifz_records: {
+        Args: { p_class_id: string; p_term_id: string }
+        Returns: undefined
+      }
+      submit_class_hifz_records: {
+        Args: { p_class_id: string; p_term_id: string }
+        Returns: Json
+      }
       generate_admission_number: { Args: { p_year: number }; Returns: string }
       generate_application_reference: {
         Args: { p_year: number }

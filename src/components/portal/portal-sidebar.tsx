@@ -64,7 +64,7 @@ export function PortalSidebar({ profile, workspaces, lastActiveWorkspace }: Port
   const { heading, links } = getSidebarNav(profile.role, activeWorkspace);
 
   return (
-    <aside className="w-64 shrink-0 border-r border-border/60 bg-card/60 backdrop-blur-xs flex flex-col justify-between p-4 hidden md:flex min-h-[calc(100vh-4rem)]">
+    <aside className="print:hidden w-64 shrink-0 border-r border-border/60 bg-card/60 backdrop-blur-xs flex flex-col justify-between p-4 hidden md:flex min-h-[calc(100vh-4rem)]">
       <div className="space-y-6">
         <div>
           <div className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">

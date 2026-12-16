@@ -5,6 +5,12 @@ import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/portal/workspaces.server";
 import { resolveLandingPath } from "@/lib/portal/workspaces";
+import {
+  STUDENT_STATUS_META,
+  isActiveStudentStatus,
+  normalizeStudentStatus,
+} from "@/lib/students/status";
+import { isMissingStatusSchemaError } from "@/lib/students/active-query";
 import { Button } from "@/components/ui/button";
 import {
   GraduationCap,
@@ -35,7 +41,7 @@ export default async function ParentPortalDashboard() {
   const supabase = await createClient();
 
   // Fetch children linked to this parent account via parent_students
-  const { data: linkedChildren } = await supabase
+  let linkedRes = await supabase
     .from("parent_students")
     .select(`
       id,
@@ -46,6 +52,7 @@ export default async function ParentPortalDashboard() {
         full_name,
         admission_number,
         enrollment_year,
+        status,
         classes (
           id,
           name,
@@ -58,6 +65,34 @@ export default async function ParentPortalDashboard() {
     `)
     .eq("parent_id", user.id);
 
+  if (isMissingStatusSchemaError(linkedRes.error)) {
+    const fb = await supabase
+      .from("parent_students")
+      .select(`
+        id,
+        relationship,
+        created_at,
+        students (
+          id,
+          full_name,
+          admission_number,
+          enrollment_year,
+          classes (
+            id,
+            name,
+            academic_section,
+            sessions (
+              label
+            )
+          )
+        )
+      `)
+      .eq("parent_id", user.id);
+    linkedRes = fb as unknown as typeof linkedRes;
+  }
+
+  const linkedChildren = linkedRes.data;
+
   const children = (linkedChildren ?? [])
     .map((item) => {
       const s = item.students as unknown as {
@@ -65,16 +100,18 @@ export default async function ParentPortalDashboard() {
         full_name: string;
         admission_number: string;
         enrollment_year: number;
+        status?: string | null;
         classes: {
           id: string;
           name: string;
-          academic_section: "primary" | "jss" | "sss";
+          academic_section: "primary" | "jss" | "sss" | "daarul_quran";
           sessions: { label: string } | null;
         } | null;
       } | null;
 
       if (!s) return null;
 
+      const status = normalizeStudentStatus(s.status);
       return {
         linkId: item.id,
         relationship: item.relationship || "Parent/Guardian",
@@ -82,12 +119,14 @@ export default async function ParentPortalDashboard() {
         fullName: s.full_name,
         admissionNumber: s.admission_number,
         enrollmentYear: s.enrollment_year,
+        status,
+        isActive: isActiveStudentStatus(status),
         className: s.classes?.name || "Assigned Class",
         section: s.classes?.academic_section || "primary",
         sessionLabel: s.classes?.sessions?.label || "2026/2027",
       };
     })
-    .filter(Boolean);
+    .filter((c): c is NonNullable<typeof c> => c !== null);
 
   return (
     <div className="space-y-6">
@@ -145,13 +184,20 @@ export default async function ParentPortalDashboard() {
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300">
                           {child.section.toUpperCase()}
                         </span>
                         <span className="text-[10px] font-semibold text-muted-foreground">
                           {child.relationship}
                         </span>
+                        {!child.isActive && (
+                          <span
+                            className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${STUDENT_STATUS_META[child.status].badgeClass}`}
+                          >
+                            {STUDENT_STATUS_META[child.status].label} • Past Records
+                          </span>
+                        )}
                       </div>
                       <h3 className="text-base sm:text-lg font-black text-foreground">
                         {child.fullName}
@@ -187,7 +233,11 @@ export default async function ParentPortalDashboard() {
                 <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
                   <Link href={`/portal/parent/${child.studentId}`} className="w-full">
                     <Button className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs gap-1.5 py-2">
-                      <span>View Academic Records &amp; Attendance</span>
+                      <span>
+                        {child.isActive
+                          ? "View Academic Records & Attendance"
+                          : "View Past Academic Records"}
+                      </span>
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   </Link>

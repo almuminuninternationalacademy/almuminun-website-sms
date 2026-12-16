@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { fetchActiveStudentsForClass } from "@/lib/students/active-query";
 import { RemarksManager, type StudentRemarkItem } from "@/components/teacher/remarks-manager";
 import { Card } from "@/components/ui/card";
 import { ShieldAlert } from "lucide-react";
@@ -102,12 +103,8 @@ export default async function TeacherRemarksPage({ searchParams }: PageProps) {
     );
   }
 
-  // 5. Query students in class
-  const { data: students } = await supabase
-    .from("students")
-    .select("id, admission_number, full_name")
-    .eq("class_id", classId)
-    .order("full_name", { ascending: true });
+  // 5. Query active students in class
+  const students = await fetchActiveStudentsForClass(supabase, classId);
 
   // 6. Query existing remarks
   const { data: remarksRows } = await supabase

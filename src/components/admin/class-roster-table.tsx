@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { updateStudentNameAction, deleteStudentAction } from "@/lib/admin/actions";
 import { formatRelationshipLabel } from "@/lib/parents/schema";
-import { Check, CheckCircle2, Link2, Loader2, Pencil, Search, ShieldBan, Trash2, Users, X } from "lucide-react";
+import { Check, CheckCircle2, GraduationCap, Link2, Loader2, Pencil, Search, ShieldBan, Trash2, UserCog, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
@@ -21,6 +21,15 @@ import {
     type ActiveRestrictionSummary,
     type RestrictionTermOption,
 } from "@/components/admin/restrictions/student-restriction-dialogs";
+import {
+    BulkGraduateDialog,
+    StudentStatusDialog,
+} from "@/components/admin/students/student-status-dialogs";
+import {
+    STUDENT_STATUS_META,
+    isFinalGraduatingClass,
+    type StudentStatus,
+} from "@/lib/students/status";
 
 export interface ClassRosterStudent {
     id: string;
@@ -34,6 +43,8 @@ export interface ClassRosterStudent {
         relationship: string;
     }>;
     active_restriction?: ActiveRestrictionSummary | null;
+    status?: StudentStatus;
+    status_reason?: string | null;
 }
 
 interface ClassRosterTableProps {
@@ -41,6 +52,7 @@ interface ClassRosterTableProps {
     students: ClassRosterStudent[];
     allowDevStudentDelete?: boolean;
     canManageRestrictions?: boolean;
+    canManageStatus?: boolean;
     terms?: RestrictionTermOption[];
 }
 
@@ -49,10 +61,12 @@ export function ClassRosterTable({
     students,
     allowDevStudentDelete = false,
     canManageRestrictions = false,
+    canManageStatus = false,
     terms = [],
 }: ClassRosterTableProps) {
     const router = useRouter();
     const [search, setSearch] = React.useState("");
+    const [statusFilter, setStatusFilter] = React.useState<StudentStatus | "all">("active");
     const [editingId, setEditingId] = React.useState<string | null>(null);
     const [editingName, setEditingName] = React.useState("");
     const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -60,16 +74,28 @@ export function ClassRosterTable({
     const [linkStudent, setLinkStudent] = React.useState<StudentForParentLink | null>(null);
     const [restrictCandidate, setRestrictCandidate] = React.useState<ClassRosterStudent | null>(null);
     const [liftCandidate, setLiftCandidate] = React.useState<ClassRosterStudent | null>(null);
+    const [statusCandidate, setStatusCandidate] = React.useState<ClassRosterStudent | null>(null);
+    const [isBulkGraduateOpen, setIsBulkGraduateOpen] = React.useState(false);
+
+    const activeStudentsInClass = React.useMemo(
+        () => students.filter((s) => (s.status ?? "active") === "active"),
+        [students]
+    );
+    const showBulkGraduate =
+        canManageStatus && isFinalGraduatingClass(className) && activeStudentsInClass.length > 0;
 
     const filtered = React.useMemo(() => {
         const q = search.trim().toLowerCase();
-        if (!q) return students;
-        return students.filter(
-            (s) =>
+        return students.filter((s) => {
+            const st = s.status ?? "active";
+            if (statusFilter !== "all" && st !== statusFilter) return false;
+            if (!q) return true;
+            return (
                 s.full_name.toLowerCase().includes(q) ||
                 s.admission_number.toLowerCase().includes(q)
-        );
-    }, [students, search]);
+            );
+        });
+    }, [students, search, statusFilter]);
 
     const startEdit = (student: ClassRosterStudent) => {
         setEditingId(student.id);
@@ -118,16 +144,42 @@ export function ClassRosterTable({
     return (
         <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
-                    <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search by student name or admission no..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="pl-9 h-9 text-xs"
-                    />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <div className="relative w-full sm:w-72">
+                        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search by student name or admission no..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="pl-9 h-9 text-xs"
+                        />
+                    </div>
+                    <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value as StudentStatus | "all")}
+                        aria-label="Filter by student status"
+                        className="h-9 rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                    >
+                        <option value="active">Active Only</option>
+                        <option value="withdrawn">Withdrawn</option>
+                        <option value="transferred">Transferred</option>
+                        <option value="graduated">Graduated</option>
+                        <option value="all">All Statuses</option>
+                    </select>
+                    {showBulkGraduate && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setIsBulkGraduateOpen(true)}
+                            className="h-9 text-xs font-semibold text-indigo-700 border-indigo-300 hover:bg-indigo-50 cursor-pointer gap-1.5"
+                        >
+                            <GraduationCap className="h-3.5 w-3.5" />
+                            <span>Mark as Graduated</span>
+                        </Button>
+                    )}
                 </div>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground shrink-0">
                     Showing {filtered.length} of {students.length} student{students.length === 1 ? "" : "s"}
                 </span>
             </div>
@@ -217,6 +269,15 @@ export function ClassRosterTable({
                                             ) : (
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <span>{student.full_name}</span>
+                                                    {(student.status ?? "active") !== "active" && (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className={`text-[10px] font-bold ${STUDENT_STATUS_META[student.status ?? "active"].badgeClass}`}
+                                                            title={student.status_reason ?? undefined}
+                                                        >
+                                                            {STUDENT_STATUS_META[student.status ?? "active"].label}
+                                                        </Badge>
+                                                    )}
                                                     {student.active_restriction && (
                                                         <Badge
                                                             variant="outline"
@@ -313,6 +374,18 @@ export function ClassRosterTable({
                                                             </Button>
                                                         )
                                                     )}
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        disabled={isBusy}
+                                                        onClick={() => setStatusCandidate(student)}
+                                                        className="h-7 px-2 text-[11px] text-muted-foreground hover:text-indigo-700 cursor-pointer"
+                                                        aria-label={`Manage status for ${student.full_name}`}
+                                                    >
+                                                        <UserCog className="h-3 w-3 mr-1" />
+                                                        Status
+                                                    </Button>
                                                     <Button
                                                         type="button"
                                                         size="sm"
@@ -423,6 +496,36 @@ export function ClassRosterTable({
                         onClose={() => setLiftCandidate(null)}
                     />
                 </>
+            )}
+
+            <StudentStatusDialog
+                student={
+                    statusCandidate
+                        ? {
+                            id: statusCandidate.id,
+                            fullName: statusCandidate.full_name,
+                            admissionNumber: statusCandidate.admission_number,
+                            className,
+                            status: statusCandidate.status ?? "active",
+                            statusReason: statusCandidate.status_reason,
+                        }
+                        : null
+                }
+                canManageStatus={canManageStatus}
+                onClose={() => setStatusCandidate(null)}
+            />
+
+            {showBulkGraduate && (
+                <BulkGraduateDialog
+                    open={isBulkGraduateOpen}
+                    className={className}
+                    activeStudents={activeStudentsInClass.map((s) => ({
+                        id: s.id,
+                        fullName: s.full_name,
+                        admissionNumber: s.admission_number,
+                    }))}
+                    onClose={() => setIsBulkGraduateOpen(false)}
+                />
             )}
         </div>
     );

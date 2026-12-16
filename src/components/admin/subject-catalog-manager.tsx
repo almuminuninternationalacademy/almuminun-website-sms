@@ -38,6 +38,7 @@ interface CatalogSubject {
   id: string;
   name: string;
   abbreviation: string;
+  name_ar: string | null;
 }
 
 interface SectionOfferingItem {
@@ -49,6 +50,7 @@ interface SectionOfferingItem {
   subjects: {
     name: string;
     abbreviation: string;
+    name_ar: string | null;
   };
 }
 
@@ -72,7 +74,10 @@ export function SubjectCatalogManager({
     context: string;
   } | null>(null);
   const [editingName, setEditingName] = React.useState("");
+  const [editingNameAr, setEditingNameAr] = React.useState("");
   const [isSavingEdit, setIsSavingEdit] = React.useState(false);
+  const [isSuggestingCreate, setIsSuggestingCreate] = React.useState(false);
+  const [isSuggestingEdit, setIsSuggestingEdit] = React.useState(false);
 
   // Section Offering Selection Form state
   const [selectedSection, setSelectedSection] = React.useState<"primary" | "jss" | "sss" | "daarul_quran">(
@@ -97,14 +102,48 @@ export function SubjectCatalogManager({
     register: registerSubject,
     handleSubmit: handleSubjectSubmit,
     reset: resetSubjectForm,
+    getValues: getSubjectValues,
+    setValue: setSubjectValue,
     formState: { errors: subjectErrors },
   } = useForm<SubjectInput>({
     resolver: zodResolver(subjectSchema),
     defaultValues: {
       name: "",
       abbreviation: "",
+      nameAr: "",
     },
   });
+
+  const requestArabicSuggestion = async (
+    englishName: string,
+    onSuccess: (arabic: string) => void,
+    setLoading: (v: boolean) => void
+  ) => {
+    const trimmed = englishName.trim();
+    if (trimmed.length < 2) {
+      toast.error("Enter the English subject name first.", { duration: 5000 });
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/subjects/suggest-arabic", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subjectName: trimmed }),
+      });
+      const json = (await res.json()) as { suggestion?: string; error?: string };
+      if (!res.ok || !json.suggestion) {
+        toast.error(json.error ?? "Failed to suggest Arabic name.", { duration: 8000 });
+        return;
+      }
+      onSuccess(json.suggestion);
+      toast.success("Arabic suggestion added — review and click Save to keep it.");
+    } catch {
+      toast.error("Unable to reach Arabic suggestion service.", { duration: 8000 });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const onCreateSubject = async (data: SubjectInput) => {
     setIsSubmitting(true);
@@ -193,14 +232,21 @@ export function SubjectCatalogManager({
     }
   };
 
-  const startEditSubject = (subjectId: string, currentName: string, context: string) => {
+  const startEditSubject = (
+    subjectId: string,
+    currentName: string,
+    currentNameAr: string | null,
+    context: string
+  ) => {
     setEditingTarget({ subjectId, context });
     setEditingName(currentName);
+    setEditingNameAr(currentNameAr ?? "");
   };
 
   const cancelEditSubject = () => {
     setEditingTarget(null);
     setEditingName("");
+    setEditingNameAr("");
   };
 
   const saveEditSubject = async (subjectId: string) => {
@@ -212,17 +258,22 @@ export function SubjectCatalogManager({
 
     setIsSavingEdit(true);
     try {
-      const res = await updateSubjectNameAction({ subjectId, name: trimmed });
+      const res = await updateSubjectNameAction({
+        subjectId,
+        name: trimmed,
+        nameAr: editingNameAr.trim(),
+      });
       if (res.error) {
         toast.error(res.error, { duration: 8000 });
       } else {
-        toast.success(`Subject renamed to "${trimmed}".`);
+        toast.success(`Updated subject "${trimmed}".`);
         setEditingTarget(null);
         setEditingName("");
+        setEditingNameAr("");
         router.refresh();
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to update subject name", {
+      toast.error(err instanceof Error ? err.message : "Failed to update subject", {
         duration: 8000,
       });
     } finally {
@@ -233,7 +284,8 @@ export function SubjectCatalogManager({
   const filteredCatalog = subjects.filter(
     (s) =>
       s.name.toLowerCase().includes(catalogSearch.toLowerCase()) ||
-      s.abbreviation.toLowerCase().includes(catalogSearch.toLowerCase())
+      s.abbreviation.toLowerCase().includes(catalogSearch.toLowerCase()) ||
+      (s.name_ar ?? "").includes(catalogSearch.trim())
   );
 
   return (
@@ -329,6 +381,45 @@ export function SubjectCatalogManager({
                     )}
                   </div>
                 </div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="sub-name-ar" className="text-[11px] font-semibold">
+                      Arabic Name <span className="text-muted-foreground font-normal">(RTL, report card)</span>
+                    </Label>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={isSubmitting || isSuggestingCreate}
+                      onClick={() =>
+                        void requestArabicSuggestion(
+                          getSubjectValues("name"),
+                          (arabic) => setSubjectValue("nameAr", arabic, { shouldDirty: true }),
+                          setIsSuggestingCreate
+                        )
+                      }
+                      className="h-6 px-2 text-[10px] font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer gap-1"
+                    >
+                      {isSuggestingCreate ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3 w-3 text-amber-500" />
+                      )}
+                      <span>Suggest Arabic name</span>
+                    </Button>
+                  </div>
+                  <Input
+                    id="sub-name-ar"
+                    dir="rtl"
+                    placeholder="مثال: الرياضيات"
+                    className="h-8 text-xs font-serif text-right"
+                    disabled={isSubmitting}
+                    {...registerSubject("nameAr")}
+                  />
+                  {subjectErrors.nameAr && (
+                    <p className="text-[10px] text-red-500">{subjectErrors.nameAr.message}</p>
+                  )}
+                </div>
                 <Button
                   type="submit"
                   disabled={isSubmitting}
@@ -375,53 +466,112 @@ export function SubjectCatalogManager({
                         className="flex items-center justify-between gap-2 p-2 rounded-lg border border-border/80 bg-background text-xs"
                       >
                         {isEditing ? (
-                          <div className="flex items-center gap-1.5 flex-1">
-                            <Input
-                              value={editingName}
-                              onChange={(e) => setEditingName(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  void saveEditSubject(sub.id);
-                                } else if (e.key === "Escape") {
-                                  cancelEditSubject();
+                          <div className="space-y-2 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                value={editingName}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    void saveEditSubject(sub.id);
+                                  } else if (e.key === "Escape") {
+                                    cancelEditSubject();
+                                  }
+                                }}
+                                disabled={isSavingEdit}
+                                className="h-7 text-xs flex-1"
+                                aria-label={`Edit name for ${sub.name}`}
+                                autoFocus
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={isSavingEdit}
+                                onClick={() => void saveEditSubject(sub.id)}
+                                className="h-7 w-7 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                aria-label="Save subject"
+                              >
+                                {isSavingEdit ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Check className="h-3.5 w-3.5" />
+                                )}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={isSavingEdit}
+                                onClick={cancelEditSubject}
+                                className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                                aria-label="Cancel editing subject"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                dir="rtl"
+                                value={editingNameAr}
+                                onChange={(e) => setEditingNameAr(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    void saveEditSubject(sub.id);
+                                  } else if (e.key === "Escape") {
+                                    cancelEditSubject();
+                                  }
+                                }}
+                                disabled={isSavingEdit}
+                                placeholder="الاسم بالعربية"
+                                className="h-7 text-xs font-serif text-right flex-1"
+                                aria-label={`Edit Arabic name for ${sub.name}`}
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isSavingEdit || isSuggestingEdit}
+                                onClick={() =>
+                                  void requestArabicSuggestion(
+                                    editingName,
+                                    (arabic) => setEditingNameAr(arabic),
+                                    setIsSuggestingEdit
+                                  )
                                 }
-                              }}
-                              disabled={isSavingEdit}
-                              className="h-7 text-xs flex-1"
-                              aria-label={`Edit name for ${sub.name}`}
-                              autoFocus
-                            />
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={isSavingEdit}
-                              onClick={() => void saveEditSubject(sub.id)}
-                              className="h-7 w-7 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
-                              aria-label="Save subject name"
-                            >
-                              {isSavingEdit ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Check className="h-3.5 w-3.5" />
-                              )}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={isSavingEdit}
-                              onClick={cancelEditSubject}
-                              className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
-                              aria-label="Cancel editing subject name"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </Button>
+                                className="h-7 px-2 text-[10px] font-semibold text-blue-700 shrink-0 cursor-pointer gap-1"
+                              >
+                                {isSuggestingEdit ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Sparkles className="h-3 w-3 text-amber-500" />
+                                )}
+                                <span>Suggest</span>
+                              </Button>
+                            </div>
                           </div>
                         ) : (
                           <>
-                            <span className="font-medium text-foreground truncate">{sub.name}</span>
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-medium text-foreground truncate">{sub.name}</span>
+                                {!sub.name_ar?.trim() && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[9.5px] font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30 shrink-0"
+                                  >
+                                    Arabic name missing
+                                  </Badge>
+                                )}
+                              </div>
+                              {sub.name_ar?.trim() && (
+                                <p dir="rtl" className="text-[11px] font-serif text-muted-foreground text-right truncate">
+                                  {sub.name_ar}
+                                </p>
+                              )}
+                            </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                               <Badge variant="outline" className="font-mono text-[10px] uppercase font-bold text-blue-600 border-blue-200">
                                 {sub.abbreviation}
@@ -430,7 +580,7 @@ export function SubjectCatalogManager({
                                 type="button"
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => startEditSubject(sub.id, sub.name, "catalog")}
+                                onClick={() => startEditSubject(sub.id, sub.name, sub.name_ar, "catalog")}
                                 className="h-6 w-6 p-0 text-muted-foreground hover:text-blue-600 cursor-pointer"
                                 aria-label={`Edit ${sub.name}`}
                               >
@@ -587,54 +737,110 @@ export function SubjectCatalogManager({
                                     {item.code}
                                   </Badge>
                                   {isEditing ? (
-                                    <div className="flex items-center gap-1 flex-1">
-                                      <Input
-                                        value={editingName}
-                                        onChange={(e) => setEditingName(e.target.value)}
-                                        onKeyDown={(e) => {
-                                          if (e.key === "Enter") {
-                                            e.preventDefault();
-                                            void saveEditSubject(item.subject_id);
-                                          } else if (e.key === "Escape") {
-                                            cancelEditSubject();
+                                    <div className="space-y-1.5 flex-1">
+                                      <div className="flex items-center gap-1">
+                                        <Input
+                                          value={editingName}
+                                          onChange={(e) => setEditingName(e.target.value)}
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                              e.preventDefault();
+                                              void saveEditSubject(item.subject_id);
+                                            } else if (e.key === "Escape") {
+                                              cancelEditSubject();
+                                            }
+                                          }}
+                                          disabled={isSavingEdit}
+                                          className="h-7 text-xs flex-1"
+                                          aria-label={`Edit name for ${item.subjects?.name}`}
+                                          autoFocus
+                                        />
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          disabled={isSavingEdit}
+                                          onClick={() => void saveEditSubject(item.subject_id)}
+                                          className="h-7 w-7 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                          aria-label="Save subject"
+                                        >
+                                          {isSavingEdit ? (
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                          ) : (
+                                            <Check className="h-3.5 w-3.5" />
+                                          )}
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="ghost"
+                                          disabled={isSavingEdit}
+                                          onClick={cancelEditSubject}
+                                          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                                          aria-label="Cancel editing subject"
+                                        >
+                                          <X className="h-3.5 w-3.5" />
+                                        </Button>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <Input
+                                          dir="rtl"
+                                          value={editingNameAr}
+                                          onChange={(e) => setEditingNameAr(e.target.value)}
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                              e.preventDefault();
+                                              void saveEditSubject(item.subject_id);
+                                            } else if (e.key === "Escape") {
+                                              cancelEditSubject();
+                                            }
+                                          }}
+                                          disabled={isSavingEdit}
+                                          placeholder="الاسم بالعربية"
+                                          className="h-7 text-xs font-serif text-right flex-1"
+                                          aria-label={`Edit Arabic name for ${item.subjects?.name}`}
+                                        />
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="outline"
+                                          disabled={isSavingEdit || isSuggestingEdit}
+                                          onClick={() =>
+                                            void requestArabicSuggestion(
+                                              editingName,
+                                              (arabic) => setEditingNameAr(arabic),
+                                              setIsSuggestingEdit
+                                            )
                                           }
-                                        }}
-                                        disabled={isSavingEdit}
-                                        className="h-7 text-xs flex-1"
-                                        aria-label={`Edit name for ${item.subjects?.name}`}
-                                        autoFocus
-                                      />
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="ghost"
-                                        disabled={isSavingEdit}
-                                        onClick={() => void saveEditSubject(item.subject_id)}
-                                        className="h-7 w-7 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
-                                        aria-label="Save subject name"
-                                      >
-                                        {isSavingEdit ? (
-                                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                        ) : (
-                                          <Check className="h-3.5 w-3.5" />
-                                        )}
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="ghost"
-                                        disabled={isSavingEdit}
-                                        onClick={cancelEditSubject}
-                                        className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
-                                        aria-label="Cancel editing subject name"
-                                      >
-                                        <X className="h-3.5 w-3.5" />
-                                      </Button>
+                                          className="h-7 px-2 text-[10px] font-semibold text-blue-700 shrink-0 cursor-pointer gap-1"
+                                        >
+                                          {isSuggestingEdit ? (
+                                            <Loader2 className="h-3 w-3 animate-spin" />
+                                          ) : (
+                                            <Sparkles className="h-3 w-3 text-amber-500" />
+                                          )}
+                                          <span>Suggest</span>
+                                        </Button>
+                                      </div>
                                     </div>
                                   ) : (
-                                    <span className={`font-medium truncate ${!item.is_active ? "line-through opacity-70" : ""}`}>
-                                      {item.subjects?.name}
-                                    </span>
+                                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                                      <span className={`font-medium truncate ${!item.is_active ? "line-through opacity-70" : ""}`}>
+                                        {item.subjects?.name}
+                                      </span>
+                                      {item.subjects?.name_ar?.trim() ? (
+                                        <span dir="rtl" className="text-[11px] font-serif text-muted-foreground">
+                                          {item.subjects.name_ar}
+                                        </span>
+                                      ) : (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-[9.5px] font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30 shrink-0"
+                                        >
+                                          Arabic name missing
+                                        </Badge>
+                                      )}
+                                    </div>
                                   )}
                                 </div>
 
@@ -648,6 +854,7 @@ export function SubjectCatalogManager({
                                         startEditSubject(
                                           item.subject_id,
                                           item.subjects?.name ?? "",
+                                          item.subjects?.name_ar ?? null,
                                           item.id
                                         )
                                       }
