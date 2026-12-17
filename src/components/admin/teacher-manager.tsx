@@ -40,6 +40,7 @@ import {
   BookOpen,
   Trash2,
   Loader2,
+  ChevronDown,
   ChevronRight,
   Lock,
   Search,
@@ -120,6 +121,88 @@ export function TeacherManager({
   const [isAssigningST, setIsAssigningST] = React.useState(false);
   const [removingFmId, setRemovingFmId] = React.useState<string | null>(null);
   const [removingStId, setRemovingStId] = React.useState<string | null>(null);
+  const [stSearchQuery, setStSearchQuery] = React.useState("");
+  const [expandedTeacherIds, setExpandedTeacherIds] = React.useState<Set<string>>(() => new Set());
+
+  const groupedSubjectTeachers = React.useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        teacherId: string;
+        teacherName: string;
+        assignments: SubjectTeacherItem[];
+      }
+    >();
+
+    for (const st of subjectTeachers) {
+      const existing = map.get(st.teacher_id);
+      if (existing) {
+        existing.assignments.push(st);
+      } else {
+        map.set(st.teacher_id, {
+          teacherId: st.teacher_id,
+          teacherName: st.teacher_name,
+          assignments: [st],
+        });
+      }
+    }
+
+    const q = stSearchQuery.trim().toLowerCase();
+    const groups = Array.from(map.values())
+      .map((g) => {
+        const sorted = [...g.assignments].sort(
+          (a, b) =>
+            a.class_name.localeCompare(b.class_name) ||
+            a.subject_code.localeCompare(b.subject_code)
+        );
+        if (!q) {
+          return { ...g, assignments: sorted };
+        }
+        if (g.teacherName.toLowerCase().includes(q)) {
+          return { ...g, assignments: sorted };
+        }
+        const filtered = sorted.filter(
+          (st) =>
+            st.subject_name.toLowerCase().includes(q) ||
+            st.subject_code.toLowerCase().includes(q) ||
+            st.class_name.toLowerCase().includes(q)
+        );
+        return { ...g, assignments: filtered };
+      })
+      .filter((g) => g.assignments.length > 0)
+      .sort((a, b) => a.teacherName.localeCompare(b.teacherName));
+
+    return groups.map((g) => {
+      const distinctClasses = Array.from(new Set(g.assignments.map((a) => a.class_name)));
+      return { ...g, distinctClasses };
+    });
+  }, [subjectTeachers, stSearchQuery]);
+
+  const toggleTeacherExpanded = React.useCallback((teacherId: string) => {
+    setExpandedTeacherIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(teacherId)) {
+        next.delete(teacherId);
+      } else {
+        next.add(teacherId);
+      }
+      return next;
+    });
+  }, []);
+
+  const allGroupsExpanded =
+    groupedSubjectTeachers.length > 0 &&
+    groupedSubjectTeachers.every((g) => expandedTeacherIds.has(g.teacherId));
+
+  const toggleExpandAllTeachers = React.useCallback(() => {
+    setExpandedTeacherIds((prev) => {
+      const allOpen =
+        groupedSubjectTeachers.length > 0 &&
+        groupedSubjectTeachers.every((g) => prev.has(g.teacherId));
+      if (allOpen) return new Set();
+      return new Set(groupedSubjectTeachers.map((g) => g.teacherId));
+    });
+  }, [groupedSubjectTeachers]);
 
   const [selectedRole, setSelectedRole] = React.useState<"teacher" | "admin">("teacher");
 
@@ -1141,52 +1224,153 @@ export function TeacherManager({
               )}
             </TabsContent>
 
-            {/* Subject Teachers Roster */}
-            <TabsContent value="subject_teachers" className="space-y-2 pt-2">
+            {/* Subject Teachers Roster (Grouped by Teacher with Collapsible Dropdowns) */}
+            <TabsContent value="subject_teachers" className="space-y-3 pt-2">
               {subjectTeachers.length === 0 ? (
                 <div className="p-8 text-center text-xs text-muted-foreground border border-dashed rounded-lg">
                   No Subject Teachers assigned for the current term yet.
                 </div>
               ) : (
-                subjectTeachers.map((st) => (
-                  <div
-                    key={st.id}
-                    className="p-3 rounded-lg border border-border/80 bg-background flex items-center justify-between text-xs"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[10px] font-mono font-bold text-teal-600 border-teal-200">
-                          {st.subject_code}
-                        </Badge>
-                        <span className="font-bold text-foreground">{st.subject_name}</span>
-                      </div>
-                      <p className="text-muted-foreground">
-                        Class: <span className="font-medium text-foreground">{st.class_name}</span> • Teacher:{" "}
-                        <Link
-                          href={`/portal/admin/staff/${st.teacher_id}`}
-                          className="font-semibold text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] rounded-xs"
-                        >
-                          {st.teacher_name}
-                        </Link>
-                      </p>
+                <>
+                  {/* Search & Expand/Collapse Controls */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="relative flex-1">
+                      <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        value={stSearchQuery}
+                        onChange={(e) => setStSearchQuery(e.target.value)}
+                        placeholder="Search by teacher, subject, code, or class..."
+                        className="h-8 pl-8 text-xs"
+                      />
                     </div>
-
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={removingStId === st.id}
-                      onClick={() => onRemoveST(st)}
-                      className="h-7 text-red-600 hover:bg-red-50 hover:text-red-700 cursor-pointer"
-                    >
-                      {removingStId === st.id ? (
-                        <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5 mr-1" />
-                      )}
-                      Remove
-                    </Button>
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                      <span className="text-[11px] text-muted-foreground">
+                        {groupedSubjectTeachers.length} teacher{groupedSubjectTeachers.length === 1 ? "" : "s"}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={toggleExpandAllTeachers}
+                        className="h-8 text-xs cursor-pointer"
+                      >
+                        {allGroupsExpanded ? "Collapse All" : "Expand All"}
+                      </Button>
+                    </div>
                   </div>
-                ))
+
+                  {groupedSubjectTeachers.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-muted-foreground border border-dashed rounded-lg">
+                      No subject assignments match &ldquo;{stSearchQuery.trim()}&rdquo;.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {groupedSubjectTeachers.map((group) => {
+                        const isSearching = stSearchQuery.trim().length > 0;
+                        const isExpanded = isSearching || expandedTeacherIds.has(group.teacherId);
+                        const classSummary =
+                          group.distinctClasses.length <= 3
+                            ? group.distinctClasses.join(", ")
+                            : `${group.distinctClasses.slice(0, 3).join(", ")} +${group.distinctClasses.length - 3} more`;
+
+                        return (
+                          <div
+                            key={group.teacherId}
+                            className="rounded-lg border border-border/80 bg-background overflow-hidden"
+                          >
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              aria-expanded={isExpanded}
+                              onClick={() => toggleTeacherExpanded(group.teacherId)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  toggleTeacherExpanded(group.teacherId);
+                                }
+                              }}
+                              className="w-full p-3 flex items-center justify-between gap-2 text-xs hover:bg-accent/40 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] focus-visible:ring-inset"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {isExpanded ? (
+                                  <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                                )}
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-bold text-foreground truncate">
+                                      {group.teacherName}
+                                    </span>
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-[10px] font-semibold bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/20"
+                                    >
+                                      {group.assignments.length} subject{group.assignments.length === 1 ? "" : "s"}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                                    Classes: {classSummary}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <Link
+                                href={`/portal/admin/staff/${group.teacherId}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-[11px] font-semibold text-[#1E3A8A] hover:underline shrink-0 px-2 py-1 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
+                              >
+                                Profile
+                              </Link>
+                            </div>
+
+                            {isExpanded && (
+                              <div className="border-t border-border/70 bg-muted/20 divide-y divide-border/60">
+                                {group.assignments.map((st) => (
+                                  <div
+                                    key={st.id}
+                                    className="px-3 py-2 pl-9 flex items-center justify-between gap-2 text-xs hover:bg-background/60 transition-colors"
+                                  >
+                                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                      <Badge
+                                        variant="outline"
+                                        className="text-[10px] font-mono font-bold text-teal-600 border-teal-200 bg-background shrink-0"
+                                      >
+                                        {st.subject_code}
+                                      </Badge>
+                                      <span className="font-semibold text-foreground">
+                                        {st.subject_name}
+                                      </span>
+                                      <span className="text-muted-foreground">•</span>
+                                      <span className="text-muted-foreground">
+                                        Class: <span className="font-medium text-foreground">{st.class_name}</span>
+                                      </span>
+                                    </div>
+
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={removingStId === st.id}
+                                      onClick={() => onRemoveST(st)}
+                                      className="h-7 text-red-600 hover:bg-red-50 hover:text-red-700 cursor-pointer shrink-0"
+                                    >
+                                      {removingStId === st.id ? (
+                                        <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                                      ) : (
+                                        <Trash2 className="h-3.5 w-3.5 mr-1" />
+                                      )}
+                                      Remove
+                                    </Button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
               )}
             </TabsContent>
 
