@@ -76,8 +76,6 @@ export function SubjectCatalogManager({
   const [editingName, setEditingName] = React.useState("");
   const [editingNameAr, setEditingNameAr] = React.useState("");
   const [isSavingEdit, setIsSavingEdit] = React.useState(false);
-  const [isSuggestingCreate, setIsSuggestingCreate] = React.useState(false);
-  const [isSuggestingEdit, setIsSuggestingEdit] = React.useState(false);
 
   // Section Offering Selection Form state
   const [selectedSection, setSelectedSection] = React.useState<"primary" | "jss" | "sss" | "daarul_quran">(
@@ -102,8 +100,6 @@ export function SubjectCatalogManager({
     register: registerSubject,
     handleSubmit: handleSubjectSubmit,
     reset: resetSubjectForm,
-    getValues: getSubjectValues,
-    setValue: setSubjectValue,
     formState: { errors: subjectErrors },
   } = useForm<SubjectInput>({
     resolver: zodResolver(subjectSchema),
@@ -113,37 +109,6 @@ export function SubjectCatalogManager({
       nameAr: "",
     },
   });
-
-  const requestArabicSuggestion = async (
-    englishName: string,
-    onSuccess: (arabic: string) => void,
-    setLoading: (v: boolean) => void
-  ) => {
-    const trimmed = englishName.trim();
-    if (trimmed.length < 2) {
-      toast.error("Enter the English subject name first.", { duration: 5000 });
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/subjects/suggest-arabic", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subjectName: trimmed }),
-      });
-      const json = (await res.json()) as { suggestion?: string; error?: string };
-      if (!res.ok || !json.suggestion) {
-        toast.error(json.error ?? "Failed to suggest Arabic name.", { duration: 8000 });
-        return;
-      }
-      onSuccess(json.suggestion);
-      toast.success("Arabic suggestion added — review and click Save to keep it.");
-    } catch {
-      toast.error("Unable to reach Arabic suggestion service.", { duration: 8000 });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const onCreateSubject = async (data: SubjectInput) => {
     setIsSubmitting(true);
@@ -387,32 +352,9 @@ export function SubjectCatalogManager({
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="sub-name-ar" className="text-[11px] font-semibold">
-                      Arabic Name <span className="text-muted-foreground font-normal">(RTL, report card)</span>
-                    </Label>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={isSubmitting || isSuggestingCreate}
-                      onClick={() =>
-                        void requestArabicSuggestion(
-                          getSubjectValues("name"),
-                          (arabic) => setSubjectValue("nameAr", arabic, { shouldDirty: true }),
-                          setIsSuggestingCreate
-                        )
-                      }
-                      className="h-6 px-2 text-[10px] font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer gap-1"
-                    >
-                      {isSuggestingCreate ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Sparkles className="h-3 w-3 text-amber-500" />
-                      )}
-                      <span>Suggest Arabic name</span>
-                    </Button>
-                  </div>
+                  <Label htmlFor="sub-name-ar" className="text-[11px] font-semibold">
+                    Arabic Name <span className="text-muted-foreground font-normal">(RTL, report card)</span>
+                  </Label>
                   <Input
                     id="sub-name-ar"
                     dir="rtl"
@@ -534,27 +476,6 @@ export function SubjectCatalogManager({
                                 className="h-7 text-xs font-serif text-right flex-1"
                                 aria-label={`Edit Arabic name for ${sub.name}`}
                               />
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                disabled={isSavingEdit || isSuggestingEdit}
-                                onClick={() =>
-                                  void requestArabicSuggestion(
-                                    editingName,
-                                    (arabic) => setEditingNameAr(arabic),
-                                    setIsSuggestingEdit
-                                  )
-                                }
-                                className="h-7 px-2 text-[10px] font-semibold text-blue-700 shrink-0 cursor-pointer gap-1"
-                              >
-                                {isSuggestingEdit ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Sparkles className="h-3 w-3 text-amber-500" />
-                                )}
-                                <span>Suggest</span>
-                              </Button>
                             </div>
                           </div>
                         ) : (
@@ -805,27 +726,6 @@ export function SubjectCatalogManager({
                                           className="h-7 text-xs font-serif text-right flex-1"
                                           aria-label={`Edit Arabic name for ${item.subjects?.name}`}
                                         />
-                                        <Button
-                                          type="button"
-                                          size="sm"
-                                          variant="outline"
-                                          disabled={isSavingEdit || isSuggestingEdit}
-                                          onClick={() =>
-                                            void requestArabicSuggestion(
-                                              editingName,
-                                              (arabic) => setEditingNameAr(arabic),
-                                              setIsSuggestingEdit
-                                            )
-                                          }
-                                          className="h-7 px-2 text-[10px] font-semibold text-blue-700 shrink-0 cursor-pointer gap-1"
-                                        >
-                                          {isSuggestingEdit ? (
-                                            <Loader2 className="h-3 w-3 animate-spin" />
-                                          ) : (
-                                            <Sparkles className="h-3 w-3 text-amber-500" />
-                                          )}
-                                          <span>Suggest</span>
-                                        </Button>
                                       </div>
                                     </div>
                                   ) : (

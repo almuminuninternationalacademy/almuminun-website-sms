@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { updateTermDatesSchema } from "../src/lib/admin/schema";
+import { computeClassReportCards } from "../src/lib/reports/engine";
+import { getMissingReportFields } from "../src/lib/reports/missing-fields";
 
 let passed = 0;
 
@@ -80,6 +82,82 @@ test("Migration 027 is additive, zero DROP/DELETE, uses SECURITY DEFINER STABLE 
   assert.ok(sql.includes("ALTER POLICY scores_restrict_parent_result_access"));
   assert.ok(sql.includes("ALTER POLICY remarks_restrict_parent_result_access"));
   assert.ok(sql.includes("ADD COLUMN IF NOT EXISTS next_term_begins date NULL"));
+});
+
+test("computeClassReportCards excludes unsubmitted (draft) subject scores from report cards and totals", () => {
+  const calc = computeClassReportCards(
+    {
+      classId: "cls-jss1",
+      className: "JSS 1",
+      academicSection: "jss",
+      termId: TERM_ID,
+      termName: "first",
+      sessionLabel: "2026/2027",
+      nextTermBegins: "2027-01-11",
+    },
+    [
+      {
+        studentId: "stu-1",
+        admissionNumber: "ALM/2026/0029",
+        fullName: "Abdulazeez Bello",
+        formTeacherRemark: "Good",
+        adminComment: "Good",
+        attendancePresent: 83,
+        attendanceTotalDays: 83,
+        subjects: [
+          {
+            sectionSubjectId: "ss-arb",
+            subjectCode: "JSS-ARB",
+            subjectAbbreviation: "ARB",
+            subjectName: "Arabic Language",
+            subjectNameAr: "اللغة العربية",
+            ca1: 15,
+            ca2: 15,
+            exam: 35,
+            total: 65,
+            remark: "V.GOOD",
+            isActiveEnrollment: true,
+            isSubmitted: true,
+          },
+          {
+            sectionSubjectId: "ss-eng",
+            subjectCode: "JSS-ENG",
+            subjectAbbreviation: "ENG",
+            subjectName: "English Language",
+            subjectNameAr: "اللغة الإنجليزية",
+            ca1: 10,
+            ca2: 9,
+            exam: 22,
+            total: 41,
+            remark: "POOR",
+            isActiveEnrollment: true,
+            isSubmitted: false, // Draft only — teacher has NOT submitted
+          },
+        ],
+      },
+    ]
+  );
+
+  const student = calc.students[0];
+  assert.equal(student.enrolledSubjectCount, 2);
+  assert.equal(student.totalObtainable, 200);
+  // Only submitted Arabic Language (65) counts; draft English Language (41) is excluded
+  assert.equal(student.totalObtained, 65);
+  assert.equal(student.percentage, 32.5);
+
+  const eng = student.subjects.find((s) => s.subjectCode === "JSS-ENG")!;
+  assert.equal(eng.caTotal, null);
+  assert.equal(eng.exam, null);
+  assert.equal(eng.obtained, null);
+  assert.equal(eng.gradeInfo, null);
+  assert.equal(eng.remark, null);
+
+  const missing = getMissingReportFields({
+    academicSection: "jss",
+    nextTermBegins: "2027-01-11",
+    students: [student],
+  });
+  assert.ok(missing.some((m) => m.key === "subject_scores"));
 });
 
 console.log(`\nAll ${passed} Migration 027 unit & contract tests passed.`);

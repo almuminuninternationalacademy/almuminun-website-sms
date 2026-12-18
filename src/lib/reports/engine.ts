@@ -185,6 +185,8 @@ export interface StudentSubjectScoreRecord {
   total: number | null;
   remark: string | null;
   isActiveEnrollment: boolean;
+  /** Only submitted subject assignments may contribute scores to report cards; defaults to true when omitted. */
+  isSubmitted?: boolean;
 }
 
 export interface StudentReportCalculation {
@@ -273,13 +275,15 @@ export function computeClassReportCards(
 
     let totalObtained = 0;
     const processedSubjects = activeSubjects.map((sub) => {
-      const ca1 = sub.ca1 ?? null;
-      const ca2 = sub.ca2 ?? null;
+      // Unsubmitted (draft) subject scores must never render on report cards or affect totals/rankings
+      const isSubmitted = sub.isSubmitted !== false;
+      const ca1 = isSubmitted ? (sub.ca1 ?? null) : null;
+      const ca2 = isSubmitted ? (sub.ca2 ?? null) : null;
       const caTotal = ca1 !== null || ca2 !== null ? (ca1 ?? 0) + (ca2 ?? 0) : null;
-      const exam = sub.exam ?? null;
+      const exam = isSubmitted ? (sub.exam ?? null) : null;
 
-      // Subject total (computed only once CA1, CA2, and Exam are all entered)
-      const hasAllComponents = ca1 !== null && ca2 !== null && exam !== null;
+      // Subject total (computed only once submitted AND CA1, CA2, and Exam are all entered)
+      const hasAllComponents = isSubmitted && ca1 !== null && ca2 !== null && exam !== null;
       const obtained = hasAllComponents
         ? (sub.total !== null ? sub.total : ca1 + ca2 + exam)
         : null;

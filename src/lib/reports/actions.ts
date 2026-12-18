@@ -313,6 +313,7 @@ export async function getClassReportCardsData(
     .from("teacher_subject_assignments")
     .select(`
       section_subject_id,
+      is_submitted,
       section_subjects (
         id,
         code,
@@ -333,6 +334,7 @@ export async function getClassReportCardsData(
       .from("teacher_subject_assignments")
       .select(`
         section_subject_id,
+        is_submitted,
         section_subjects (
           id,
           code,
@@ -350,6 +352,13 @@ export async function getClassReportCardsData(
   }
 
   const assignedOfferings = assignedOfferingsRes.data;
+
+  const submittedSubjectIds = new Set<string>();
+  for (const row of assignedOfferings ?? []) {
+    if (row.is_submitted === true) {
+      submittedSubjectIds.add(row.section_subject_id);
+    }
+  }
 
   type RawAssignedOffering = NonNullable<typeof assignedOfferings>[number];
   const sectionSubjects = (assignedOfferings ?? [])
@@ -443,7 +452,9 @@ export async function getClassReportCardsData(
       const key = `${s.id}:${ss.id}`;
       // Only explicitly enrolled (is_active = true) teacher-assigned subjects count
       const isActiveEnrollment = enrollmentMap.get(key) === true;
-      const score = scoresMap.get(key);
+      // Only submitted assignments (is_submitted = true) may contribute scores; drafts stay blank (-)
+      const isSubmitted = submittedSubjectIds.has(ss.id);
+      const score = isSubmitted ? scoresMap.get(key) : undefined;
 
       return {
         sectionSubjectId: ss.id,
@@ -457,6 +468,7 @@ export async function getClassReportCardsData(
         total: score?.total ?? null,
         remark: score?.remark ?? null,
         isActiveEnrollment,
+        isSubmitted,
       };
     });
 
