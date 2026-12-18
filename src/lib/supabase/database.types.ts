@@ -1111,6 +1111,7 @@ export type Database = {
           id: string
           is_current: boolean
           name: Database["public"]["Enums"]["term_name"]
+          next_term_begins: string | null
           session_id: string
           starts_on: string | null
         }
@@ -1119,6 +1120,7 @@ export type Database = {
           id?: string
           is_current?: boolean
           name: Database["public"]["Enums"]["term_name"]
+          next_term_begins?: string | null
           session_id: string
           starts_on?: string | null
         }
@@ -1127,6 +1129,7 @@ export type Database = {
           id?: string
           is_current?: boolean
           name?: Database["public"]["Enums"]["term_name"]
+          next_term_begins?: string | null
           session_id?: string
           starts_on?: string | null
         }

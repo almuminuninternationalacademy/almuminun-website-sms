@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Loader2,
   Printer,
@@ -18,6 +16,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { publishTermAction, unpublishTermAction } from "@/lib/reports/actions";
+import { formatShortDate } from "@/lib/academic/school-days";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
@@ -45,18 +44,18 @@ export function TermPublishingCard({
   unsubmittedCount,
 }: TermPublishingCardProps) {
   const router = useRouter();
-  const [resumptionDate, setResumptionDate] = React.useState(nextTermBegins ?? "");
   const [isPublishConfirmOpen, setIsPublishConfirmOpen] = React.useState(false);
   const [isUnpublishing, setIsUnpublishing] = React.useState(false);
 
   const isPublished = termStatus === "published";
   const isReady = termStatus === "scores_complete";
+  const formattedResumption = nextTermBegins ? formatShortDate(nextTermBegins) : null;
 
   const handleConfirmPublish = async () => {
     const res = await publishTermAction({
       classId,
       termId,
-      nextTermBegins: resumptionDate.trim() ? resumptionDate.trim() : undefined,
+      nextTermBegins: nextTermBegins && nextTermBegins.trim() ? nextTermBegins.trim() : undefined,
     });
 
     if (!res.success) {
@@ -129,23 +128,36 @@ export function TermPublishingCard({
 
       <CardContent className="p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-          {/* Resumption Date Input */}
+          {/* School-Wide Resumption Date Summary (Configured in Sessions & Terms) */}
           <div className="md:col-span-5 space-y-1.5">
-            <Label htmlFor="resumptionDate" className="text-xs font-bold flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
-              <Calendar className="h-3.5 w-3.5 text-blue-600" />
-              <span>Next Term Resumption Date (Optional)</span>
-            </Label>
-            <Input
-              id="resumptionDate"
-              type="date"
-              value={resumptionDate}
-              onChange={(e) => setResumptionDate(e.target.value)}
-              disabled={isUnpublishing}
-              className="h-9 text-xs"
-              placeholder="YYYY-MM-DD"
-            />
+            <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 flex items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-bold flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
+                  <Calendar className="h-3.5 w-3.5 text-blue-600" />
+                  <span>Next Term Resumption Date</span>
+                </p>
+                <p className="text-xs font-semibold text-foreground">
+                  {formattedResumption ? (
+                    <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                      <Lock className="h-3 w-3" />
+                      {formattedResumption}
+                    </span>
+                  ) : (
+                    <span className="text-amber-700 dark:text-amber-400">
+                      Not set yet (school-wide)
+                    </span>
+                  )}
+                </p>
+              </div>
+              <Link
+                href="/portal/admin/sessions"
+                className="text-[11px] font-semibold text-blue-700 dark:text-blue-400 hover:underline shrink-0"
+              >
+                {formattedResumption ? "View in Sessions →" : "Set in Sessions →"}
+              </Link>
+            </div>
             <p className="text-[11px] text-muted-foreground">
-              Will appear on printed report sheets as &quot;NEXT TERM BEGINS&quot;.
+              Managed school-wide in Sessions &amp; Terms and printed on all report cards as &quot;NEXT TERM BEGINS&quot;.
             </p>
           </div>
 
@@ -203,7 +215,7 @@ export function TermPublishingCard({
           { label: "Class", value: className },
           { label: "Session & Term", value: `${sessionLabel} • ${termName} Term` },
           { label: "Students", value: `${totalStudents}` },
-          { label: "Resumption Date", value: resumptionDate.trim() || "Not set" },
+          { label: "Resumption Date", value: formattedResumption || "Not set" },
         ]}
         confirmLabel="Publish Results"
         onConfirm={handleConfirmPublish}

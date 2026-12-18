@@ -163,14 +163,27 @@ export async function getClassReportCardsData(
 
   if (!cls) return null;
 
-  // 2. Fetch Term (including is_current, starts_on, ends_on)
-  const { data: term } = await supabase
+  // 2. Fetch Term (including is_current, starts_on, ends_on, and school-wide next_term_begins)
+  let termRes = await supabase
     .from("terms")
-    .select("id, name, is_current, starts_on, ends_on, sessions(created_at)")
+    .select("id, name, is_current, starts_on, ends_on, next_term_begins, sessions(created_at)")
     .eq("id", termId)
     .single();
 
+  if (termRes.error && termRes.error.message.includes("next_term_begins")) {
+    const fb = await supabase
+      .from("terms")
+      .select("id, name, is_current, starts_on, ends_on, sessions(created_at)")
+      .eq("id", termId)
+      .single();
+    termRes = fb as unknown as typeof termRes;
+  }
+
+  const term = termRes.data;
   if (!term) return null;
+
+  const schoolWideNextTermBegins =
+    (term as { next_term_begins?: string | null }).next_term_begins ?? null;
 
   const termSessionMeta = Array.isArray(term.sessions) ? term.sessions[0] : term.sessions;
   const todayNigeria = getTodayNigeriaDate();
@@ -255,7 +268,7 @@ export async function getClassReportCardsData(
       termName: term.name,
       sessionLabel: (cls.sessions as { label: string } | null)?.label ?? "",
       totalStudentsInClass: 0,
-      nextTermBegins: cts?.next_term_begins ?? null,
+      nextTermBegins: schoolWideNextTermBegins ?? cts?.next_term_begins ?? null,
       students: [],
     };
   }
@@ -362,12 +375,19 @@ export async function getClassReportCardsData(
     enrollmentMap.set(`${e.student_id}:${e.section_subject_id}`, e.is_active);
   });
 
-  // 9. Fetch Subject Scores
-  const { data: scores } = await supabase
+  // 9. Fetch Subject Scores (fail loudly on query/timeout error rather than rendering blank report cards)
+  const { data: scores, error: scoresError } = await supabase
     .from("subject_scores")
     .select("student_id, section_subject_id, ca1, ca2, exam, total, remark")
     .eq("term_id", termId)
     .in("student_id", studentIds);
+
+  if (scoresError) {
+    console.error("Failed to fetch subject_scores for report cards:", scoresError);
+    throw new Error(
+      `Unable to load student scores (${scoresError.code ?? "DB_ERROR"}): ${scoresError.message}`
+    );
+  }
 
   type ScoreRecord = NonNullable<typeof scores>[number];
   const scoresMap = new Map<string, ScoreRecord>(); // key: `${student_id}:${section_subject_id}`
@@ -470,7 +490,7 @@ export async function getClassReportCardsData(
       termId: term.id,
       termName: term.name,
       sessionLabel: (cls.sessions as { label: string } | null)?.label ?? "",
-      nextTermBegins: cts?.next_term_begins ?? null,
+      nextTermBegins: schoolWideNextTermBegins ?? cts?.next_term_begins ?? null,
     },
     rawStudentInputs
   );

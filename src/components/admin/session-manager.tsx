@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, CheckCircle2, Clock, Loader2, Plus, Save, X } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, Loader2, Lock, Plus, Save, Unlock, X } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 
@@ -30,6 +30,7 @@ interface TermItem {
   is_current: boolean;
   starts_on: string;
   ends_on: string | null;
+  next_term_begins: string | null;
 }
 
 interface SessionWithTerms {
@@ -66,17 +67,37 @@ function TermCard({
 }: TermCardProps) {
   const [startsOn, setStartsOn] = React.useState(term.starts_on);
   const [endsOn, setEndsOn] = React.useState(term.ends_on ?? "");
+  const [nextTermBegins, setNextTermBegins] = React.useState(term.next_term_begins ?? "");
+  const [isResumptionUnlocked, setIsResumptionUnlocked] = React.useState(!term.next_term_begins);
   const [isSavingDates, setIsSavingDates] = React.useState(false);
 
   const normalizedEndsOn = endsOn.trim() === "" ? null : endsOn.trim();
+  const normalizedNextTermBegins = nextTermBegins.trim() === "" ? null : nextTermBegins.trim();
+  const isResumptionLocked = Boolean(term.next_term_begins) && !isResumptionUnlocked;
+
   const hasInvalidOrder =
     isValidIsoDate(startsOn) &&
     normalizedEndsOn !== null &&
     isValidIsoDate(normalizedEndsOn) &&
     normalizedEndsOn < startsOn;
 
+  const minResumptionDate =
+    normalizedEndsOn && isValidIsoDate(normalizedEndsOn)
+      ? normalizedEndsOn
+      : isValidIsoDate(startsOn)
+      ? startsOn
+      : undefined;
+
+  const hasInvalidResumptionOrder =
+    normalizedNextTermBegins !== null &&
+    isValidIsoDate(normalizedNextTermBegins) &&
+    minResumptionDate !== undefined &&
+    normalizedNextTermBegins < minResumptionDate;
+
   const isDirty =
-    startsOn !== term.starts_on || normalizedEndsOn !== (term.ends_on ?? null);
+    startsOn !== term.starts_on ||
+    normalizedEndsOn !== (term.ends_on ?? null) ||
+    normalizedNextTermBegins !== (term.next_term_begins ?? null);
 
   const totalSchoolDays =
     isValidIsoDate(startsOn) && normalizedEndsOn && !hasInvalidOrder
@@ -101,6 +122,10 @@ function TermCard({
       toast.error("Term end date cannot be earlier than the start date.", { duration: 6000 });
       return;
     }
+    if (hasInvalidResumptionOrder) {
+      toast.error("Next term resumption date cannot be earlier than the term end date.", { duration: 6000 });
+      return;
+    }
 
     setIsSavingDates(true);
     try {
@@ -108,6 +133,7 @@ function TermCard({
         termId: term.id,
         startsOn,
         endsOn: normalizedEndsOn,
+        nextTermBegins: normalizedNextTermBegins,
       });
 
       if (res.error) {
@@ -117,7 +143,13 @@ function TermCard({
           totalSchoolDays !== null
             ? `${formatShortDate(startsOn)} → ${formatShortDate(normalizedEndsOn)} (${totalSchoolDays} school days)`
             : `${formatShortDate(startsOn)} → End date pending`;
-        toast.success(`Saved dates for ${sessionLabel} ${termLabel}: ${summary}.`);
+        const resumptionNote = normalizedNextTermBegins
+          ? ` • Resumes ${formatShortDate(normalizedNextTermBegins)}`
+          : "";
+        toast.success(`Saved dates for ${sessionLabel} ${termLabel}: ${summary}${resumptionNote}.`);
+        if (normalizedNextTermBegins) {
+          setIsResumptionUnlocked(false);
+        }
         onDatesSaved();
       }
     } catch (err: unknown) {
@@ -209,6 +241,61 @@ function TermCard({
           </p>
         )}
 
+        {/* School-Wide Next Term Resumption Date (Locked once saved) */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-1">
+            <Label
+              htmlFor={`term-resumption-${term.id}`}
+              className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+            >
+              Next Term Begins
+            </Label>
+            {isResumptionLocked ? (
+              <button
+                type="button"
+                disabled={isSavingDates}
+                onClick={() => setIsResumptionUnlocked(true)}
+                className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                title="Resumption date is saved & locked. Click to unlock for editing."
+              >
+                <Lock className="h-2.5 w-2.5" />
+                Locked • Edit
+              </button>
+            ) : normalizedNextTermBegins !== null ? (
+              <button
+                type="button"
+                disabled={isSavingDates}
+                onClick={() => setNextTermBegins("")}
+                className="inline-flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                title="Clear resumption date"
+              >
+                <Unlock className="h-2.5 w-2.5" />
+                Clear
+              </button>
+            ) : (
+              <span className="text-[10px] text-muted-foreground">School-wide</span>
+            )}
+          </div>
+          <Input
+            id={`term-resumption-${term.id}`}
+            type="date"
+            min={minResumptionDate}
+            value={nextTermBegins}
+            disabled={isSavingDates || isResumptionLocked}
+            onChange={(e) => setNextTermBegins(e.target.value)}
+            className="h-8 text-xs bg-background disabled:opacity-75"
+          />
+          <p className="text-[10px] text-muted-foreground">
+            Prints on all report cards across the whole school.
+          </p>
+        </div>
+
+        {hasInvalidResumptionOrder && (
+          <p className="text-[10px] font-medium text-red-600 dark:text-red-400">
+            Next term resumption date cannot be earlier than the term end date.
+          </p>
+        )}
+
         {/* Computed Mon–Sat school days summary */}
         <div className="rounded-md bg-muted/50 border border-border/60 px-2 py-1.5 text-[11px] flex items-center justify-between gap-2">
           <span className="text-muted-foreground font-medium">School Days (Mon–Sat)</span>
@@ -228,7 +315,13 @@ function TermCard({
           type="button"
           size="sm"
           variant={isDirty ? "default" : "outline"}
-          disabled={isSavingDates || !isDirty || hasInvalidOrder || !isValidIsoDate(startsOn)}
+          disabled={
+            isSavingDates ||
+            !isDirty ||
+            hasInvalidOrder ||
+            hasInvalidResumptionOrder ||
+            !isValidIsoDate(startsOn)
+          }
           onClick={handleSaveDates}
           className={`h-7 text-[11px] font-semibold w-full cursor-pointer ${
             isDirty ? "bg-blue-600 hover:bg-blue-700 text-white" : ""

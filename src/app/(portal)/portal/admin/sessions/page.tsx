@@ -14,8 +14,9 @@ export default async function AdminSessionsPage() {
   const supabase = await createClient();
   const todayNigeria = getTodayNigeriaDate();
 
-  // Query sessions with related terms including start/end dates
-  const { data: rawSessions } = await supabase
+  // Query sessions with related terms including start/end & school-wide resumption dates
+  // (gracefully falls back if migration 027 has not yet been applied)
+  let rawSessionsRes = await supabase
     .from("sessions")
     .select(`
       id,
@@ -27,10 +28,33 @@ export default async function AdminSessionsPage() {
         name,
         is_current,
         starts_on,
-        ends_on
+        ends_on,
+        next_term_begins
       )
     `)
     .order("created_at", { ascending: false });
+
+  if (rawSessionsRes.error && rawSessionsRes.error.message.includes("next_term_begins")) {
+    const fb = await supabase
+      .from("sessions")
+      .select(`
+        id,
+        label,
+        is_current,
+        created_at,
+        terms (
+          id,
+          name,
+          is_current,
+          starts_on,
+          ends_on
+        )
+      `)
+      .order("created_at", { ascending: false });
+    rawSessionsRes = fb as unknown as typeof rawSessionsRes;
+  }
+
+  const rawSessions = rawSessionsRes.data;
 
   type RawTerm = {
     id: string;
@@ -38,6 +62,7 @@ export default async function AdminSessionsPage() {
     is_current: boolean;
     starts_on: string | null;
     ends_on: string | null;
+    next_term_begins?: string | null;
   };
 
   // Map to structured format; fall back to session creation date if starts_on was not yet backfilled
@@ -57,6 +82,7 @@ export default async function AdminSessionsPage() {
           is_current: t.is_current,
           starts_on: t.starts_on ?? fallbackStartDate,
           ends_on: t.ends_on ?? null,
+          next_term_begins: t.next_term_begins ?? null,
         }))
         .sort((a, b) => {
           const order = { first: 1, second: 2, third: 3 };

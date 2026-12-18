@@ -25,11 +25,25 @@ export const updateTermDatesSchema = z
     endsOn: z
       .union([isoDateField, z.literal(""), z.null()])
       .transform((v) => (v === "" ? null : v)),
+    nextTermBegins: z
+      .union([isoDateField, z.literal(""), z.null()])
+      .optional()
+      .transform((v) => (v === undefined || v === "" ? null : v)),
   })
   .refine((data) => data.endsOn === null || data.endsOn >= data.startsOn, {
     message: "Term end date cannot be earlier than the start date",
     path: ["endsOn"],
-  });
+  })
+  .refine(
+    (data) =>
+      data.nextTermBegins === null ||
+      (data.nextTermBegins >= data.startsOn &&
+        (data.endsOn === null || data.nextTermBegins >= data.endsOn)),
+    {
+      message: "Next term resumption date cannot be earlier than the term end date",
+      path: ["nextTermBegins"],
+    }
+  );
 
 export type UpdateTermDatesInput = z.input<typeof updateTermDatesSchema>;
 

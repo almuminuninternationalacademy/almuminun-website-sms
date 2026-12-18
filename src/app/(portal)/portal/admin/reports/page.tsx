@@ -27,14 +27,15 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const supabase = await createClient();
 
-  // 1. Get current active term
-  const { data: currentTerm } = await supabase
+  // 1. Get current active term (with graceful fallback if migration 027 is pending)
+  let currentTermRes = await supabase
     .from("terms")
     .select(`
       id,
       name,
       starts_on,
       ends_on,
+      next_term_begins,
       sessions (
         id,
         label
@@ -42,6 +43,26 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     `)
     .eq("is_current", true)
     .single();
+
+  if (currentTermRes.error && currentTermRes.error.message.includes("next_term_begins")) {
+    const fb = await supabase
+      .from("terms")
+      .select(`
+        id,
+        name,
+        starts_on,
+        ends_on,
+        sessions (
+          id,
+          label
+        )
+      `)
+      .eq("is_current", true)
+      .single();
+    currentTermRes = fb as unknown as typeof currentTermRes;
+  }
+
+  const currentTerm = currentTermRes.data;
 
   if (!currentTerm) {
     return (
@@ -87,7 +108,9 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     .maybeSingle();
 
   const termStatus = cts?.status ?? "scores_pending";
-  const nextTermBegins = cts?.next_term_begins ?? null;
+  const termNextTermBegins =
+    (currentTerm as { next_term_begins?: string | null }).next_term_begins ?? null;
+  const nextTermBegins = termNextTermBegins ?? cts?.next_term_begins ?? null;
   const isPublished = termStatus === "published";
 
   // 5. Query subject assignments for this class

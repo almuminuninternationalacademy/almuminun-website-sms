@@ -134,16 +134,34 @@ export async function updateTermDatesAction(
     return { error: parsed.error.issues[0]?.message ?? "Invalid term date input" };
   }
 
-  const { termId, startsOn, endsOn } = parsed.data;
+  const { termId, startsOn, endsOn, nextTermBegins } = parsed.data;
   const supabase = await createClient();
 
-  const { error } = await supabase
+  let { error } = await supabase
     .from("terms")
     .update({
       starts_on: startsOn,
       ends_on: endsOn,
+      next_term_begins: nextTermBegins,
     })
     .eq("id", termId);
+
+  if (error && error.message.includes("next_term_begins")) {
+    if (nextTermBegins !== null) {
+      return {
+        error:
+          "Next Term Resumption Date requires Migration 027 to be applied first. Start/End dates can still be saved.",
+      };
+    }
+    const retry = await supabase
+      .from("terms")
+      .update({
+        starts_on: startsOn,
+        ends_on: endsOn,
+      })
+      .eq("id", termId);
+    error = retry.error;
+  }
 
   if (error) {
     return { error: error.message || "Failed to update term dates" };

@@ -112,13 +112,25 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     );
   }
 
-  // 4. Fetch term dates, next_term_begins, and Circle Form Master name
-  const [{ data: term }, { data: cts }, { data: formMasterRow }] = await Promise.all([
-    supabase
+  // 4. Fetch term dates, school-wide next_term_begins, and Circle Form Master name
+  let termRes = await supabase
+    .from("terms")
+    .select("id, name, ends_on, next_term_begins")
+    .eq("id", termId)
+    .single();
+
+  if (termRes.error && termRes.error.message.includes("next_term_begins")) {
+    const fb = await supabase
       .from("terms")
       .select("id, name, ends_on")
       .eq("id", termId)
-      .single(),
+      .single();
+    termRes = fb as unknown as typeof termRes;
+  }
+
+  const term = termRes.data;
+
+  const [{ data: cts }, { data: formMasterRow }] = await Promise.all([
     supabase
       .from("class_term_status")
       .select("next_term_begins")
@@ -217,7 +229,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     termName: term.name,
     sessionLabel,
     vacationDate: term.ends_on ?? null,
-    resumptionDate: cts?.next_term_begins ?? null,
+    resumptionDate:
+      (term as { next_term_begins?: string | null }).next_term_begins ??
+      cts?.next_term_begins ??
+      null,
     circleTeacherName,
     schoolIdentity,
     students: plannerStudents,
