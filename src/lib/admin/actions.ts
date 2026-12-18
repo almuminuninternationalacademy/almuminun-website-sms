@@ -15,6 +15,7 @@ import {
   updateSubjectNameSchema,
   sectionOfferingSchema,
   teacherProvisionSchema,
+  promoteTeacherToAdminSchema,
   formMasterAssignmentSchema,
   subjectTeacherAssignmentSchema,
   studentOnboardingSchema,
@@ -28,6 +29,7 @@ import {
   type UpdateSubjectNameInput,
   type SectionOfferingInput,
   type TeacherProvisionInput,
+  type PromoteTeacherToAdminInput,
   type FormMasterAssignmentInput,
   type SubjectTeacherAssignmentInput,
   type StudentOnboardingInput,
@@ -424,6 +426,81 @@ export async function provisionTeacherAction(input: TeacherProvisionInput): Prom
 }
 
 export const provisionStaffAction = provisionTeacherAction;
+
+/**
+ * Promote an already-provisioned teacher to an Administrator with a job title
+ * and section scope (preserving their existing login credentials and teaching assignments).
+ */
+export async function promoteTeacherToAdminAction(
+  input: PromoteTeacherToAdminInput
+): Promise<ActionResult> {
+  await requireRole(["admin"]);
+  const parsed = promoteTeacherToAdminSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid administrator appointment details" };
+  }
+
+  const { teacherId, jobTitle, sectionScope } = parsed.data;
+  const formattedSectionScope = sectionScope === "all" ? null : sectionScope;
+
+  const supabase = await createClient();
+  const { data: targetProfile, error: lookupError } = await supabase
+    .from("profiles")
+    .select("id, full_name, role")
+    .eq("id", teacherId)
+    .single();
+
+  if (lookupError || !targetProfile) {
+    return { error: "Selected teacher account was not found." };
+  }
+
+  if (targetProfile.role === "admin") {
+    return { error: `${targetProfile.full_name} is already an Administrator.` };
+  }
+
+  if (targetProfile.role !== "teacher") {
+    return { error: "Only provisioned teacher accounts can be appointed as Administrators." };
+  }
+
+  const { error: updateError } = await supabase
+    .from("profiles")
+    .update({
+      role: "admin",
+      job_title: jobTitle,
+      section_scope: formattedSectionScope,
+    })
+    .eq("id", teacherId)
+    .eq("role", "teacher");
+
+  if (updateError) {
+    return { error: updateError.message || "Failed to appoint administrator." };
+  }
+
+  // Keep auth user_metadata in sync (best-effort)
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (serviceKey && supabaseUrl) {
+    try {
+      const { createClient: createDirectClient } = await import("@supabase/supabase-js");
+      const adminClient = createDirectClient(supabaseUrl, serviceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      await adminClient.auth.admin.updateUserById(teacherId, {
+        user_metadata: {
+          role: "admin",
+          job_title: jobTitle,
+          section_scope: formattedSectionScope,
+        },
+      });
+    } catch {
+      // profiles table is the authoritative source of truth
+    }
+  }
+
+  revalidatePath("/portal/admin/teachers");
+  revalidatePath(`/portal/admin/staff/${teacherId}`);
+  return { success: true };
+}
 
 export async function assignFormMasterAction(input: FormMasterAssignmentInput): Promise<ActionResult> {
   const { profile } = await requireRole(["admin"]);

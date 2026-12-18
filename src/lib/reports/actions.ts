@@ -191,13 +191,15 @@ export async function getClassReportCardsData(
     term.starts_on ??
     (termSessionMeta?.created_at ? getTodayNigeriaDate(new Date(termSessionMeta.created_at)) : null);
 
-  // 3. Fetch Class Term Status (for next_term_begins & historical/published detection)
+  // 3. Fetch Class Term Status (for next_term_begins, published_at & historical/published detection)
   const { data: cts } = await supabase
     .from("class_term_status")
-    .select("status, next_term_begins")
+    .select("status, next_term_begins, published_at")
     .eq("class_id", classId)
     .eq("term_id", termId)
     .maybeSingle();
+
+  const publishedAt = cts?.status === "published" ? (cts.published_at ?? null) : null;
 
   // 4. Fetch Students in Class:
   //    - For CURRENT unpublished term: active students ONLY (via active_students view).
@@ -269,6 +271,7 @@ export async function getClassReportCardsData(
       sessionLabel: (cls.sessions as { label: string } | null)?.label ?? "",
       totalStudentsInClass: 0,
       nextTermBegins: schoolWideNextTermBegins ?? cts?.next_term_begins ?? null,
+      publishedAt,
       students: [],
     };
   }
@@ -503,6 +506,7 @@ export async function getClassReportCardsData(
       termName: term.name,
       sessionLabel: (cls.sessions as { label: string } | null)?.label ?? "",
       nextTermBegins: schoolWideNextTermBegins ?? cts?.next_term_begins ?? null,
+      publishedAt,
     },
     rawStudentInputs
   );
@@ -532,6 +536,7 @@ export async function getStudentReportCardData(
       sessionLabel: classCards.sessionLabel,
       totalStudentsInClass: classCards.totalStudentsInClass,
       nextTermBegins: classCards.nextTermBegins,
+      publishedAt: classCards.publishedAt ?? null,
     },
     student,
   };

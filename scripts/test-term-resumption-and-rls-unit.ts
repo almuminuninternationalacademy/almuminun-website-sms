@@ -10,8 +10,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { updateTermDatesSchema } from "../src/lib/admin/schema";
-import { computeClassReportCards } from "../src/lib/reports/engine";
+import { computeClassReportCards, formatPublishedDate } from "../src/lib/reports/engine";
 import { getMissingReportFields } from "../src/lib/reports/missing-fields";
+import { generateReportCardHtml } from "../src/lib/pdf/templates";
 
 let passed = 0;
 
@@ -158,6 +159,45 @@ test("computeClassReportCards excludes unsubmitted (draft) subject scores from r
     students: [student],
   });
   assert.ok(missing.some((m) => m.key === "subject_scores"));
+});
+
+test("Report card DATE shows published date only and stays blank when unpublished", () => {
+  assert.equal(formatPublishedDate(null), "");
+  assert.equal(formatPublishedDate(undefined), "");
+  assert.equal(formatPublishedDate("2026-12-18T14:30:00Z"), "18/12/2026");
+
+  const baseInput = {
+    classId: "cls-jss1",
+    className: "JSS 1",
+    academicSection: "jss" as const,
+    termId: TERM_ID,
+    termName: "first",
+    sessionLabel: "2026/2027",
+    nextTermBegins: "2027-01-11",
+  };
+  const studentRaw = [
+    {
+      studentId: "stu-1",
+      admissionNumber: "ALM/2026/0029",
+      fullName: "Abdulazeez Bello",
+      formTeacherRemark: "Good",
+      adminComment: "Good",
+      attendancePresent: 83,
+      attendanceTotalDays: 83,
+      subjects: [],
+    },
+  ];
+
+  const unpublished = computeClassReportCards({ ...baseInput, publishedAt: null }, studentRaw);
+  const unpubHtml = generateReportCardHtml({ classInfo: unpublished, student: unpublished.students[0] });
+  assert.ok(unpubHtml.includes('<span style="font-family: monospace; font-size: 8.5px;"></span>'));
+
+  const published = computeClassReportCards(
+    { ...baseInput, publishedAt: "2026-12-18T14:30:00Z" },
+    studentRaw
+  );
+  const pubHtml = generateReportCardHtml({ classInfo: published, student: published.students[0] });
+  assert.ok(pubHtml.includes('<span style="font-family: monospace; font-size: 8.5px;">18/12/2026</span>'));
 });
 
 console.log(`\nAll ${passed} Migration 027 unit & contract tests passed.`);

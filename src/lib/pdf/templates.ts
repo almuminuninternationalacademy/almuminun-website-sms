@@ -1,6 +1,10 @@
 import fs from "fs";
 import path from "path";
-import { type StudentReportCalculation, toArabicNumerals } from "@/lib/reports/engine";
+import {
+  type StudentReportCalculation,
+  formatPublishedDate,
+  toArabicNumerals,
+} from "@/lib/reports/engine";
 import {
   formatHifzRecordDisplay,
   formatRubAsHizbQuarters,
@@ -60,6 +64,7 @@ export interface ReportCardTemplateProps {
     sessionLabel: string;
     totalStudentsInClass: number;
     nextTermBegins: string | null;
+    publishedAt?: string | null;
   };
   student: StudentReportCalculation;
   schoolIdentity?: CanonicalSchoolIdentity;
@@ -618,7 +623,7 @@ export function generateReportCardHtml({
           </div>
           <div>
             <div class="sig-line" style="display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px;">
-              <span style="font-family: monospace; font-size: 8.5px;">${new Date().toLocaleDateString("en-GB")}</span>
+              <span style="font-family: monospace; font-size: 8.5px;">${formatPublishedDate(classInfo.publishedAt)}</span>
             </div>
             <p class="sig-title">DATE</p>
             <p class="sig-ar" dir="rtl">التاريخ</p>

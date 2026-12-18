@@ -113,6 +113,18 @@ export type TeacherProvisionInput = z.infer<typeof teacherProvisionSchema>;
 export const staffProvisionSchema = teacherProvisionSchema;
 export type StaffProvisionInput = TeacherProvisionInput;
 
+export const promoteTeacherToAdminSchema = z.object({
+  teacherId: z.string().uuid("Please select a provisioned teacher"),
+  jobTitle: z
+    .string()
+    .trim()
+    .min(2, "Job title must be at least 2 characters")
+    .max(80, "Job title is too long"),
+  sectionScope: z.enum(["all", "primary", "secondary", "daarul_quran"]),
+});
+
+export type PromoteTeacherToAdminInput = z.infer<typeof promoteTeacherToAdminSchema>;
+
 export const formMasterAssignmentSchema = z.object({
   teacherId: z.string().uuid("Invalid teacher ID"),
   classId: z.string().uuid("Invalid class ID"),

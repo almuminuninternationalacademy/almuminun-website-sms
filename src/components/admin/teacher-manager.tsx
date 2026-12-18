@@ -8,12 +8,15 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   teacherProvisionSchema,
+  promoteTeacherToAdminSchema,
   formMasterAssignmentSchema,
   type TeacherProvisionInput,
+  type PromoteTeacherToAdminInput,
   type FormMasterAssignmentInput,
 } from "@/lib/admin/schema";
 import {
   provisionTeacherAction,
+  promoteTeacherToAdminAction,
   assignFormMasterAction,
   removeFormMasterAction,
   removeSubjectTeacherAction,
@@ -205,6 +208,63 @@ export function TeacherManager({
   }, [groupedSubjectTeachers]);
 
   const [selectedRole, setSelectedRole] = React.useState<"teacher" | "admin">("teacher");
+  const [isPromotingAdmin, setIsPromotingAdmin] = React.useState(false);
+
+  const promotableTeachers = React.useMemo(
+    () =>
+      teachers
+        .filter((t) => t.role === "teacher")
+        .sort((a, b) => a.full_name.localeCompare(b.full_name)),
+    [teachers]
+  );
+
+  // Form 1b: Promote Existing Teacher to Administrator
+  const {
+    register: regPromoteAdmin,
+    handleSubmit: handlePromoteAdminSubmit,
+    reset: resetPromoteAdmin,
+    formState: { errors: promoteAdminErrors },
+  } = useForm<PromoteTeacherToAdminInput>({
+    resolver: zodResolver(promoteTeacherToAdminSchema),
+    defaultValues: {
+      teacherId: "",
+      jobTitle: "",
+      sectionScope: "all",
+    },
+  });
+
+  const onPromoteTeacherToAdmin = async (data: PromoteTeacherToAdminInput) => {
+    setIsPromotingAdmin(true);
+    try {
+      const res = await promoteTeacherToAdminAction(data);
+      if (res.error) {
+        toast.error(res.error, { duration: 8000 });
+      } else {
+        const teacherName =
+          promotableTeachers.find((t) => t.id === data.teacherId)?.full_name ?? "Teacher";
+        const scopeLabel =
+          data.sectionScope === "all"
+            ? "School-Wide"
+            : data.sectionScope === "daarul_quran"
+            ? "Daarul-Qur'an Section"
+            : data.sectionScope === "primary"
+            ? "Primary Section"
+            : "Secondary Section";
+        toast.success(
+          `Appointed ${teacherName} as Administrator (${data.jobTitle.trim()} • ${scopeLabel}).`
+        );
+        resetPromoteAdmin({ teacherId: "", jobTitle: "", sectionScope: "all" });
+        router.refresh();
+      }
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to appoint administrator",
+        { duration: 8000 }
+      );
+    } finally {
+      setIsPromotingAdmin(false);
+    }
+  };
 
   // Form 1: Provision Staff / Teacher
   const {
@@ -680,93 +740,113 @@ export function TeacherManager({
                 <UserPlus className="h-4 w-4 text-blue-600" />
                 <span>
                   {selectedRole === "admin"
-                    ? "Provision Administrator"
+                    ? "Appoint Administrator"
                     : "Provision New Teacher"}
                 </span>
               </CardTitle>
               <CardDescription className="text-xs">
                 {selectedRole === "admin"
-                  ? "Create portal administrative credentials with management access."
+                  ? "Select an already-provisioned teacher to promote to Administrator with a job title and section scope."
                   : "Create institutional login credentials for teaching staff."}
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <form onSubmit={handleTeacherSubmit(onProvisionTeacher)} className="space-y-3">
-                {/* Account Role Selector */}
-                <div className="space-y-1">
-                  <Label className="text-[11px] font-semibold">Account Role</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedRole("teacher");
-                        setTeacherValue("role", "teacher");
-                      }}
-                      className={`py-1.5 px-3 rounded-md border text-xs font-semibold cursor-pointer transition-all flex items-center justify-center gap-1.5 ${
-                        selectedRole === "teacher"
-                          ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                          : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
-                      }`}
+            <CardContent className="space-y-3">
+              {/* Account Role Selector */}
+              <div className="space-y-1">
+                <Label className="text-[11px] font-semibold">Account Role</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRole("teacher");
+                      setTeacherValue("role", "teacher");
+                    }}
+                    className={`py-1.5 px-3 rounded-md border text-xs font-semibold cursor-pointer transition-all flex items-center justify-center gap-1.5 ${
+                      selectedRole === "teacher"
+                        ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                        : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                    }`}
+                  >
+                    <span>Teacher</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRole("admin")}
+                    className={`py-1.5 px-3 rounded-md border text-xs font-semibold cursor-pointer transition-all flex items-center justify-center gap-1.5 ${
+                      selectedRole === "admin"
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                        : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                    }`}
+                  >
+                    <span>Administrator</span>
+                  </button>
+                </div>
+              </div>
+
+              {selectedRole === "admin" ? (
+                <form
+                  onSubmit={handlePromoteAdminSubmit(onPromoteTeacherToAdmin)}
+                  className="space-y-3"
+                >
+                  <div className="space-y-1">
+                    <Label htmlFor="admin-teacher-select" className="text-[11px] font-semibold">
+                      Select Provisioned Teacher
+                    </Label>
+                    <select
+                      id="admin-teacher-select"
+                      className="w-full h-8 px-2 text-xs rounded-md border border-input bg-background text-foreground"
+                      disabled={isPromotingAdmin || promotableTeachers.length === 0}
+                      {...regPromoteAdmin("teacherId")}
                     >
-                      <span>Teacher</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedRole("admin");
-                        setTeacherValue("role", "admin");
-                      }}
-                      className={`py-1.5 px-3 rounded-md border text-xs font-semibold cursor-pointer transition-all flex items-center justify-center gap-1.5 ${
-                        selectedRole === "admin"
-                          ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
-                          : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
-                      }`}
-                    >
-                      <span>Administrator</span>
-                    </button>
+                      <option value="">
+                        {promotableTeachers.length === 0
+                          ? "-- No teachers available (provision a teacher first) --"
+                          : "-- Select a Teacher --"}
+                      </option>
+                      {promotableTeachers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.full_name}
+                        </option>
+                      ))}
+                    </select>
+                    {promoteAdminErrors.teacherId && (
+                      <p className="text-[10px] text-red-500">
+                        {promoteAdminErrors.teacherId.message}
+                      </p>
+                    )}
+                    <p className="text-[10px] text-muted-foreground">
+                      Their existing login and teaching assignments will be preserved.
+                    </p>
                   </div>
-                </div>
 
-                <div className="space-y-1">
-                  <Label htmlFor="t-name" className="text-[11px] font-semibold">
-                    Full Name
-                  </Label>
-                  <Input
-                    id="t-name"
-                    placeholder={selectedRole === "admin" ? "e.g. Mal. Ibrahim Danfulani" : "e.g. Ustadh Ahmad Abdullahi"}
-                    className="h-8 text-xs"
-                    disabled={isSubmitting}
-                    {...regTeacher("fullName")}
-                  />
-                  {teacherErrors.fullName && (
-                    <p className="text-[10px] text-red-500">{teacherErrors.fullName.message}</p>
-                  )}
-                </div>
-
-                {selectedRole === "admin" && (
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <Label htmlFor="t-job-title" className="text-[11px] font-semibold">
+                      <Label htmlFor="admin-job-title" className="text-[11px] font-semibold">
                         Job Title
                       </Label>
                       <Input
-                        id="t-job-title"
-                        placeholder="e.g. Vice Principal, Exam Officer"
+                        id="admin-job-title"
+                        placeholder="e.g. Vice Principal, Head of Daarul-Qur'an"
                         className="h-8 text-xs"
-                        disabled={isSubmitting}
-                        {...regTeacher("jobTitle")}
+                        disabled={isPromotingAdmin}
+                        {...regPromoteAdmin("jobTitle")}
                       />
+                      {promoteAdminErrors.jobTitle && (
+                        <p className="text-[10px] text-red-500">
+                          {promoteAdminErrors.jobTitle.message}
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1">
-                      <Label htmlFor="t-scope" className="text-[11px] font-semibold">
+                      <Label htmlFor="admin-scope" className="text-[11px] font-semibold">
                         Admin Scope
                       </Label>
                       <select
-                        id="t-scope"
+                        id="admin-scope"
                         className="w-full h-8 px-2 text-xs rounded-md border border-input bg-background text-foreground"
-                        disabled={isSubmitting}
-                        {...regTeacher("sectionScope")}
+                        disabled={isPromotingAdmin}
+                        {...regPromoteAdmin("sectionScope")}
                       >
                         <option value="all">School-Wide (All Sections)</option>
                         <option value="primary">Primary Section</option>
@@ -775,65 +855,90 @@ export function TeacherManager({
                       </select>
                     </div>
                   </div>
-                )}
 
-                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={isPromotingAdmin || promotableTeachers.length === 0}
+                    className="w-full h-8 text-xs font-semibold text-white cursor-pointer bg-indigo-600 hover:bg-indigo-700"
+                  >
+                    {isPromotingAdmin ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      "Appoint as Administrator"
+                    )}
+                  </Button>
+                </form>
+              ) : (
+                <form onSubmit={handleTeacherSubmit(onProvisionTeacher)} className="space-y-3">
                   <div className="space-y-1">
-                    <Label htmlFor="t-email" className="text-[11px] font-semibold">
-                      Email
+                    <Label htmlFor="t-name" className="text-[11px] font-semibold">
+                      Full Name
                     </Label>
                     <Input
-                      id="t-email"
-                      type="email"
-                      placeholder={selectedRole === "admin" ? "admin@almuminun.edu" : "teacher@almuminun.edu"}
+                      id="t-name"
+                      placeholder="e.g. Ustadh Ahmad Abdullahi"
                       className="h-8 text-xs"
                       disabled={isSubmitting}
-                      {...regTeacher("email")}
+                      {...regTeacher("fullName")}
                     />
-                    {teacherErrors.email && (
-                      <p className="text-[10px] text-red-500">{teacherErrors.email.message}</p>
+                    {teacherErrors.fullName && (
+                      <p className="text-[10px] text-red-500">{teacherErrors.fullName.message}</p>
                     )}
                   </div>
 
-                  <div className="space-y-1">
-                    <Label htmlFor="t-pass" className="text-[11px] font-semibold">
-                      Password
-                    </Label>
-                    <PasswordInput
-                      id="t-pass"
-                      placeholder="Min 8 chars, 1 uppercase, 1 digit"
-                      className="h-8 text-xs"
-                      disabled={isSubmitting}
-                      {...regTeacher("password")}
-                    />
-                    <p className="text-[10px] text-muted-foreground">
-                      At least 8 characters, 1 uppercase letter, and 1 number.
-                    </p>
-                    {teacherErrors.password && (
-                      <p className="text-[10px] text-red-500">{teacherErrors.password.message}</p>
-                    )}
-                  </div>
-                </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="t-email" className="text-[11px] font-semibold">
+                        Email
+                      </Label>
+                      <Input
+                        id="t-email"
+                        type="email"
+                        placeholder="teacher@almuminun.edu"
+                        className="h-8 text-xs"
+                        disabled={isSubmitting}
+                        {...regTeacher("email")}
+                      />
+                      {teacherErrors.email && (
+                        <p className="text-[10px] text-red-500">{teacherErrors.email.message}</p>
+                      )}
+                    </div>
 
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  size="sm"
-                  className={`w-full h-8 text-xs font-semibold text-white cursor-pointer ${
-                    selectedRole === "admin"
-                      ? "bg-indigo-600 hover:bg-indigo-700"
-                      : "bg-blue-600 hover:bg-blue-700"
-                  }`}
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : selectedRole === "admin" ? (
-                    "Provision Administrator Account"
-                  ) : (
-                    "Provision Teacher Account"
-                  )}
-                </Button>
-              </form>
+                    <div className="space-y-1">
+                      <Label htmlFor="t-pass" className="text-[11px] font-semibold">
+                        Password
+                      </Label>
+                      <PasswordInput
+                        id="t-pass"
+                        placeholder="Min 8 chars, 1 uppercase, 1 digit"
+                        className="h-8 text-xs"
+                        disabled={isSubmitting}
+                        {...regTeacher("password")}
+                      />
+                      <p className="text-[10px] text-muted-foreground">
+                        At least 8 characters, 1 uppercase letter, and 1 number.
+                      </p>
+                      {teacherErrors.password && (
+                        <p className="text-[10px] text-red-500">{teacherErrors.password.message}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    size="sm"
+                    className="w-full h-8 text-xs font-semibold text-white cursor-pointer bg-blue-600 hover:bg-blue-700"
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      "Provision Teacher Account"
+                    )}
+                  </Button>
+                </form>
+              )}
             </CardContent>
           </Card>
 

@@ -4,6 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import {
   type StudentReportCalculation,
+  formatPublishedDate,
   toArabicNumerals,
 } from "@/lib/reports/engine";
 import {
@@ -25,6 +26,7 @@ export interface ReportCardSheetProps {
     sessionLabel: string;
     totalStudentsInClass: number;
     nextTermBegins: string | null;
+    publishedAt?: string | null;
   };
   student: StudentReportCalculation;
   pageBreakAfter?: boolean;
@@ -568,11 +570,11 @@ export function ReportCardSheet({
               </p>
             </div>
 
-            {/* Date / Center Block */}
+            {/* Date / Center Block (Published date only; blank if unpublished) */}
             <div className="text-center space-y-1 print:space-y-0.5">
               <div className="border-b border-slate-800 h-7 print:h-5 mx-auto w-4/5 flex items-end justify-center pb-0.5">
                 <span className="text-[9px] font-mono text-slate-700">
-                  {new Date().toLocaleDateString("en-GB")}
+                  {formatPublishedDate(classInfo.publishedAt)}
                 </span>
               </div>
               <p className="font-bold uppercase text-slate-800">DATE</p>

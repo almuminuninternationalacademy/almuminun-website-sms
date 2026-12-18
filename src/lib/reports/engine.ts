@@ -95,6 +95,22 @@ export function formatOrdinalRank(rank: number): string {
 }
 
 /**
+ * Formats a term publication timestamp as DD/MM/YYYY in Africa/Lagos timezone.
+ * Returns an empty string when the term has not been published yet.
+ */
+export function formatPublishedDate(publishedAt: string | null | undefined): string {
+  if (!publishedAt) return "";
+  const d = new Date(publishedAt);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Lagos",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(d);
+}
+
+/**
  * Official Arabic subject translations locked from physical Al-Muminun report sheets
  */
 export const OFFICIAL_SUBJECT_ARABIC: Record<string, string> = {
@@ -231,6 +247,7 @@ export interface ClassReportCardsCalculation {
   sessionLabel: string;
   totalStudentsInClass: number;
   nextTermBegins: string | null;
+  publishedAt?: string | null;
   students: StudentReportCalculation[];
 }
 
@@ -263,6 +280,7 @@ export function computeClassReportCards(
     termName: string;
     sessionLabel: string;
     nextTermBegins: string | null;
+    publishedAt?: string | null;
   },
   rawStudents: RawStudentInput[]
 ): ClassReportCardsCalculation {
@@ -361,6 +379,7 @@ export function computeClassReportCards(
     sessionLabel: classInfo.sessionLabel,
     totalStudentsInClass: rawStudents.length,
     nextTermBegins: classInfo.nextTermBegins,
+    publishedAt: classInfo.publishedAt ?? null,
     students: rankedStudents,
   };
 }
