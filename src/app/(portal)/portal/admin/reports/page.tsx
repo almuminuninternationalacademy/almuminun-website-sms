@@ -9,6 +9,12 @@ import {
   type ClassSubjectAssignmentItem,
 } from "@/components/admin/remarks-review-manager";
 import { TermPublishingCard } from "@/components/admin/term-publishing-card";
+import { getClassReportCardsData } from "@/lib/reports/actions";
+import {
+  buildClassBroadsheet,
+  type BroadsheetPerformanceSummary,
+  type ClassBroadsheetData,
+} from "@/lib/reports/broadsheet";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -18,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ classId?: string }>;
+  searchParams: Promise<{ classId?: string; drafts?: string }>;
 }
 
 export default async function AdminReportsPage({ searchParams }: PageProps) {
@@ -152,12 +158,41 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
   // 6. Query active students in class
   const rawStudents = await fetchActiveStudentsForClass(supabase, selectedClass.id);
 
-  // 7. Query existing remarks
-  const { data: rawRemarks } = await supabase
-    .from("class_term_remarks")
-    .select("student_id, form_teacher_remark, admin_comment")
-    .eq("class_id", selectedClass.id)
-    .eq("term_id", currentTerm.id);
+  // 7. Query existing remarks & class broadsheet data (strictly submitted-only unless `?drafts=1`)
+  const includeDrafts = params.drafts === "1";
+  const [{ data: rawRemarks }, broadsheetResult] = await Promise.all([
+    supabase
+      .from("class_term_remarks")
+      .select("student_id, form_teacher_remark, admin_comment")
+      .eq("class_id", selectedClass.id)
+      .eq("term_id", currentTerm.id),
+    getClassReportCardsData(selectedClass.id, currentTerm.id, { includeDrafts })
+      .then((calc) => ({
+        data: calc ? buildClassBroadsheet(calc, { includesDrafts: includeDrafts }) : null,
+        error: null as string | null,
+      }))
+      .catch((err: unknown) => ({
+        data: null as ClassBroadsheetData | null,
+        error: err instanceof Error ? err.message : "Failed to load class broadsheet.",
+      })),
+  ]);
+
+  const broadsheet = broadsheetResult.data;
+  const broadsheetError = broadsheetResult.error;
+
+  const perfByStudentId = new Map<string, BroadsheetPerformanceSummary>();
+  for (const r of broadsheet?.rows ?? []) {
+    perfByStudentId.set(r.studentId, {
+      enrolledSubjectCount: r.enrolledSubjectCount,
+      totalObtained: r.totalObtained,
+      totalObtainable: r.totalObtainable,
+      percentage: r.percentage,
+      grade: r.grade,
+      remark: r.remark,
+      positionOrdinal: r.positionOrdinal,
+      rank: r.rank,
+    });
+  }
 
   const remarksMap = new Map<string, { ft: string | null; admin: string | null }>();
   (rawRemarks ?? []).forEach((r) => {
@@ -173,7 +208,15 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     full_name: s.full_name,
     form_teacher_remark: remarksMap.get(s.id)?.ft ?? null,
     admin_comment: remarksMap.get(s.id)?.admin ?? null,
+    performanceSummary: perfByStudentId.get(s.id),
   }));
+
+  const broadsheetFullViewHref = `/portal/admin/reports/${selectedClass.id}/broadsheet${
+    includeDrafts ? "?drafts=1" : ""
+  }`;
+  const broadsheetDraftToggleHref = includeDrafts
+    ? `?classId=${selectedClass.id}`
+    : `?classId=${selectedClass.id}&drafts=1`;
 
   const sessionLabel = (currentTerm.sessions as { label: string } | null)?.label ?? "Current Session";
   const sectionHeadTitle =
@@ -305,6 +348,10 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
         sectionHeadTitle={sectionHeadTitle}
         assignments={assignments}
         students={students}
+        broadsheet={broadsheet}
+        broadsheetFullViewHref={broadsheetFullViewHref}
+        broadsheetDraftToggleHref={broadsheetDraftToggleHref}
+        broadsheetError={broadsheetError}
       />
     </div>
   );

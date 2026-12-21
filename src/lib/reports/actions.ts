@@ -142,8 +142,10 @@ export async function unpublishTermAction(input: UnpublishTermInput): Promise<Re
  */
 export async function getClassReportCardsData(
   classId: string,
-  termId: string
+  termId: string,
+  options?: { includeDrafts?: boolean }
 ): Promise<ClassReportCardsCalculation | null> {
+  const includeDrafts = options?.includeDrafts === true;
   const supabase = await createClient();
 
   // 1. Fetch Class and Session
@@ -465,9 +467,10 @@ export async function getClassReportCardsData(
       const key = `${s.id}:${ss.id}`;
       // Only explicitly enrolled (is_active = true) teacher-assigned subjects count
       const isActiveEnrollment = enrollmentMap.get(key) === true;
-      // Only submitted assignments (is_submitted = true) may contribute scores; drafts stay blank (-)
+      // Only submitted assignments (is_submitted = true) may contribute scores on official reports;
+      // drafts are included ONLY when the broadsheet draft-preview toggle is explicitly enabled.
       const isSubmitted = submittedSubjectIds.has(ss.id);
-      const score = isSubmitted ? scoresMap.get(key) : undefined;
+      const score = isSubmitted || includeDrafts ? scoresMap.get(key) : undefined;
 
       return {
         sectionSubjectId: ss.id,
@@ -519,7 +522,8 @@ export async function getClassReportCardsData(
       publishedAt,
       signatures,
     },
-    rawStudentInputs
+    rawStudentInputs,
+    { includeDrafts }
   );
 }
 

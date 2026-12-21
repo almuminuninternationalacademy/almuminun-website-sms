@@ -14,6 +14,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { saveFormTeacherRemarkAction } from "@/lib/teacher/actions";
+import { ClassBroadsheetTable } from "@/components/reports/class-broadsheet-table";
+import type {
+  BroadsheetPerformanceSummary,
+  ClassBroadsheetData,
+} from "@/lib/reports/broadsheet";
+import { FORM_MASTER_REMARK_TEMPLATES } from "@/lib/reports/remark-templates";
 
 export interface StudentRemarkItem {
   student_id: string;
@@ -21,6 +27,7 @@ export interface StudentRemarkItem {
   full_name: string;
   form_teacher_remark: string | null;
   admin_comment: string | null;
+  performanceSummary?: BroadsheetPerformanceSummary;
 }
 
 interface RemarksManagerProps {
@@ -32,15 +39,11 @@ interface RemarksManagerProps {
   sessionLabel: string;
   isPublished: boolean;
   students: StudentRemarkItem[];
+  broadsheet?: ClassBroadsheetData | null;
+  broadsheetFullViewHref?: string;
+  broadsheetDraftToggleHref?: string;
+  broadsheetError?: string | null;
 }
-
-const QUICK_REMARKS = [
-  "An obedient and hardworking student who demonstrates consistent effort.",
-  "Shows impressive intellectual curiosity, commendable character, and good conduct.",
-  "Pleasant and attentive; with greater focus on revisions, results will soar.",
-  "Needs to apply greater diligence and active participation in class discussions.",
-  "A quiet, polite pupil who would benefit from more regular home study.",
-];
 
 export function RemarksManager({
   classId,
@@ -51,6 +54,10 @@ export function RemarksManager({
   sessionLabel,
   isPublished,
   students,
+  broadsheet = null,
+  broadsheetFullViewHref,
+  broadsheetDraftToggleHref,
+  broadsheetError = null,
 }: RemarksManagerProps) {
   const router = useRouter();
 
@@ -64,18 +71,28 @@ export function RemarksManager({
   });
 
   const [savingStudentId, setSavingStudentId] = React.useState<string | null>(null);
+  const [highlightedStudentId, setHighlightedStudentId] = React.useState<string | null>(null);
 
   const handleRemarkChange = (studentId: string, text: string) => {
     if (isPublished) return;
     setRemarksMap((prev) => ({ ...prev, [studentId]: text }));
   };
 
+  /** Replaces the remark textarea with the selected template. */
   const handleQuickInsert = (studentId: string, suggestion: string) => {
     if (isPublished) return;
-    setRemarksMap((prev) => {
-      const current = prev[studentId] ? `${prev[studentId]} ` : "";
-      return { ...prev, [studentId]: `${current}${suggestion}`.trim() };
-    });
+    setRemarksMap((prev) => ({ ...prev, [studentId]: suggestion }));
+  };
+
+  const handleSelectFromBroadsheet = (studentId: string) => {
+    setHighlightedStudentId(studentId);
+    const el = document.getElementById(`fm-remark-card-${studentId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    window.setTimeout(() => {
+      setHighlightedStudentId((prev) => (prev === studentId ? null : prev));
+    }, 2000);
   };
 
   const handleSaveIndividual = async (studentId: string, studentName: string) => {
@@ -101,6 +118,21 @@ export function RemarksManager({
 
   return (
     <div className="space-y-6">
+      {/* Class Performance Broadsheet (collapsible, submitted-only by default) */}
+      {broadsheetError ? (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+          <strong>Broadsheet unavailable:</strong> {broadsheetError}
+        </div>
+      ) : broadsheet ? (
+        <ClassBroadsheetTable
+          data={broadsheet}
+          defaultExpanded={false}
+          fullViewHref={broadsheetFullViewHref}
+          draftToggleHref={broadsheetDraftToggleHref}
+          onSelectStudent={handleSelectFromBroadsheet}
+        />
+      ) : null}
+
       <Card className="border-border/70 shadow-xs">
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -144,10 +176,10 @@ export function RemarksManager({
           <div className="p-3 rounded-lg bg-muted/40 border border-border/60 text-xs space-y-1.5">
             <span className="font-semibold text-muted-foreground flex items-center gap-1 text-[11px]">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              Quick Form Master Remark Templates (Click student field to paste):
+              Quick Form Master Remark Templates (Click a template under any student to replace):
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
-              {QUICK_REMARKS.map((q, idx) => (
+              {FORM_MASTER_REMARK_TEMPLATES.map((q, idx) => (
                 <span
                   key={idx}
                   className="px-2 py-0.5 rounded-full text-[10px] bg-background border border-border/70 text-muted-foreground line-clamp-1 max-w-xs cursor-default"
@@ -168,19 +200,34 @@ export function RemarksManager({
             <div className="space-y-3">
               {students.map((student, idx) => {
                 const isStudentSaving = savingStudentId === student.student_id;
+                const perf = student.performanceSummary;
+                const isHighlighted = highlightedStudentId === student.student_id;
 
                 return (
                   <div
                     key={student.student_id}
-                    className="p-3.5 rounded-lg border border-border/70 bg-card hover:border-border transition-colors space-y-2.5"
+                    id={`fm-remark-card-${student.student_id}`}
+                    className={`p-3.5 rounded-lg border bg-card transition-colors space-y-2.5 ${
+                      isHighlighted
+                        ? "border-emerald-500 ring-2 ring-emerald-500/30"
+                        : "border-border/70 hover:border-border"
+                    }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-semibold text-muted-foreground w-6">#{idx + 1}</span>
                         <span className="text-xs font-bold text-foreground">{student.full_name}</span>
                         <Badge variant="outline" className="text-[10px] font-mono text-blue-600 dark:text-blue-300">
                           {student.admission_number}
                         </Badge>
+                        {perf && (
+                          <Badge
+                            variant="secondary"
+                            className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {perf.totalObtained}/{perf.totalObtainable} • {perf.percentage}% ({perf.grade}) • {perf.positionOrdinal}
+                          </Badge>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -214,13 +261,13 @@ export function RemarksManager({
                     {/* Quick suggestion inserters for this student */}
                     {!isPublished && (
                       <div className="flex items-center gap-1 flex-wrap pt-0.5">
-                        <span className="text-[10px] text-muted-foreground mr-1">Insert template:</span>
-                        {QUICK_REMARKS.map((q, qIdx) => (
+                        <span className="text-[10px] text-muted-foreground mr-1">Replace with:</span>
+                        {FORM_MASTER_REMARK_TEMPLATES.map((q, qIdx) => (
                           <button
                             key={qIdx}
                             type="button"
                             onClick={() => handleQuickInsert(student.student_id, q)}
-                            className="text-[10px] text-blue-600 hover:underline px-1 py-0.5 rounded hover:bg-blue-500/10 cursor-pointer"
+                            className="text-[10px] text-blue-600 hover:underline px-1.5 py-0.5 rounded hover:bg-blue-500/10 cursor-pointer"
                           >
                             Template {qIdx + 1}
                           </button>

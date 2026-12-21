@@ -16,8 +16,20 @@ import {
   Check,
   Printer,
   ExternalLink,
+  Sparkles,
 } from "lucide-react";
 import { saveAdminCommentAction, reopenSubjectAssignmentAction } from "@/lib/teacher/actions";
+import { ClassBroadsheetTable } from "@/components/reports/class-broadsheet-table";
+import type {
+  BroadsheetPerformanceSummary,
+  ClassBroadsheetData,
+} from "@/lib/reports/broadsheet";
+import {
+  ADMIN_REMARK_TEMPLATES_BY_GRADE,
+  GRADE_BAND_LABELS,
+  getSuggestedAdminTemplates,
+} from "@/lib/reports/remark-templates";
+import type { GradeInfo } from "@/lib/reports/engine";
 
 export interface StudentReviewItem {
   student_id: string;
@@ -25,6 +37,7 @@ export interface StudentReviewItem {
   full_name: string;
   form_teacher_remark: string | null;
   admin_comment: string | null;
+  performanceSummary?: BroadsheetPerformanceSummary;
 }
 
 export interface ClassSubjectAssignmentItem {
@@ -49,7 +62,13 @@ interface RemarksReviewManagerProps {
   sectionHeadTitle: string; // e.g. "Head of Primary's Comment" or "Principal's Comment"
   assignments: ClassSubjectAssignmentItem[];
   students: StudentReviewItem[];
+  broadsheet?: ClassBroadsheetData | null;
+  broadsheetFullViewHref?: string;
+  broadsheetDraftToggleHref?: string;
+  broadsheetError?: string | null;
 }
+
+const ALL_GRADE_BANDS: readonly GradeInfo["grade"][] = ["A", "B", "C", "D", "E", "F"];
 
 export function RemarksReviewManager({
   classId,
@@ -63,6 +82,10 @@ export function RemarksReviewManager({
   sectionHeadTitle,
   assignments,
   students,
+  broadsheet = null,
+  broadsheetFullViewHref,
+  broadsheetDraftToggleHref,
+  broadsheetError = null,
 }: RemarksReviewManagerProps) {
   const router = useRouter();
 
@@ -77,10 +100,29 @@ export function RemarksReviewManager({
 
   const [savingStudentId, setSavingStudentId] = React.useState<string | null>(null);
   const [reopeningAssignmentId, setReopeningAssignmentId] = React.useState<string | null>(null);
+  const [showAllBandsFor, setShowAllBandsFor] = React.useState<Record<string, boolean>>({});
+  const [highlightedStudentId, setHighlightedStudentId] = React.useState<string | null>(null);
 
   const handleCommentChange = (studentId: string, text: string) => {
     if (isPublished) return;
     setCommentsMap((prev) => ({ ...prev, [studentId]: text }));
+  };
+
+  /** Replaces the student's comment textarea with the chosen academic template. */
+  const handleReplaceWithTemplate = (studentId: string, template: string) => {
+    if (isPublished) return;
+    setCommentsMap((prev) => ({ ...prev, [studentId]: template }));
+  };
+
+  const handleSelectFromBroadsheet = (studentId: string) => {
+    setHighlightedStudentId(studentId);
+    const el = document.getElementById(`admin-comment-card-${studentId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    window.setTimeout(() => {
+      setHighlightedStudentId((prev) => (prev === studentId ? null : prev));
+    }, 2000);
   };
 
   const handleSaveComment = async (studentId: string, studentName: string) => {
@@ -124,6 +166,21 @@ export function RemarksReviewManager({
 
   return (
     <div className="space-y-6">
+      {/* Class Performance Broadsheet (collapsible, submitted-only by default) */}
+      {broadsheetError ? (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+          <strong>Broadsheet unavailable:</strong> {broadsheetError}
+        </div>
+      ) : broadsheet ? (
+        <ClassBroadsheetTable
+          data={broadsheet}
+          defaultExpanded={false}
+          fullViewHref={broadsheetFullViewHref}
+          draftToggleHref={broadsheetDraftToggleHref}
+          onSelectStudent={handleSelectFromBroadsheet}
+        />
+      ) : null}
+
       {/* Overview Card */}
       <Card className="border-border/70 shadow-xs">
         <CardHeader className="pb-3">
@@ -228,19 +285,36 @@ export function RemarksReviewManager({
             ) : (
               students.map((student, idx) => {
                 const isSaving = savingStudentId === student.student_id;
+                const perf = student.performanceSummary;
+                const suggested = perf ? getSuggestedAdminTemplates(perf.percentage) : null;
+                const showAllBands = Boolean(showAllBandsFor[student.student_id]);
+                const isHighlighted = highlightedStudentId === student.student_id;
 
                 return (
                   <div
                     key={student.student_id}
-                    className="p-3.5 rounded-lg border border-border/70 bg-card space-y-3"
+                    id={`admin-comment-card-${student.student_id}`}
+                    className={`p-3.5 rounded-lg border bg-card space-y-3 transition-colors ${
+                      isHighlighted
+                        ? "border-blue-500 ring-2 ring-blue-500/30"
+                        : "border-border/70"
+                    }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-semibold text-muted-foreground">#{idx + 1}</span>
                         <span className="text-xs font-bold">{student.full_name}</span>
                         <Badge variant="outline" className="text-[10px] font-mono text-blue-600 dark:text-blue-300">
                           {student.admission_number}
                         </Badge>
+                        {perf && (
+                          <Badge
+                            variant="secondary"
+                            className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                          >
+                            {perf.totalObtained}/{perf.totalObtainable} • {perf.percentage}% ({perf.grade}) • {perf.positionOrdinal}
+                          </Badge>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -286,8 +360,8 @@ export function RemarksReviewManager({
                     </div>
 
                     {/* Section Head Admin Comment */}
-                    <div>
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
                         {sectionHeadTitle}:
                       </label>
                       <textarea
@@ -298,6 +372,75 @@ export function RemarksReviewManager({
                         placeholder={`Official ${sectionHeadTitle} on term performance and promotion readiness...`}
                         className="w-full text-xs rounded-md border border-input bg-background p-2.5 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-75 disabled:cursor-not-allowed resize-y"
                       />
+
+                      {/* Performance-based remark template suggestions (replaces textarea on click) */}
+                      {!isPublished && (
+                        <div className="space-y-1.5 pt-0.5">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
+                              <Sparkles className="h-3 w-3 text-amber-500" />
+                              {suggested
+                                ? `Suggested for ${suggested.bandLabel}${broadsheet?.includesDrafts ? " (draft preview)" : ""} — click to replace:`
+                                : "Academic Remark Templates — click to replace:"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setShowAllBandsFor((prev) => ({
+                                  ...prev,
+                                  [student.student_id]: !prev[student.student_id],
+                                }))
+                              }
+                              className="text-[10px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                            >
+                              {showAllBands ? "Hide other bands" : "All bands"}
+                            </button>
+                          </div>
+
+                          {suggested && !showAllBands && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {suggested.templates.map((tpl, tIdx) => (
+                                <button
+                                  key={tIdx}
+                                  type="button"
+                                  onClick={() =>
+                                    handleReplaceWithTemplate(student.student_id, tpl)
+                                  }
+                                  className="text-left text-[10.5px] leading-snug px-2.5 py-1 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/30 text-blue-900 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
+                                >
+                                  {tpl}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          {(showAllBands || !suggested) && (
+                            <div className="space-y-1.5 rounded-md border border-border/60 bg-muted/30 p-2">
+                              {ALL_GRADE_BANDS.map((band) => (
+                                <div key={band} className="space-y-1">
+                                  <span className="text-[10px] font-bold text-muted-foreground">
+                                    {GRADE_BAND_LABELS[band]}
+                                  </span>
+                                  <div className="flex flex-wrap gap-1">
+                                    {ADMIN_REMARK_TEMPLATES_BY_GRADE[band].map((tpl, tIdx) => (
+                                      <button
+                                        key={tIdx}
+                                        type="button"
+                                        onClick={() =>
+                                          handleReplaceWithTemplate(student.student_id, tpl)
+                                        }
+                                        className="text-left text-[10px] leading-snug px-2 py-0.5 rounded border border-border bg-background hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:border-blue-300 transition-colors cursor-pointer"
+                                      >
+                                        {tpl}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

@@ -236,6 +236,7 @@ export interface StudentReportCalculation {
     obtained: number | null;
     gradeInfo: GradeInfo | null;
     remark: string | null;
+    isSubmitted?: boolean;
   }[];
 }
 
@@ -285,8 +286,10 @@ export function computeClassReportCards(
     publishedAt?: string | null;
     signatures?: ResolvedReportSignatures;
   },
-  rawStudents: RawStudentInput[]
+  rawStudents: RawStudentInput[],
+  options?: { includeDrafts?: boolean }
 ): ClassReportCardsCalculation {
+  const includeDrafts = options?.includeDrafts === true;
   // First pass: Calculate individual student totals & percentages
   const intermediate = rawStudents.map((raw) => {
     // Only include active enrollments
@@ -296,15 +299,17 @@ export function computeClassReportCards(
 
     let totalObtained = 0;
     const processedSubjects = activeSubjects.map((sub) => {
-      // Unsubmitted (draft) subject scores must never render on report cards or affect totals/rankings
+      // Unsubmitted (draft) subject scores must never render on official report cards or affect totals/rankings
+      // unless explicitly requested for broadsheet draft preview.
       const isSubmitted = sub.isSubmitted !== false;
-      const ca1 = isSubmitted ? (sub.ca1 ?? null) : null;
-      const ca2 = isSubmitted ? (sub.ca2 ?? null) : null;
+      const allowScore = isSubmitted || includeDrafts;
+      const ca1 = allowScore ? (sub.ca1 ?? null) : null;
+      const ca2 = allowScore ? (sub.ca2 ?? null) : null;
       const caTotal = ca1 !== null || ca2 !== null ? (ca1 ?? 0) + (ca2 ?? 0) : null;
-      const exam = isSubmitted ? (sub.exam ?? null) : null;
+      const exam = allowScore ? (sub.exam ?? null) : null;
 
-      // Subject total (computed only once submitted AND CA1, CA2, and Exam are all entered)
-      const hasAllComponents = isSubmitted && ca1 !== null && ca2 !== null && exam !== null;
+      // Subject total (computed only once allowed AND CA1, CA2, and Exam are all entered)
+      const hasAllComponents = allowScore && ca1 !== null && ca2 !== null && exam !== null;
       const obtained = hasAllComponents
         ? (sub.total !== null ? sub.total : ca1 + ca2 + exam)
         : null;
@@ -331,6 +336,7 @@ export function computeClassReportCards(
         obtained,
         gradeInfo,
         remark: gradeInfo?.remark ?? null,
+        isSubmitted,
       };
     });
 

@@ -190,14 +190,14 @@ test("Report card DATE shows published date only and stays blank when unpublishe
 
   const unpublished = computeClassReportCards({ ...baseInput, publishedAt: null }, studentRaw);
   const unpubHtml = generateReportCardHtml({ classInfo: unpublished, student: unpublished.students[0] });
-  assert.ok(unpubHtml.includes('<span style="font-family: monospace; font-size: 8.5px;"></span>'));
+  assert.ok(unpubHtml.includes('<span style="font-family: monospace; font-size: 9px; font-weight: 600; color: #1e293b;"></span>'));
 
   const published = computeClassReportCards(
     { ...baseInput, publishedAt: "2026-12-18T14:30:00Z" },
     studentRaw
   );
   const pubHtml = generateReportCardHtml({ classInfo: published, student: published.students[0] });
-  assert.ok(pubHtml.includes('<span style="font-family: monospace; font-size: 8.5px;">18/12/2026</span>'));
+  assert.ok(pubHtml.includes('<span style="font-family: monospace; font-size: 9px; font-weight: 600; color: #1e293b;">18/12/2026</span>'));
 });
 
 console.log(`\nAll ${passed} Migration 027 unit & contract tests passed.`);

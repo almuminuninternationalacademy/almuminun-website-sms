@@ -3,6 +3,12 @@ import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { fetchActiveStudentsForClass } from "@/lib/students/active-query";
 import { RemarksManager, type StudentRemarkItem } from "@/components/teacher/remarks-manager";
+import { getClassReportCardsData } from "@/lib/reports/actions";
+import {
+  buildClassBroadsheet,
+  type BroadsheetPerformanceSummary,
+  type ClassBroadsheetData,
+} from "@/lib/reports/broadsheet";
 import { Card } from "@/components/ui/card";
 import { ShieldAlert } from "lucide-react";
 
@@ -12,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ classId?: string }>;
+  searchParams: Promise<{ classId?: string; drafts?: string }>;
 }
 
 export default async function TeacherRemarksPage({ searchParams }: PageProps) {
@@ -106,12 +112,47 @@ export default async function TeacherRemarksPage({ searchParams }: PageProps) {
   // 5. Query active students in class
   const students = await fetchActiveStudentsForClass(supabase, classId);
 
-  // 6. Query existing remarks
-  const { data: remarksRows } = await supabase
-    .from("class_term_remarks")
-    .select("student_id, form_teacher_remark, admin_comment")
-    .eq("class_id", classId)
-    .eq("term_id", currentTerm.id);
+  // 6. Query existing remarks & class broadsheet data (submitted-only by default)
+  const includeDrafts = params.drafts === "1";
+  const [{ data: remarksRows }, { data: cts }, broadsheetResult] = await Promise.all([
+    supabase
+      .from("class_term_remarks")
+      .select("student_id, form_teacher_remark, admin_comment")
+      .eq("class_id", classId)
+      .eq("term_id", currentTerm.id),
+    supabase
+      .from("class_term_status")
+      .select("status")
+      .eq("class_id", classId)
+      .eq("term_id", currentTerm.id)
+      .maybeSingle(),
+    getClassReportCardsData(classId, currentTerm.id, { includeDrafts })
+      .then((calc) => ({
+        data: calc ? buildClassBroadsheet(calc, { includesDrafts: includeDrafts }) : null,
+        error: null as string | null,
+      }))
+      .catch((err: unknown) => ({
+        data: null as ClassBroadsheetData | null,
+        error: err instanceof Error ? err.message : "Failed to load class broadsheet.",
+      })),
+  ]);
+
+  const broadsheet = broadsheetResult.data;
+  const broadsheetError = broadsheetResult.error;
+
+  const perfByStudentId = new Map<string, BroadsheetPerformanceSummary>();
+  for (const r of broadsheet?.rows ?? []) {
+    perfByStudentId.set(r.studentId, {
+      enrolledSubjectCount: r.enrolledSubjectCount,
+      totalObtained: r.totalObtained,
+      totalObtainable: r.totalObtainable,
+      percentage: r.percentage,
+      grade: r.grade,
+      remark: r.remark,
+      positionOrdinal: r.positionOrdinal,
+      rank: r.rank,
+    });
+  }
 
   const remarksMap = new Map<string, { ft: string | null; admin: string | null }>();
   (remarksRows ?? []).forEach((r) => {
@@ -121,14 +162,6 @@ export default async function TeacherRemarksPage({ searchParams }: PageProps) {
     });
   });
 
-  // 7. Check publish status
-  const { data: cts } = await supabase
-    .from("class_term_status")
-    .select("status")
-    .eq("class_id", classId)
-    .eq("term_id", currentTerm.id)
-    .maybeSingle();
-
   const isPublished = cts?.status === "published";
 
   const studentList: StudentRemarkItem[] = (students ?? []).map((s) => ({
@@ -137,7 +170,15 @@ export default async function TeacherRemarksPage({ searchParams }: PageProps) {
     full_name: s.full_name,
     form_teacher_remark: remarksMap.get(s.id)?.ft ?? null,
     admin_comment: remarksMap.get(s.id)?.admin ?? null,
+    performanceSummary: perfByStudentId.get(s.id),
   }));
+
+  const broadsheetFullViewHref = `/portal/teacher/broadsheet?classId=${classId}${
+    includeDrafts ? "&drafts=1" : ""
+  }`;
+  const broadsheetDraftToggleHref = includeDrafts
+    ? `?classId=${classId}`
+    : `?classId=${classId}&drafts=1`;
 
   const sessionLabel = (currentTerm.sessions as { label: string } | null)?.label ?? "Current Session";
 
@@ -159,6 +200,10 @@ export default async function TeacherRemarksPage({ searchParams }: PageProps) {
         sessionLabel={sessionLabel}
         isPublished={isPublished}
         students={studentList}
+        broadsheet={broadsheet}
+        broadsheetFullViewHref={broadsheetFullViewHref}
+        broadsheetDraftToggleHref={broadsheetDraftToggleHref}
+        broadsheetError={broadsheetError}
       />
     </div>
   );
