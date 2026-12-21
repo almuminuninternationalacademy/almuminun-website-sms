@@ -43,6 +43,7 @@ export default async function StudentReportCardPrintPage({ params }: PageProps) 
     academicSection: data.classInfo.academicSection,
     nextTermBegins: data.classInfo.nextTermBegins,
     students: [data.student],
+    signatures: data.classInfo.signatures,
   });
 
   const pdfDocumentTitle = buildStudentReportFilename({

@@ -31,6 +31,7 @@ import type {
   HifzRating,
   HifzTermRecordView,
 } from "@/lib/daarul-quran/hifz";
+import { resolveReportSignaturesForClass } from "@/lib/reports/signatures.server";
 
 export interface ReportActionResult {
   success: boolean;
@@ -200,6 +201,14 @@ export async function getClassReportCardsData(
     .maybeSingle();
 
   const publishedAt = cts?.status === "published" ? (cts.published_at ?? null) : null;
+  const isPublished = cts?.status === "published";
+
+  const signatures = await resolveReportSignaturesForClass({
+    academicSection: cls.academic_section,
+    isPublished,
+    publishedAt,
+    termEndsOn: term.ends_on ?? null,
+  });
 
   // 4. Fetch Students in Class:
   //    - For CURRENT unpublished term: active students ONLY (via active_students view).
@@ -272,6 +281,7 @@ export async function getClassReportCardsData(
       totalStudentsInClass: 0,
       nextTermBegins: schoolWideNextTermBegins ?? cts?.next_term_begins ?? null,
       publishedAt,
+      signatures,
       students: [],
     };
   }
@@ -507,6 +517,7 @@ export async function getClassReportCardsData(
       sessionLabel: (cls.sessions as { label: string } | null)?.label ?? "",
       nextTermBegins: schoolWideNextTermBegins ?? cts?.next_term_begins ?? null,
       publishedAt,
+      signatures,
     },
     rawStudentInputs
   );
@@ -537,6 +548,7 @@ export async function getStudentReportCardData(
       totalStudentsInClass: classCards.totalStudentsInClass,
       nextTermBegins: classCards.nextTermBegins,
       publishedAt: classCards.publishedAt ?? null,
+      signatures: classCards.signatures,
     },
     student,
   };

@@ -7,6 +7,7 @@
  */
 
 import type { HifzTermRecordView } from "@/lib/daarul-quran/hifz";
+import type { ResolvedReportSignatures } from "@/lib/reports/signatures";
 
 export interface GradeInfo {
   grade: "A" | "B" | "C" | "D" | "E" | "F";
@@ -248,6 +249,7 @@ export interface ClassReportCardsCalculation {
   totalStudentsInClass: number;
   nextTermBegins: string | null;
   publishedAt?: string | null;
+  signatures?: ResolvedReportSignatures;
   students: StudentReportCalculation[];
 }
 
@@ -281,6 +283,7 @@ export function computeClassReportCards(
     sessionLabel: string;
     nextTermBegins: string | null;
     publishedAt?: string | null;
+    signatures?: ResolvedReportSignatures;
   },
   rawStudents: RawStudentInput[]
 ): ClassReportCardsCalculation {
@@ -380,6 +383,7 @@ export function computeClassReportCards(
     totalStudentsInClass: rawStudents.length,
     nextTermBegins: classInfo.nextTermBegins,
     publishedAt: classInfo.publishedAt ?? null,
+    signatures: classInfo.signatures,
     students: rankedStudents,
   };
 }

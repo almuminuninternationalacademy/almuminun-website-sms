@@ -43,6 +43,7 @@ export default async function BatchReportCardsPrintPage({ params }: PageProps) {
     academicSection: reportData.academicSection,
     nextTermBegins: reportData.nextTermBegins,
     students: reportData.students,
+    signatures: reportData.signatures,
   });
 
   const pdfDocumentTitle = buildClassReportFilename({

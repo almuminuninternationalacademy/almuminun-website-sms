@@ -13,6 +13,10 @@ import {
   DEFAULT_SCHOOL_IDENTITY,
   type CanonicalSchoolIdentity,
 } from "@/lib/settings/school-identity";
+import {
+  STAMP_MANIFEST,
+  type ResolvedReportSignatures,
+} from "@/lib/reports/signatures";
 
 export function escapePdfHtml(value: string): string {
   return value
@@ -65,6 +69,7 @@ export interface ReportCardTemplateProps {
     totalStudentsInClass: number;
     nextTermBegins: string | null;
     publishedAt?: string | null;
+    signatures?: ResolvedReportSignatures;
   };
   student: StudentReportCalculation;
   schoolIdentity?: CanonicalSchoolIdentity;
@@ -208,18 +213,22 @@ export function generateReportCardHtml({
       const arExam = sub.exam !== null ? toArabicNumerals(sub.exam) : "-";
       const arCa = sub.caTotal !== null ? toArabicNumerals(sub.caTotal) : "-";
 
+      const isCompact = student.subjects.length >= 16;
+      const cellPad = isCompact ? "2px 4px" : "3px 4px";
+      const namePad = isCompact ? "2px 5px" : "3px 5px";
+
       return `
         <tr style="background-color: ${bg};">
-          <td style="padding: 3px 5px; font-weight: 700; text-align: left; text-transform: uppercase; border: 1px solid #94a3b8;">${sub.subjectName}</td>
-          <td style="padding: 3px 4px; text-align: center; font-family: monospace; border: 1px solid #94a3b8;">${caText}</td>
-          <td style="padding: 3px 4px; text-align: center; font-family: monospace; border: 1px solid #94a3b8;">${examText}</td>
-          <td style="padding: 3px 4px; text-align: center; font-family: monospace; color: #64748b; border: 1px solid #94a3b8;">100</td>
-          <td style="padding: 3px 4px; text-align: center; font-family: monospace; font-weight: 900; color: #1e3a8a; background-color: #eff6ff; border: 1px solid #94a3b8;">${totalText}</td>
-          <td style="padding: 3px 4px; text-align: center; font-weight: 700; font-size: 8.5px; border: 1px solid #94a3b8;">${remarkText}</td>
-          <td style="padding: 3px 4px; text-align: center; font-family: 'Amiri', serif; font-weight: 700; color: #1e3a8a; background-color: #eff6ff; border: 1px solid #94a3b8;">${arTotal}</td>
-          <td style="padding: 3px 4px; text-align: center; font-family: 'Amiri', serif; border: 1px solid #94a3b8;">${arExam}</td>
-          <td style="padding: 3px 4px; text-align: center; font-family: 'Amiri', serif; border: 1px solid #94a3b8;">${arCa}</td>
-          <td dir="rtl" style="padding: 3px 5px; text-align: right; font-family: 'Amiri', serif; font-weight: 700; border: 1px solid #94a3b8;">${sub.arabicName}</td>
+          <td style="padding: ${namePad}; font-weight: 700; text-align: left; text-transform: uppercase; border: 1px solid #94a3b8;">${sub.subjectName}</td>
+          <td style="padding: ${cellPad}; text-align: center; font-family: monospace; border: 1px solid #94a3b8;">${caText}</td>
+          <td style="padding: ${cellPad}; text-align: center; font-family: monospace; border: 1px solid #94a3b8;">${examText}</td>
+          <td style="padding: ${cellPad}; text-align: center; font-family: monospace; color: #64748b; border: 1px solid #94a3b8;">100</td>
+          <td style="padding: ${cellPad}; text-align: center; font-family: monospace; font-weight: 900; color: #1e3a8a; background-color: #eff6ff; border: 1px solid #94a3b8;">${totalText}</td>
+          <td style="padding: ${cellPad}; text-align: center; font-weight: 700; font-size: 8px; border: 1px solid #94a3b8;">${remarkText}</td>
+          <td style="padding: ${cellPad}; text-align: center; font-family: 'Amiri', serif; font-weight: 700; color: #1e3a8a; background-color: #eff6ff; border: 1px solid #94a3b8;">${arTotal}</td>
+          <td style="padding: ${cellPad}; text-align: center; font-family: 'Amiri', serif; border: 1px solid #94a3b8;">${arExam}</td>
+          <td style="padding: ${cellPad}; text-align: center; font-family: 'Amiri', serif; border: 1px solid #94a3b8;">${arCa}</td>
+          <td dir="rtl" style="padding: ${namePad}; text-align: right; font-family: 'Amiri', serif; font-weight: 700; border: 1px solid #94a3b8;">${sub.arabicName}</td>
         </tr>
       `;
     })
@@ -615,32 +624,74 @@ export function generateReportCardHtml({
           ` : ""}
         </div>
 
-        <div class="sig-grid">
-          <div>
-            <div class="sig-line"></div>
-            <p class="sig-title">TEACHER'S SIGNATURE</p>
-            <p class="sig-ar" dir="rtl">توقيع المدرس</p>
-          </div>
-          <div>
-            <div class="sig-line" style="display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px;">
-              <span style="font-family: monospace; font-size: 8.5px;">${formatPublishedDate(classInfo.publishedAt)}</span>
+        ${(() => {
+          const sig = classInfo.signatures;
+          const dateText = formatPublishedDate(classInfo.publishedAt);
+          const leftSlot = sig?.leftSlot ?? null;
+          const rightSlot = sig?.rightSlot ?? null;
+          const showStampImg = Boolean(sig?.showStamp && sig?.stampDataUri);
+
+          const leftHtml = leftSlot
+            ? `
+              <div style="display: flex; flex-direction: column; align-items: center;">
+                <div style="width: 80%; height: 14.5mm; border-bottom: 1px solid #0f172a; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1.5mm;">
+                  ${leftSlot.imageDataUri ? `<img src="${leftSlot.imageDataUri}" alt="${escapePdfHtml(leftSlot.labelEn)}" style="max-height: 13.5mm; max-width: 75%; width: auto; height: auto; object-fit: contain; display: block;" />` : ""}
+                </div>
+                <p class="sig-title" style="margin-top: 3px;">${escapePdfHtml(leftSlot.labelEn)}</p>
+                <p class="sig-ar" dir="rtl">${escapePdfHtml(leftSlot.labelAr)}</p>
+              </div>`
+            : "";
+
+          const stampHtml =
+            showStampImg && sig?.stampDataUri
+              ? `
+                <div style="position: relative; width: ${STAMP_MANIFEST.widthMm}mm; height: ${STAMP_MANIFEST.heightMm}mm; margin: 2.5mm auto 0 auto;">
+                  <img src="${sig.stampDataUri}" alt="Official School Stamp" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
+                  ${
+                    sig.stampFillSignAndDate && sig.principalDataUriForStamp
+                      ? `<img src="${sig.principalDataUriForStamp}" alt="" style="position: absolute; left: ${STAMP_MANIFEST.principalSignaturePlacement.x * 100}%; top: ${STAMP_MANIFEST.principalSignaturePlacement.y * 100}%; width: ${STAMP_MANIFEST.principalSignaturePlacement.width * 100}%; height: ${STAMP_MANIFEST.principalSignaturePlacement.height * 100}%; object-fit: contain; display: block;" />`
+                      : ""
+                  }
+                  ${
+                    sig.stampFillSignAndDate && dateText
+                      ? `<span style="position: absolute; left: ${STAMP_MANIFEST.dateLine.xStart * 100}%; width: ${(STAMP_MANIFEST.dateLine.xEnd - STAMP_MANIFEST.dateLine.xStart) * 100}%; top: ${STAMP_MANIFEST.dateLine.y * 100}%; transform: translateY(-95%); text-align: center; font-family: monospace; font-size: 7px; font-weight: 600; color: #2b3a4b; line-height: 1;">${escapePdfHtml(dateText)}</span>`
+                      : ""
+                  }
+                </div>`
+              : "";
+
+          const rightHtml = rightSlot
+            ? `
+              <div style="display: flex; flex-direction: column; align-items: center;">
+                <div style="width: 80%; height: 14.5mm; border-bottom: 1px solid #0f172a; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1.5mm;">
+                  ${rightSlot.imageDataUri ? `<img src="${rightSlot.imageDataUri}" alt="${escapePdfHtml(rightSlot.labelEn)}" style="max-height: 13.5mm; max-width: 75%; width: auto; height: auto; object-fit: contain; display: block;" />` : ""}
+                </div>
+                <p class="sig-title" style="margin-top: 3px;">${escapePdfHtml(rightSlot.labelEn)}</p>
+                <p class="sig-ar" dir="rtl">${escapePdfHtml(rightSlot.labelAr)}</p>
+                ${stampHtml}
+              </div>`
+            : "";
+
+          return `
+            <div class="sig-grid" style="align-items: start; margin-top: 8px; padding-top: 5px; border-top: 1px solid #cbd5e1; page-break-inside: avoid; break-inside: avoid;">
+              <div>${leftHtml}</div>
+              <div style="display: flex; flex-direction: column; align-items: center;">
+                <div style="width: 80%; height: 14.5mm; border-bottom: 1px solid #0f172a; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1.5mm;">
+                  <span style="font-family: monospace; font-size: 9px; font-weight: 600; color: #1e293b;">${escapePdfHtml(dateText)}</span>
+                </div>
+                <p class="sig-title" style="margin-top: 3px;">DATE</p>
+                <p class="sig-ar" dir="rtl">التاريخ</p>
+              </div>
+              <div>${rightHtml}</div>
             </div>
-            <p class="sig-title">DATE</p>
-            <p class="sig-ar" dir="rtl">التاريخ</p>
-          </div>
-          <div>
-            <div class="sig-line"></div>
-            <p class="sig-title">${isPrimary ? "HM'S SIGNATURE" : "PRINCIPAL'S SIGNATURE"}</p>
-            <p class="sig-ar" dir="rtl">توقيع العميد</p>
-          </div>
-        </div>
+          `;
+        })()}
 
         <div class="footer-bar">
           <div>
-            <p>Official Academic Record • Al-Mu’minun International Academy</p>
+            <p>Official Academic Record • ${escapePdfHtml(schoolIdentity.schoolNameEn)}</p>
             <p style="font-size: 7px; color: #94a3b8; font-family: monospace;">System Engineered by Edgetechnical Solutions Limited • Tel: 08102301860</p>
           </div>
-          <div class="stamp-box">Official Stamp</div>
         </div>
       </div>
     </div>

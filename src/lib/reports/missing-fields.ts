@@ -1,4 +1,5 @@
 import type { StudentReportCalculation } from "@/lib/reports/engine";
+import type { ResolvedReportSignatures } from "@/lib/reports/signatures";
 
 export interface MissingReportFieldItem {
   key:
@@ -6,7 +7,8 @@ export interface MissingReportFieldItem {
     | "teacher_remark"
     | "admin_comment"
     | "subject_scores"
-    | "hifz_records";
+    | "hifz_records"
+    | "report_signatures";
   label: string;
   detail: string;
 }
@@ -19,8 +21,9 @@ export function getMissingReportFields(params: {
   academicSection: "primary" | "jss" | "sss" | "daarul_quran";
   nextTermBegins: string | null;
   students: StudentReportCalculation[];
+  signatures?: ResolvedReportSignatures;
 }): MissingReportFieldItem[] {
-  const { academicSection, nextTermBegins, students } = params;
+  const { academicSection, nextTermBegins, students, signatures } = params;
   const items: MissingReportFieldItem[] = [];
   const headTitle =
     academicSection === "primary"
@@ -34,6 +37,14 @@ export function getMissingReportFields(params: {
       key: "next_term_begins",
       label: "Next Term Resumption Date",
       detail: '"NEXT TERM BEGINS" will appear blank on the report card.',
+    });
+  }
+
+  if (signatures && signatures.warnings.length > 0) {
+    items.push({
+      key: "report_signatures",
+      label: "Report Card Signatures / Stamp",
+      detail: signatures.warnings.join(" "),
     });
   }
 

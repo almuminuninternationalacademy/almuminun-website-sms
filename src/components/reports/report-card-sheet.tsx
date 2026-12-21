@@ -15,6 +15,10 @@ import {
   DEFAULT_SCHOOL_IDENTITY,
   type CanonicalSchoolIdentity,
 } from "@/lib/settings/school-identity";
+import {
+  STAMP_MANIFEST,
+  type ResolvedReportSignatures,
+} from "@/lib/reports/signatures";
 
 export interface ReportCardSheetProps {
   classInfo: {
@@ -27,6 +31,7 @@ export interface ReportCardSheetProps {
     totalStudentsInClass: number;
     nextTermBegins: string | null;
     publishedAt?: string | null;
+    signatures?: ResolvedReportSignatures;
   };
   student: StudentReportCalculation;
   pageBreakAfter?: boolean;
@@ -557,55 +562,133 @@ export function ReportCardSheet({
             )}
           </div>
 
-          {/* Signatures & Official Stamp Grid */}
-          <div className="pt-2 print:pt-1 border-t border-slate-300 grid grid-cols-3 gap-3 items-end text-[9px] sm:text-[10px] print:text-[8.5px] break-inside-avoid print:break-inside-avoid">
-            {/* Class Teacher Signature */}
-            <div className="text-center space-y-1 print:space-y-0.5">
-              <div className="border-b border-slate-800 h-7 print:h-5 mx-auto w-4/5"></div>
-              <p className="font-bold uppercase text-slate-800">
-                TEACHER&apos;S SIGNATURE
-              </p>
-              <p dir="rtl" className="text-slate-500 font-serif text-[8.5px]">
-                توقيع المدرس
-              </p>
-            </div>
+          {/* Signatures, Date & Composed School Stamp (3-column equal-width grid) */}
+          {(() => {
+            const sig = classInfo.signatures;
+            const dateText = formatPublishedDate(classInfo.publishedAt);
+            const leftSlot = sig?.leftSlot ?? null;
+            const rightSlot = sig?.rightSlot ?? null;
+            const showStampImg = Boolean(sig?.showStamp && sig?.stampDataUri);
 
-            {/* Date / Center Block (Published date only; blank if unpublished) */}
-            <div className="text-center space-y-1 print:space-y-0.5">
-              <div className="border-b border-slate-800 h-7 print:h-5 mx-auto w-4/5 flex items-end justify-center pb-0.5">
-                <span className="text-[9px] font-mono text-slate-700">
-                  {formatPublishedDate(classInfo.publishedAt)}
-                </span>
+            return (
+              <div className="pt-1.5 print:pt-1 border-t border-slate-300 grid grid-cols-3 gap-3 items-start text-[9px] sm:text-[10px] print:text-[8.5px] break-inside-avoid print:break-inside-avoid">
+                {/* LEFT COLUMN: Headmistress (Primary/Nursery), HOD (Daarul-Qur'an), or EMPTY (Secondary) */}
+                <div className="text-center">
+                  {leftSlot ? (
+                    <div className="flex flex-col items-center">
+                      <div className="w-4/5 h-[15.5mm] print:h-[14.5mm] border-b border-slate-800 flex items-end justify-center pb-[1.5mm]">
+                        {leftSlot.imageDataUri ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={leftSlot.imageDataUri}
+                            alt={leftSlot.labelEn}
+                            className="max-h-[13.5mm] max-w-[75%] w-auto h-auto object-contain block"
+                          />
+                        ) : null}
+                      </div>
+                      <p className="font-bold uppercase text-slate-800 mt-1 leading-tight">
+                        {leftSlot.labelEn}
+                      </p>
+                      <p dir="rtl" className="text-slate-500 font-serif text-[8.5px] leading-tight">
+                        {leftSlot.labelAr}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* MIDDLE COLUMN: Published Date */}
+                <div className="text-center flex flex-col items-center">
+                  <div className="w-4/5 h-[15.5mm] print:h-[14.5mm] border-b border-slate-800 flex items-end justify-center pb-[1.5mm]">
+                    <span className="text-[9.5px] font-mono font-semibold text-slate-800">
+                      {dateText}
+                    </span>
+                  </div>
+                  <p className="font-bold uppercase text-slate-800 mt-1 leading-tight">DATE</p>
+                  <p dir="rtl" className="text-slate-500 font-serif text-[8.5px] leading-tight">
+                    التاريخ
+                  </p>
+                </div>
+
+                {/* RIGHT COLUMN: Principal Signature + Composed School Stamp Below */}
+                <div className="text-center flex flex-col items-center">
+                  {rightSlot ? (
+                    <>
+                      <div className="w-4/5 h-[15.5mm] print:h-[14.5mm] border-b border-slate-800 flex items-end justify-center pb-[1.5mm]">
+                        {rightSlot.imageDataUri ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={rightSlot.imageDataUri}
+                            alt={rightSlot.labelEn}
+                            className="max-h-[13.5mm] max-w-[75%] w-auto h-auto object-contain block"
+                          />
+                        ) : null}
+                      </div>
+                      <p className="font-bold uppercase text-slate-800 mt-1 leading-tight">
+                        {rightSlot.labelEn}
+                      </p>
+                      <p dir="rtl" className="text-slate-500 font-serif text-[8.5px] leading-tight">
+                        {rightSlot.labelAr}
+                      </p>
+
+                      {showStampImg && sig?.stampDataUri ? (
+                        <div
+                          className="relative mx-auto mt-[2.5mm] select-none"
+                          style={{
+                            width: `${STAMP_MANIFEST.widthMm}mm`,
+                            height: `${STAMP_MANIFEST.heightMm}mm`,
+                          }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={sig.stampDataUri}
+                            alt="Official School Stamp"
+                            className="w-full h-full object-contain block"
+                          />
+                          {sig.stampFillSignAndDate && sig.principalDataUriForStamp ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={sig.principalDataUriForStamp}
+                              alt=""
+                              aria-hidden="true"
+                              className="absolute object-contain pointer-events-none"
+                              style={{
+                                left: `${STAMP_MANIFEST.principalSignaturePlacement.x * 100}%`,
+                                top: `${STAMP_MANIFEST.principalSignaturePlacement.y * 100}%`,
+                                width: `${STAMP_MANIFEST.principalSignaturePlacement.width * 100}%`,
+                                height: `${STAMP_MANIFEST.principalSignaturePlacement.height * 100}%`,
+                              }}
+                            />
+                          ) : null}
+                          {sig.stampFillSignAndDate && dateText ? (
+                            <span
+                              className="absolute text-center font-mono font-semibold pointer-events-none leading-none"
+                              style={{
+                                left: `${STAMP_MANIFEST.dateLine.xStart * 100}%`,
+                                width: `${(STAMP_MANIFEST.dateLine.xEnd - STAMP_MANIFEST.dateLine.xStart) * 100}%`,
+                                top: `${STAMP_MANIFEST.dateLine.y * 100}%`,
+                                transform: "translateY(-95%)",
+                                fontSize: "7px",
+                                color: "#2b3a4b",
+                              }}
+                            >
+                              {dateText}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
               </div>
-              <p className="font-bold uppercase text-slate-800">DATE</p>
-              <p dir="rtl" className="text-slate-500 font-serif text-[8.5px]">
-                التاريخ
-              </p>
-            </div>
+            );
+          })()}
 
-            {/* Principal / Headmaster Signature + Stamp Box */}
-            <div className="text-center space-y-1 print:space-y-0.5">
-              <div className="border-b border-slate-800 h-7 print:h-5 mx-auto w-4/5"></div>
-              <p className="font-bold uppercase text-slate-800">
-                {isPrimary ? "HM'S SIGNATURE" : "PRINCIPAL'S SIGNATURE"}
-              </p>
-              <p dir="rtl" className="text-slate-500 font-serif text-[8.5px]">
-                توقيع العميد
-              </p>
-            </div>
-          </div>
-
-          {/* Stamp Placeholder Box (Secondary only or bottom right) */}
-          <div className="flex justify-between items-center pt-1 text-[8px] text-slate-500">
-            <div>
-              <p>Official Academic Record • Al-Mu&apos;minun International Academy</p>
-              <p className="text-[7px] text-slate-400 font-mono">
-                System Engineered by Edgetechnical Solutions Limited • Tel: 08102301860
-              </p>
-            </div>
-            <div className="w-[120px] h-[35px] border border-dashed border-slate-400 rounded-xs flex items-center justify-center text-[7.5px] font-mono uppercase text-slate-400">
-              Official School Stamp
-            </div>
+          {/* Official Footer Credit (no dashed stamp placeholder, zero overlap with stamp) */}
+          <div className="pt-1 border-t border-slate-200 text-[7.5px] text-slate-500">
+            <p>Official Academic Record • {schoolIdentity.schoolNameEn}</p>
+            <p className="text-[7px] text-slate-400 font-mono">
+              System Engineered by Edgetechnical Solutions Limited • Tel: 08102301860
+            </p>
           </div>
         </footer>
       </div>

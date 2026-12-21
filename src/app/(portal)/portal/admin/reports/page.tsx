@@ -195,10 +195,22 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
           </p>
         </div>
 
-        {/* Phase 5 Complete Badge */}
-        <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 self-start sm:self-auto">
-          Phase 5 • Print Engine & Publishing Active
-        </Badge>
+        {/* Phase 5 Complete Badge + Director/Admin Officer Signatures Shortcut */}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {["director", "administration officer"].includes(
+            (profile?.job_title ?? "").trim().toLowerCase()
+          ) && (
+            <Link
+              href="/portal/admin/signatures"
+              className="inline-flex items-center justify-center rounded-lg h-7 px-3 text-xs font-semibold border border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-200 transition-colors"
+            >
+              Report Signatures &amp; Stamp
+            </Link>
+          )}
+          <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300">
+            Phase 5 • Print Engine & Publishing Active
+          </Badge>
+        </div>
       </div>
 
       {/* Class Switcher */}

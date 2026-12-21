@@ -462,6 +462,8 @@ export type Database = {
           phone_secondary: string
           school_name_ar: string
           school_name_en: string
+          signatures_require_published: boolean
+          stamp_fill_sign_and_date: boolean
           subtitle_en: string
           updated_at: string
           updated_by: string | null
@@ -475,6 +477,8 @@ export type Database = {
           phone_secondary?: string
           school_name_ar?: string
           school_name_en?: string
+          signatures_require_published?: boolean
+          stamp_fill_sign_and_date?: boolean
           subtitle_en?: string
           updated_at?: string
           updated_by?: string | null
@@ -488,7 +492,75 @@ export type Database = {
           phone_secondary?: string
           school_name_ar?: string
           school_name_en?: string
+          signatures_require_published?: boolean
+          stamp_fill_sign_and_date?: boolean
           subtitle_en?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      report_signatories: {
+        Row: {
+          effective_from: string
+          effective_to: string | null
+          id: string
+          is_active: boolean
+          label_ar: string
+          label_en: string
+          role_key: string
+          storage_path: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          is_active?: boolean
+          label_ar: string
+          label_en: string
+          role_key: string
+          storage_path: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          is_active?: boolean
+          label_ar?: string
+          label_en?: string
+          role_key?: string
+          storage_path?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      report_signature_layout: {
+        Row: {
+          left_role_key: string | null
+          right_role_key: string
+          section_key: string
+          show_stamp: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          left_role_key?: string | null
+          right_role_key?: string
+          section_key: string
+          show_stamp?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          left_role_key?: string | null
+          right_role_key?: string
+          section_key?: string
+          show_stamp?: boolean
           updated_at?: string
           updated_by?: string | null
         }
