@@ -28,7 +28,7 @@ export default function AboutPage() {
               dir="rtl"
               className="font-serif text-amber-300 font-bold text-sm tracking-wide"
             >
-              مدرسة المؤمنين العالمية الأكاديمية
+              أكاديمية المؤمنين العالمية
             </span>
           </div>
 

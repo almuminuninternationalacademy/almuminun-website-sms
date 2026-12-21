@@ -7,7 +7,7 @@
 export const SCHOOL_SEO_DATA = {
   fullName: "Al-Mu’minun International Academy — Nursery, Primary and Secondary School",
   shortName: "Al-Mu’minun Academy",
-  arabicName: "مدرسة المؤمنين العالمية الأكاديمية",
+  arabicName: "أكاديمية المؤمنين العالمية",
   arabicCampusCenter: "مركز المؤمنين",
   motto: "The Right Paths",
   mottoArabic: "الصراط المستقيم",

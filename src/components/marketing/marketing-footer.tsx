@@ -65,7 +65,7 @@ export function MarketingFooter() {
                 Al-Mu’minun International Academy
               </h3>
               <p dir="rtl" className="text-xs font-serif text-amber-400 mt-0.5">
-                مدرسة المؤمنين العالمية الأكاديمية
+                أكاديمية المؤمنين العالمية
               </p>
               <p className="text-[11px] text-sky-400 font-semibold tracking-wide">
                 Nursery • Primary • Secondary School

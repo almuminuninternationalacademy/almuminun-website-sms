@@ -13,7 +13,7 @@ export interface CanonicalSchoolIdentity {
 
 export const DEFAULT_SCHOOL_IDENTITY: CanonicalSchoolIdentity = {
   schoolNameEn: "Al-Mu’minun International Academy",
-  schoolNameAr: SCHOOL_SEO_DATA.arabicName, // "مدرسة المؤمنين العالمية الأكاديمية"
+  schoolNameAr: SCHOOL_SEO_DATA.arabicName, // "أكاديمية المؤمنين العالمية"
   subtitleEn: "NURSERY, PRIMARY AND SECONDARY SCHOOL",
   address: "Angwan Gwari New Site Kwamba, Suleja, Niger State.",
   phonePrimary: "08062613710, 07031625392, 08057762675",

@@ -123,7 +123,7 @@ export default async function HomePage() {
                   Al-Mu&apos;minun Academy
                 </h3>
                 <p dir="rtl" className="text-amber-400 font-serif text-sm mt-0.5">
-                  مدرسة المؤمنين العالمية الأكاديمية
+                  أكاديمية المؤمنين العالمية
                 </p>
                 <div className="mt-2 text-xs text-sky-300 font-bold tracking-wide uppercase">
                   Motto: Knowledge is Light (العلم نور)

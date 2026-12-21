@@ -45,7 +45,7 @@ Each phase is independently shippable/testable before the next begins.
 
 ## 1a. School Profile & SEO Foundation (content data, official documents, verified geodata)
 
-- **Full institutional name:** Al-Mu’minun International Academy — Nursery, Primary and Secondary School (مدرسة المؤمنين العالمية الأكاديمية - للحضانة والابتدائية والثانوية)
+- **Full institutional name:** Al-Mu’minun International Academy — Nursery, Primary and Secondary School (أكاديمية المؤمنين العالمية - للحضانة والابتدائية والثانوية)
 - **Short brand name:** Al-Mu’minun Academy (مدرسة المؤمنين)
 - **Portal identity:** Al-Mu'minun Portal / SMS (بوابة المؤمنين الأكاديمية)
 - **Motto / Slogan:** *The Right Paths* (الصراط المستقيم)
@@ -66,7 +66,7 @@ Each phase is independently shippable/testable before the next begins.
   - `@context`: `https://schema.org`
   - `@type`: `["School", "EducationalOrganization"]`
   - `name`: "Al-Mu’minun International Academy"
-  - `alternateName`: ["Al-Mu’minun Academy Suleja", "Al-Mu'minun International Academy Suleja", "مدرسة المؤمنين العالمية الأكاديمية", "Markaz Al-Mu'mineen"]
+  - `alternateName`: ["Al-Mu’minun Academy Suleja", "Al-Mu'minun International Academy Suleja", "أكاديمية المؤمنين العالمية", "Markaz Al-Mu'mineen"]
   - `description`: "Islamic and Western dual-curriculum academy providing Nursery, Primary, and Secondary education with Qur'anic memorization (Tahfeez) in Suleja, Niger State, Nigeria."
   - `url`: Canonical domain (to be finalized in Phase 8)
   - `logo`: `https://<domain>/logo.png`
@@ -272,7 +272,7 @@ Derived directly from the school's crest, physical campus architecture (Royal Bl
 - **Daarul-Qur'an `scores_complete` Gate:** For `daarul_quran` classes ONLY, `class_term_status` will not auto-advance to `scores_complete` until all subject teachers have submitted scores **and** all active students in the Circle have submitted `hifz_term_records` (`public.class_hifz_is_complete`). Primary, JSS, and SSS classes are completely unaffected.
 - **Report Card Integration & Fee Restriction Parity:** Daarul-Qur'an report cards (Web Print + PDF) render the bilingual `"QUR'AN MEMORIZATION REPORT / تقرير الحفظ"` block between the subjects table and comments (printing blank lines + showing a non-blocking publish warning when missing). Parent read RLS on `hifz_term_records` requires `NOT public.is_result_restricted(student_id, term_id)`, matching `subject_scores` and `class_term_remarks`.
 - **Holiday Muroja'ah Planner (`/api/pdf/holiday-planner/[classId]/[termId]`):** Server-side A4 Puppeteer PDF (`"Holiday Muroja'ah Planner"` / `"خطة ومتابعة المراجعة في العطلة"`), one page per active student (single student via `?studentId=` or full Circle PDF), staff-only (Admin or Circle Form Master; 403 for parents), computing real calendar weeks from term `ends_on` to `next_term_begins` with 5 daily Salah boxes (F/D/A/M/I — 2 pages after each Salah), weekly log, bilingual parent guide, and sanitized filenames (`{ADMISSION_NO}_{NAME}_{CIRCLE}_Holiday-Murojaah-Planner_{TERM}-{SESSION}` / `{CIRCLE}_Holiday-Murojaah-Planner_{TERM}-{SESSION}`).
-- **Canonical School Identity (`public.school_settings`):** Single-row table holding canonical `school_name_en` (`Al-Mu'minun International Academy`), `school_name_ar` (`مدرسة المؤمنين العالمية الأكاديمية`), `address`, `contact_phones`, and `contact_email`, used across all PDF templates (Report Card, Admission Voucher, Parent Credentials Slip, Holiday Muroja'ah Planner).
+- **Canonical School Identity (`public.school_settings`):** Single-row table holding canonical `school_name_en` (`Al-Mu'minun International Academy`), `school_name_ar` (`أكاديمية المؤمنين العالمية`), `address`, `contact_phones`, and `contact_email`, used across all PDF templates (Report Card, Admission Voucher, Parent Credentials Slip, Holiday Muroja'ah Planner).
 
 ---
 

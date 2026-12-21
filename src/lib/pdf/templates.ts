@@ -118,19 +118,17 @@ export function generateReportCardHtml({
         <div style="display: grid; grid-template-columns: 7fr 5fr; border-bottom: 1px solid #0f172a;">
           <div style="padding: 4px 6px; border-right: 1px solid #0f172a;">
             <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Portion Memorized This Term:</span>
-            <span style="font-weight: 700; color: #0f172a; margin-left: 4px;">${
-              hifz?.portionFrom || hifz?.portionTo
-                ? `${escapePdfHtml(hifz?.portionFrom ?? "")} &rarr; ${escapePdfHtml(hifz?.portionTo ?? "")}`
-                : "____________________________________"
-            }</span>
+            <span style="font-weight: 700; color: #0f172a; margin-left: 4px;">${hifz?.portionFrom || hifz?.portionTo
+      ? `${escapePdfHtml(hifz?.portionFrom ?? "")} &rarr; ${escapePdfHtml(hifz?.portionTo ?? "")}`
+      : "____________________________________"
+    }</span>
           </div>
           <div style="padding: 4px 6px;">
             <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Term Target vs Achieved:</span>
-            <span style="font-weight: 700; color: #172554; margin-left: 4px;">${
-              hifzDisplay?.targetLabel || hifzDisplay?.thisTermLabel
-                ? `${escapePdfHtml(hifzDisplay?.targetLabel || "—")} / ${escapePdfHtml(hifzDisplay?.thisTermLabel || "—")}`
-                : "____________________"
-            }</span>
+            <span style="font-weight: 700; color: #172554; margin-left: 4px;">${hifzDisplay?.targetLabel || hifzDisplay?.thisTermLabel
+      ? `${escapePdfHtml(hifzDisplay?.targetLabel || "—")} / ${escapePdfHtml(hifzDisplay?.thisTermLabel || "—")}`
+      : "____________________"
+    }</span>
           </div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #0f172a; background: #f8fafc; text-align: center;">
@@ -154,9 +152,8 @@ export function generateReportCardHtml({
         <div style="display: grid; grid-template-columns: 8fr 4fr; border-bottom: 1px solid #0f172a;">
           <div style="padding: 4px 6px; border-right: 1px solid #0f172a;">
             <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Hifz Teacher's Remark:</span>
-            <span style="font-style: italic; color: #0f172a; margin-left: 4px;">${
-              hifz?.hifzRemark ? escapePdfHtml(hifz.hifzRemark) : "_________________________________________"
-            }</span>
+            <span style="font-style: italic; color: #0f172a; margin-left: 4px;">${hifz?.hifzRemark ? escapePdfHtml(hifz.hifzRemark) : "_________________________________________"
+    }</span>
           </div>
           <div style="padding: 4px 6px;">
             <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Next Term Target:</span>
@@ -165,11 +162,10 @@ export function generateReportCardHtml({
         </div>
         <div style="padding: 4px 6px; background: #fffbeb;">
           <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Holiday Revision Portion (Muroja'ah):</span>
-          <span style="font-weight: 700; color: #0f172a; margin-left: 4px;">${
-            hifz?.revisionFrom || hifz?.revisionTo
-              ? `${escapePdfHtml(hifz?.revisionFrom ?? "")} &rarr; ${escapePdfHtml(hifz?.revisionTo ?? "")}`
-              : "____________________________________________________"
-          }</span>
+          <span style="font-weight: 700; color: #0f172a; margin-left: 4px;">${hifz?.revisionFrom || hifz?.revisionTo
+      ? `${escapePdfHtml(hifz?.revisionFrom ?? "")} &rarr; ${escapePdfHtml(hifz?.revisionTo ?? "")}`
+      : "____________________________________________________"
+    }</span>
         </div>
       </div>`
     : "";
@@ -531,7 +527,7 @@ export function generateReportCardHtml({
                 <span class="meta-label">${isPrimary ? "PUPIL'S NAME:" : "STUDENT'S NAME:"}</span>
                 <span class="meta-val" style="font-size: 10.5px; color: #1e3a8a;">${student.fullName.toUpperCase()}</span>
               </div>
-              <span dir="rtl" style="font-family: 'Amiri', serif; color: #64748b; font-size: 9px;">إسم الطالب</span>
+              <span dir="rtl" style="font-family: 'Amiri', serif; color: #64748b; font-size: 9px;">إسم الطالب/ة</span>
             </div>
             <div class="meta-col" style="flex: 3;">
               <span class="meta-label">NO. IN CLASS:</span>
@@ -625,14 +621,14 @@ export function generateReportCardHtml({
         </div>
 
         ${(() => {
-          const sig = classInfo.signatures;
-          const dateText = formatPublishedDate(classInfo.publishedAt);
-          const leftSlot = sig?.leftSlot ?? null;
-          const rightSlot = sig?.rightSlot ?? null;
-          const showStampImg = Boolean(sig?.showStamp && sig?.stampDataUri);
+      const sig = classInfo.signatures;
+      const dateText = formatPublishedDate(classInfo.publishedAt);
+      const leftSlot = sig?.leftSlot ?? null;
+      const rightSlot = sig?.rightSlot ?? null;
+      const showStampImg = Boolean(sig?.showStamp && sig?.stampDataUri);
 
-          const leftHtml = leftSlot
-            ? `
+      const leftHtml = leftSlot
+        ? `
               <div style="display: flex; flex-direction: column; align-items: center;">
                 <div style="width: 80%; height: 14.5mm; border-bottom: 1px solid #0f172a; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1.5mm;">
                   ${leftSlot.imageDataUri ? `<img src="${leftSlot.imageDataUri}" alt="${escapePdfHtml(leftSlot.labelEn)}" style="max-height: 13.5mm; max-width: 75%; width: auto; height: auto; object-fit: contain; display: block;" />` : ""}
@@ -640,28 +636,26 @@ export function generateReportCardHtml({
                 <p class="sig-title" style="margin-top: 3px;">${escapePdfHtml(leftSlot.labelEn)}</p>
                 <p class="sig-ar" dir="rtl">${escapePdfHtml(leftSlot.labelAr)}</p>
               </div>`
-            : "";
+        : "";
 
-          const stampHtml =
-            showStampImg && sig?.stampDataUri
-              ? `
+      const stampHtml =
+        showStampImg && sig?.stampDataUri
+          ? `
                 <div style="position: relative; width: ${STAMP_MANIFEST.widthMm}mm; height: ${STAMP_MANIFEST.heightMm}mm; margin: 2.5mm auto 0 auto;">
                   <img src="${sig.stampDataUri}" alt="Official School Stamp" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
-                  ${
-                    sig.stampFillSignAndDate && sig.principalDataUriForStamp
-                      ? `<img src="${sig.principalDataUriForStamp}" alt="" style="position: absolute; left: ${STAMP_MANIFEST.principalSignaturePlacement.x * 100}%; top: ${STAMP_MANIFEST.principalSignaturePlacement.y * 100}%; width: ${STAMP_MANIFEST.principalSignaturePlacement.width * 100}%; height: ${STAMP_MANIFEST.principalSignaturePlacement.height * 100}%; object-fit: contain; display: block;" />`
-                      : ""
-                  }
-                  ${
-                    sig.stampFillSignAndDate && dateText
-                      ? `<span style="position: absolute; left: ${STAMP_MANIFEST.dateLine.xStart * 100}%; width: ${(STAMP_MANIFEST.dateLine.xEnd - STAMP_MANIFEST.dateLine.xStart) * 100}%; top: ${STAMP_MANIFEST.dateLine.y * 100}%; transform: translateY(-95%); text-align: center; font-family: monospace; font-size: 7px; font-weight: 600; color: #2b3a4b; line-height: 1;">${escapePdfHtml(dateText)}</span>`
-                      : ""
-                  }
+                  ${sig.stampFillSignAndDate && sig.principalDataUriForStamp
+            ? `<img src="${sig.principalDataUriForStamp}" alt="" style="position: absolute; left: ${STAMP_MANIFEST.principalSignaturePlacement.x * 100}%; top: ${STAMP_MANIFEST.principalSignaturePlacement.y * 100}%; width: ${STAMP_MANIFEST.principalSignaturePlacement.width * 100}%; height: ${STAMP_MANIFEST.principalSignaturePlacement.height * 100}%; object-fit: contain; display: block;" />`
+            : ""
+          }
+                  ${sig.stampFillSignAndDate && dateText
+            ? `<span style="position: absolute; left: ${STAMP_MANIFEST.dateLine.xStart * 100}%; width: ${(STAMP_MANIFEST.dateLine.xEnd - STAMP_MANIFEST.dateLine.xStart) * 100}%; top: ${STAMP_MANIFEST.dateLine.y * 100}%; transform: translateY(-95%); text-align: center; font-family: monospace; font-size: 7px; font-weight: 600; color: #2b3a4b; line-height: 1;">${escapePdfHtml(dateText)}</span>`
+            : ""
+          }
                 </div>`
-              : "";
+          : "";
 
-          const rightHtml = rightSlot
-            ? `
+      const rightHtml = rightSlot
+        ? `
               <div style="display: flex; flex-direction: column; align-items: center;">
                 <div style="width: 80%; height: 14.5mm; border-bottom: 1px solid #0f172a; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 1.5mm;">
                   ${rightSlot.imageDataUri ? `<img src="${rightSlot.imageDataUri}" alt="${escapePdfHtml(rightSlot.labelEn)}" style="max-height: 13.5mm; max-width: 75%; width: auto; height: auto; object-fit: contain; display: block;" />` : ""}
@@ -670,9 +664,9 @@ export function generateReportCardHtml({
                 <p class="sig-ar" dir="rtl">${escapePdfHtml(rightSlot.labelAr)}</p>
                 ${stampHtml}
               </div>`
-            : "";
+        : "";
 
-          return `
+      return `
             <div class="sig-grid" style="align-items: start; margin-top: 8px; padding-top: 5px; border-top: 1px solid #cbd5e1; page-break-inside: avoid; break-inside: avoid;">
               <div>${leftHtml}</div>
               <div style="display: flex; flex-direction: column; align-items: center;">
@@ -685,7 +679,7 @@ export function generateReportCardHtml({
               <div>${rightHtml}</div>
             </div>
           `;
-        })()}
+    })()}
 
         <div class="footer-bar">
           <div>

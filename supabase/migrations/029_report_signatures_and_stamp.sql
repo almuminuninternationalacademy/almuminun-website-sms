@@ -95,7 +95,7 @@ END $$;
 CREATE TABLE IF NOT EXISTS public.school_settings (
   id text PRIMARY KEY CHECK (id = 'default'),
   school_name_en text NOT NULL DEFAULT 'Al-Mu''minun International Academy',
-  school_name_ar text NOT NULL DEFAULT 'مدرسة المؤمنين العالمية الأكاديمية',
+  school_name_ar text NOT NULL DEFAULT 'أكاديمية المؤمنين العالمية',
   subtitle_en text NOT NULL DEFAULT 'NURSERY, PRIMARY AND SECONDARY SCHOOL',
   address text NOT NULL DEFAULT 'Angwan Gwari New Site Kwamba, Suleja, Niger State.',
   phone_primary text NOT NULL DEFAULT '08062613710, 07031625392, 08057762675',

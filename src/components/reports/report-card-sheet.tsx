@@ -195,7 +195,7 @@ export function ReportCardSheet({
                   </span>
                 </div>
                 <span dir="rtl" className="text-slate-500 text-[10px] font-serif shrink-0">
-                  إسم الطالب
+                  إسم الطالب/ة
                 </span>
               </div>
 

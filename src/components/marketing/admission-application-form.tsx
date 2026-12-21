@@ -198,7 +198,7 @@ export function AdmissionApplicationForm() {
                   Al-Mu’minun International Academy
                 </h2>
                 <p dir="rtl" className="text-xs font-serif font-bold text-amber-700">
-                  مدرسة المؤمنين العالمية الأكاديمية — للحضانة والابتدائية والثانوية
+                  أكاديمية المؤمنين العالمية — للحضانة والابتدائية والثانوية
                 </p>
                 <p className="text-[10px] text-slate-600 mt-0.5">
                   Angwan Gwari New Site, Kwamba, Suleja, Niger State • Tel: 07066650238, 08102301860
