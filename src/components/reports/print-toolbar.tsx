@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer, FileDown } from "lucide-react";
+import { ArrowLeft, Printer, FileDown, Eye, EyeOff } from "lucide-react";
 
 interface PrintToolbarProps {
   backHref: string;
@@ -13,6 +13,11 @@ interface PrintToolbarProps {
   downloadPdfHref?: string;
   /** Exact document.title applied for Chrome's Save as PDF filename (restored on unmount). */
   documentTitle?: string;
+  /** Optional admin toggles for Position & Attendance before printing. */
+  showPosition?: boolean;
+  onTogglePosition?: () => void;
+  showAttendance?: boolean;
+  onToggleAttendance?: () => void;
 }
 
 export function PrintToolbar({
@@ -22,6 +27,10 @@ export function PrintToolbar({
   documentCount,
   downloadPdfHref,
   documentTitle,
+  showPosition,
+  onTogglePosition,
+  showAttendance,
+  onToggleAttendance,
 }: PrintToolbarProps) {
   React.useEffect(() => {
     if (!documentTitle) return;
@@ -66,7 +75,47 @@ export function PrintToolbar({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+          {onTogglePosition && (
+            <button
+              type="button"
+              onClick={onTogglePosition}
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors ${
+                showPosition
+                  ? "bg-emerald-600/20 border-emerald-500/50 text-emerald-200 hover:bg-emerald-600/30"
+                  : "bg-slate-800 border-slate-700 text-slate-400 hover:text-white"
+              }`}
+              title="Toggle class Position on printed report cards"
+            >
+              {showPosition ? (
+                <Eye className="h-3.5 w-3.5" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5" />
+              )}
+              <span>Position: {showPosition ? "On" : "Off"}</span>
+            </button>
+          )}
+
+          {onToggleAttendance && (
+            <button
+              type="button"
+              onClick={onToggleAttendance}
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors ${
+                showAttendance
+                  ? "bg-emerald-600/20 border-emerald-500/50 text-emerald-200 hover:bg-emerald-600/30"
+                  : "bg-slate-800 border-slate-700 text-slate-400 hover:text-white"
+              }`}
+              title="Toggle Attendance days on printed report cards"
+            >
+              {showAttendance ? (
+                <Eye className="h-3.5 w-3.5" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5" />
+              )}
+              <span>Attendance: {showAttendance ? "On" : "Off"}</span>
+            </button>
+          )}
+
           {downloadPdfHref ? (
             <a href={downloadPdfHref} download>
               <Button

@@ -73,6 +73,11 @@ export interface ReportCardTemplateProps {
   };
   student: StudentReportCalculation;
   schoolIdentity?: CanonicalSchoolIdentity;
+  /** Parent-facing PDFs always hide Position and Attendance. Default: "staff". */
+  audience?: "staff" | "parent";
+  /** Optional explicit overrides for staff printing (ignored when audience === "parent"). */
+  showPosition?: boolean;
+  showAttendance?: boolean;
 }
 
 /**
@@ -82,7 +87,12 @@ export function generateReportCardHtml({
   classInfo,
   student,
   schoolIdentity = DEFAULT_SCHOOL_IDENTITY,
+  audience = "staff",
+  showPosition = true,
+  showAttendance = true,
 }: ReportCardTemplateProps): string {
+  const effectiveShowPosition = audience === "parent" ? false : showPosition;
+  const effectiveShowAttendance = audience === "parent" ? false : showAttendance;
   const logoDataUri = getLogoBase64();
   const crestLogoDataUri = getCrestLogoBase64();
   const isPrimary = classInfo.academicSection === "primary";
@@ -535,7 +545,9 @@ export function generateReportCardHtml({
             </div>
             <div class="meta-col" style="flex: 3; background-color: #eff6ff;">
               <span class="meta-label" style="color: #1e3a8a;">POSITION:</span>
-              <span class="meta-val" style="color: #1e3a8a; font-size: 11px;">${student.positionOrdinal}</span>
+              <span class="meta-val" style="color: #1e3a8a; font-size: 11px;">${
+                effectiveShowPosition ? student.positionOrdinal : "&nbsp;"
+              }</span>
             </div>
           </div>
           <div class="meta-row">
@@ -545,7 +557,11 @@ export function generateReportCardHtml({
             </div>
             <div class="meta-col" style="flex: 6;">
               <span class="meta-label">ATTENDANCE:</span>
-              <span class="meta-val">${student.attendancePresent} / ${student.attendanceTotalDays || "-"} Days</span>
+              <span class="meta-val">${
+                effectiveShowAttendance
+                  ? `${student.attendancePresent} / ${student.attendanceTotalDays || "-"} Days`
+                  : "&nbsp;"
+              }</span>
             </div>
           </div>
         </div>

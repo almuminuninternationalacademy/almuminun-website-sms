@@ -141,21 +141,44 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
   }
 
-  // 5. Check cached PDF first
-  const cacheKey = `${studentId}_${termId}.pdf`;
-  const cached = await getCachedPdf("report-cards", cacheKey);
+  // 5. Determine audience & visibility flags:
+  //    - Parents (and staff-parents outside their taught classes) ALWAYS have Position & Attendance blanked.
+  //    - Admins/staff may toggle via ?showPosition=0|1 and ?showAttendance=0|1 (default ON).
+  const audience: "staff" | "parent" = enforceParentGates ? "parent" : "staff";
+  const showPosition =
+    audience === "parent"
+      ? false
+      : request.nextUrl.searchParams.get("showPosition") !== "0";
+  const showAttendance =
+    audience === "parent"
+      ? false
+      : request.nextUrl.searchParams.get("showAttendance") !== "0";
+
+  // Separate cache keys guarantee parents NEVER receive an admin-cached PDF.
+  const isDefaultStaffFlags =
+    audience === "staff" && showPosition && showAttendance;
+  const cacheKey =
+    audience === "parent"
+      ? `${studentId}_${termId}_parent.pdf`
+      : isDefaultStaffFlags
+        ? `${studentId}_${termId}.pdf`
+        : null;
+
   const safeFilename = `AlMuminun_Report_${student.admission_number.replace(/[\/\\]/g, "_")}.pdf`;
 
-  if (cached) {
-    return new NextResponse(new Uint8Array(cached), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${safeFilename}"`,
-        "Cache-Control": "private, no-store",
-        "X-PDF-Source": "cache",
-      },
-    });
+  if (cacheKey) {
+    const cached = await getCachedPdf("report-cards", cacheKey);
+    if (cached) {
+      return new NextResponse(new Uint8Array(cached), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${safeFilename}"`,
+          "Cache-Control": "private, no-store",
+          "X-PDF-Source": "cache",
+        },
+      });
+    }
   }
 
   // 6. Gather calculation data for student
@@ -171,6 +194,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       classInfo: reportData.classInfo,
       student: reportData.student,
       schoolIdentity,
+      audience,
+      showPosition,
+      showAttendance,
     });
 
     const pdfBuffer = await renderHtmlToPdf(html, {
@@ -184,7 +210,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     });
 
     // Store in storage cache before returning in serverless runtime
-    await storeCachedPdf("report-cards", cacheKey, pdfBuffer);
+    if (cacheKey) {
+      await storeCachedPdf("report-cards", cacheKey, pdfBuffer);
+    }
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,

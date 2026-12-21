@@ -3,9 +3,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getStudentReportCardData } from "@/lib/reports/actions";
-import { ReportCardSheet } from "@/components/reports/report-card-sheet";
-import { PrintToolbar } from "@/components/reports/print-toolbar";
-import { MissingReportFieldsBanner } from "@/components/reports/missing-report-fields-banner";
+import { PrintableReportView } from "@/components/reports/printable-report-view";
 import { getMissingReportFields } from "@/lib/reports/missing-fields";
 import { buildStudentReportFilename } from "@/lib/reports/filename";
 
@@ -55,28 +53,16 @@ export default async function StudentReportCardPrintPage({ params }: PageProps) 
   });
 
   return (
-    <div className="min-h-screen bg-slate-100 print:bg-white print:min-h-0">
-      <PrintToolbar
-        backHref={`/portal/admin/reports?classId=${classId}`}
-        title={`${data.student.fullName} (${data.student.admissionNumber})`}
-        subtitle={`${data.classInfo.className} • ${data.classInfo.termName.toUpperCase()} TERM • Position: ${data.student.positionOrdinal}`}
-        documentCount={1}
-        downloadPdfHref={`/api/pdf/report-card/${studentId}/${currentTerm.id}`}
-        documentTitle={pdfDocumentTitle}
-      />
-
-      <MissingReportFieldsBanner
-        backHref={`/portal/admin/reports?classId=${classId}`}
-        missingItems={missingItems}
-      />
-
-      <div className="py-6 print:py-0">
-        <ReportCardSheet
-          classInfo={data.classInfo}
-          student={data.student}
-          pageBreakAfter={false}
-        />
-      </div>
-    </div>
+    <PrintableReportView
+      backHref={`/portal/admin/reports?classId=${classId}`}
+      title={`${data.student.fullName} (${data.student.admissionNumber})`}
+      subtitle={`${data.classInfo.className} • ${data.classInfo.termName.toUpperCase()} TERM • Position: ${data.student.positionOrdinal}`}
+      documentCount={1}
+      basePdfHref={`/api/pdf/report-card/${studentId}/${currentTerm.id}`}
+      documentTitle={pdfDocumentTitle}
+      missingItems={missingItems}
+      classInfo={data.classInfo}
+      students={[data.student]}
+    />
   );
 }

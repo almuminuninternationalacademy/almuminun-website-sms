@@ -219,9 +219,11 @@ export function ChildRecordView({
           >
             <CalendarCheck className="h-4 w-4" />
             <span>Attendance Register</span>
-            <span className="text-[10px] bg-muted px-1.5 py-0.2 rounded font-mono">
-              {attSummary.totalTermSchoolDays ?? totalDays} days
-            </span>
+            {attendanceRecords.length > 0 && (
+              <span className="text-[10px] bg-muted px-1.5 py-0.2 rounded font-mono">
+                {attSummary.totalTermSchoolDays ?? totalDays} days
+              </span>
+            )}
           </button>
         )}
 
@@ -298,18 +300,8 @@ export function ChildRecordView({
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Performance Key Metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-4 rounded-xl border border-border/60 bg-card">
-                  <span className="text-[10px] text-muted-foreground font-bold uppercase block">
-                    Position in Class
-                  </span>
-                  <span className="text-xl font-black text-blue-600 dark:text-sky-400 mt-1 block">
-                    {reportCalculation.positionOrdinal}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground">Class Ranking</span>
-                </div>
-
+              {/* Performance Key Metrics (Position intentionally hidden for parents) */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-4 rounded-xl border border-border/60 bg-card">
                   <span className="text-[10px] text-muted-foreground font-bold uppercase block">
                     Average Score
@@ -430,113 +422,121 @@ export function ChildRecordView({
         </div>
       )}
 
-      {/* Tab 2: Attendance Register View (Ungated) */}
+      {/* Tab 2: Attendance Register View (Blank/notice when not recorded for this term) */}
       {activeTab === "attendance" && (
         <div className="space-y-6">
-          {/* Metrics summary */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-4 rounded-xl border border-border/60 bg-card">
-              <span className="text-[10px] text-muted-foreground font-bold uppercase block">Attendance Rate</span>
-              <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block">
-                {attendanceRate}%
-              </span>
-              <span className="text-[10px] text-muted-foreground">
-                {attSummary.totalTermSchoolDays !== null
-                  ? `${attSummary.elapsedSchoolDays} of ${attSummary.totalTermSchoolDays} term days`
-                  : "Term end date pending"}
-              </span>
+          {attendanceRecords.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border p-8 sm:p-12 text-center bg-card space-y-2">
+              <CalendarCheck className="h-8 w-8 text-muted-foreground mx-auto" />
+              <h3 className="font-bold text-sm text-foreground">
+                Attendance Not Recorded for {termTitle}
+              </h3>
+              <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                Daily attendance registers were not marked on the portal for this term, so school-day counts are left blank.
+              </p>
             </div>
+          ) : (
+            <>
+              {/* Metrics summary */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-4 rounded-xl border border-border/60 bg-card">
+                  <span className="text-[10px] text-muted-foreground font-bold uppercase block">Attendance Rate</span>
+                  <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block">
+                    {attendanceRate}%
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {attSummary.totalTermSchoolDays !== null
+                      ? `${attSummary.elapsedSchoolDays} of ${attSummary.totalTermSchoolDays} term days`
+                      : "Term end date pending"}
+                  </span>
+                </div>
 
-            <div className="p-4 rounded-xl border border-border/60 bg-card">
-              <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Present</span>
-              <span className="text-xl font-black text-foreground mt-1 block">{presentDays}</span>
-              <span className="text-[10px] text-muted-foreground">
-                Out of {totalDays} school days (Mon–Sat)
-              </span>
-            </div>
+                <div className="p-4 rounded-xl border border-border/60 bg-card">
+                  <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Present</span>
+                  <span className="text-xl font-black text-foreground mt-1 block">{presentDays}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    Out of {totalDays} school days (Mon–Sat)
+                  </span>
+                </div>
 
-            <div className="p-4 rounded-xl border border-border/60 bg-card">
-              <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Late</span>
-              <span className="text-xl font-black text-amber-600 mt-1 block">{lateDays}</span>
-              <span className="text-[10px] text-muted-foreground">Counted as present</span>
-            </div>
+                <div className="p-4 rounded-xl border border-border/60 bg-card">
+                  <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Late</span>
+                  <span className="text-xl font-black text-amber-600 mt-1 block">{lateDays}</span>
+                  <span className="text-[10px] text-muted-foreground">Counted as present</span>
+                </div>
 
-            <div className="p-4 rounded-xl border border-border/60 bg-card">
-              <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Absent</span>
-              <span className="text-xl font-black text-red-600 mt-1 block">{absentDays}</span>
-              <span className="text-[10px] text-muted-foreground">
-                {attSummary.excusedDays > 0
-                  ? `Plus ${attSummary.excusedDays} excused`
-                  : "Unexcused absences"}
-              </span>
-            </div>
-          </div>
-
-          {/* Daily Attendance Log */}
-          <div className="border border-border/70 rounded-xl overflow-hidden bg-card shadow-xs">
-            <div className="p-4 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <div>
-                <h3 className="text-sm font-bold text-foreground">
-                  Daily Attendance Register — {termTitle}
-                </h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  School runs Monday–Saturday ({formatShortDate(currentTerm.startsOn)} →{" "}
-                  {currentTerm.endsOn ? formatShortDate(currentTerm.endsOn) : "End Date Pending"}). Students default to Present unless updated by the Form Master.
-                </p>
+                <div className="p-4 rounded-xl border border-border/60 bg-card">
+                  <span className="text-[10px] text-muted-foreground font-bold uppercase block">Days Absent</span>
+                  <span className="text-xl font-black text-red-600 mt-1 block">{absentDays}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {attSummary.excusedDays > 0
+                      ? `Plus ${attSummary.excusedDays} excused`
+                      : "Unexcused absences"}
+                  </span>
+                </div>
               </div>
-              <span className="text-xs text-muted-foreground shrink-0">
-                Form Master Register
-              </span>
-            </div>
 
-            {attendanceRecords.length === 0 ? (
-              <div className="p-8 text-center text-xs text-muted-foreground">
-                No exceptions or manual register entries recorded yet — student is marked Present by default for all {totalDays} elapsed school days.
+              {/* Daily Attendance Log */}
+              <div className="border border-border/70 rounded-xl overflow-hidden bg-card shadow-xs">
+                <div className="p-4 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <div>
+                    <h3 className="text-sm font-bold text-foreground">
+                      Daily Attendance Register — {termTitle}
+                    </h3>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      School runs Monday–Saturday ({formatShortDate(currentTerm.startsOn)} →{" "}
+                      {currentTerm.endsOn ? formatShortDate(currentTerm.endsOn) : "End Date Pending"}). Students default to Present unless updated by the Form Master.
+                    </p>
+                  </div>
+                  <span className="text-xs text-muted-foreground shrink-0">
+                    Form Master Register
+                  </span>
+                </div>
+
+                <div className="divide-y divide-border/60 max-h-96 overflow-y-auto">
+                  {attendanceRecords.map((att) => {
+                    const dateStr = new Date(`${att.date}T00:00:00Z`).toLocaleDateString("en-GB", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    });
+
+                    return (
+                      <div
+                        key={att.id}
+                        className="p-3.5 sm:px-4 flex items-center justify-between text-xs hover:bg-muted/20"
+                      >
+                        <span className="font-semibold text-foreground">{dateStr}</span>
+
+                        {att.status === "present" ? (
+                          <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                            <CheckCircle2 className="h-3 w-3" />
+                            <span>Present (حاضر)</span>
+                          </span>
+                        ) : att.status === "late" ? (
+                          <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            <span>Late (متأخر)</span>
+                          </span>
+                        ) : att.status === "excused" ? (
+                          <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 flex items-center gap-1">
+                            <span>Excused (معذور)</span>
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 flex items-center gap-1">
+                            <XCircle className="h-3 w-3" />
+                            <span>Absent (غائب)</span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            ) : (
-              <div className="divide-y divide-border/60 max-h-96 overflow-y-auto">
-                {attendanceRecords.map((att) => {
-                  const dateStr = new Date(`${att.date}T00:00:00Z`).toLocaleDateString("en-GB", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  });
-
-                  return (
-                    <div
-                      key={att.id}
-                      className="p-3.5 sm:px-4 flex items-center justify-between text-xs hover:bg-muted/20"
-                    >
-                      <span className="font-semibold text-foreground">{dateStr}</span>
-
-                      {att.status === "present" ? (
-                        <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
-                          <CheckCircle2 className="h-3 w-3" />
-                          <span>Present (حاضر)</span>
-                        </span>
-                      ) : att.status === "late" ? (
-                        <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          <span>Late (متأخر)</span>
-                        </span>
-                      ) : att.status === "excused" ? (
-                        <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 flex items-center gap-1">
-                          <span>Excused (معذور)</span>
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-0.5 rounded-full font-bold text-[10px] bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 flex items-center gap-1">
-                          <XCircle className="h-3 w-3" />
-                          <span>Absent (غائب)</span>
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
       )}
 

@@ -3,9 +3,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getClassReportCardsData } from "@/lib/reports/actions";
-import { ReportCardSheet } from "@/components/reports/report-card-sheet";
-import { PrintToolbar } from "@/components/reports/print-toolbar";
-import { MissingReportFieldsBanner } from "@/components/reports/missing-report-fields-banner";
+import { PrintableReportView } from "@/components/reports/printable-report-view";
 import { getMissingReportFields } from "@/lib/reports/missing-fields";
 import { buildClassReportFilename } from "@/lib/reports/filename";
 
@@ -53,36 +51,15 @@ export default async function BatchReportCardsPrintPage({ params }: PageProps) {
   });
 
   return (
-    <div className="min-h-screen bg-slate-100 print:bg-white print:min-h-0">
-      <PrintToolbar
-        backHref={`/portal/admin/reports?classId=${classId}`}
-        title={`Batch Report Cards: ${reportData.className}`}
-        subtitle={`${reportData.sessionLabel} • ${reportData.termName.toUpperCase()} TERM`}
-        documentCount={reportData.students.length}
-        documentTitle={pdfDocumentTitle}
-      />
-
-      <MissingReportFieldsBanner
-        backHref={`/portal/admin/reports?classId=${classId}`}
-        missingItems={missingItems}
-      />
-
-      <div className="py-6 print:py-0 space-y-8 print:space-y-0">
-        {reportData.students.length === 0 ? (
-          <div className="max-w-md mx-auto p-8 text-center bg-white rounded-lg border border-slate-300">
-            <p className="text-sm font-semibold text-slate-700">No students found in this class.</p>
-          </div>
-        ) : (
-          reportData.students.map((student, idx) => (
-            <ReportCardSheet
-              key={student.studentId}
-              classInfo={reportData}
-              student={student}
-              pageBreakAfter={idx < reportData.students.length - 1}
-            />
-          ))
-        )}
-      </div>
-    </div>
+    <PrintableReportView
+      backHref={`/portal/admin/reports?classId=${classId}`}
+      title={`Batch Report Cards: ${reportData.className}`}
+      subtitle={`${reportData.sessionLabel} • ${reportData.termName.toUpperCase()} TERM`}
+      documentCount={reportData.students.length}
+      documentTitle={pdfDocumentTitle}
+      missingItems={missingItems}
+      classInfo={reportData}
+      students={reportData.students}
+    />
   );
 }

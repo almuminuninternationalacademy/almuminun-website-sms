@@ -36,6 +36,10 @@ export interface ReportCardSheetProps {
   student: StudentReportCalculation;
   pageBreakAfter?: boolean;
   schoolIdentity?: CanonicalSchoolIdentity;
+  /** Admin/staff print toggle: show/hide class POSITION value (default true). */
+  showPosition?: boolean;
+  /** Admin/staff print toggle: show/hide ATTENDANCE days value (default true). */
+  showAttendance?: boolean;
 }
 
 export function ReportCardSheet({
@@ -43,6 +47,8 @@ export function ReportCardSheet({
   student,
   pageBreakAfter = false,
   schoolIdentity = DEFAULT_SCHOOL_IDENTITY,
+  showPosition = true,
+  showAttendance = true,
 }: ReportCardSheetProps) {
   const isPrimary = classInfo.academicSection === "primary";
   const isDaarulQuran = classInfo.academicSection === "daarul_quran";
@@ -206,7 +212,9 @@ export function ReportCardSheet({
 
               <div className="col-span-6 sm:col-span-3 px-2 py-1 flex items-center justify-between bg-blue-50/60">
                 <span className="text-blue-900 uppercase font-extrabold text-[9px]">POSITION:</span>
-                <span className="font-black text-blue-950 text-xs">{student.positionOrdinal}</span>
+                <span className="font-black text-blue-950 text-xs">
+                  {showPosition ? student.positionOrdinal : ""}
+                </span>
               </div>
             </div>
 
@@ -218,7 +226,9 @@ export function ReportCardSheet({
               <div className="col-span-6 px-2.5 py-1 flex items-center justify-between">
                 <span className="text-slate-600 uppercase font-bold text-[9px]">ATTENDANCE:</span>
                 <span className="font-bold text-slate-800">
-                  {student.attendancePresent} / {student.attendanceTotalDays || "-"} Days
+                  {showAttendance
+                    ? `${student.attendancePresent} / ${student.attendanceTotalDays || "-"} Days`
+                    : ""}
                 </span>
               </div>
             </div>

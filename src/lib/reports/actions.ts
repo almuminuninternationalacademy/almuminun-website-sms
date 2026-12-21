@@ -77,7 +77,10 @@ export async function publishTermAction(input: PublishTermInput): Promise<Report
     .eq("class_id", classId);
   if (classStudents) {
     await Promise.allSettled(
-      classStudents.map((s) => invalidatePdfCache("report-cards", `${s.id}_${termId}.pdf`))
+      classStudents.flatMap((s) => [
+        invalidatePdfCache("report-cards", `${s.id}_${termId}.pdf`),
+        invalidatePdfCache("report-cards", `${s.id}_${termId}_parent.pdf`),
+      ])
     );
   }
 
@@ -125,7 +128,10 @@ export async function unpublishTermAction(input: UnpublishTermInput): Promise<Re
     .eq("class_id", classId);
   if (classStudents) {
     await Promise.allSettled(
-      classStudents.map((s) => invalidatePdfCache("report-cards", `${s.id}_${termId}.pdf`))
+      classStudents.flatMap((s) => [
+        invalidatePdfCache("report-cards", `${s.id}_${termId}.pdf`),
+        invalidatePdfCache("report-cards", `${s.id}_${termId}_parent.pdf`),
+      ])
     );
   }
 
