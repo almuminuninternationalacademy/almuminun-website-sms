@@ -48,29 +48,63 @@ function escapeCsvCell(val: string): string {
 
 function buildBulkSlipsSheetHtml(credentials: BulkCommitCredentialItem[], loginUrl: string): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const cards = credentials
-    .map((c) => {
-      const childText = c.children
-        .map((ch) => `${ch.fullName} (${ch.className})`)
-        .join(", ");
-      return `<div class="slip">
+  const renderSlip = (c: BulkCommitCredentialItem) => {
+    const rows = c.children
+      .slice(0, 6)
+      .map(
+        (ch) => `<tr>
+          <td class="c-name">${escapeHtml(ch.fullName)}</td>
+          <td class="c-adm">${escapeHtml(ch.admissionNumber)}</td>
+          <td class="c-cls">${escapeHtml(ch.className)}</td>
+        </tr>`
+      )
+      .join("");
+    return `<div class="a5-slip">
+      <div class="slip-inner">
         <div class="hdr">
           <img src="${escapeHtml(origin)}/brand-logo.png" alt="Crest" />
-          <div>
+          <div class="hdr-text">
             <div class="title">AL-MU'MINUN INTERNATIONAL ACADEMY</div>
-            <div class="sub">Parent Portal Login Slip • Confidential</div>
+            <div class="sub">Parent Portal Login Slip &bull; Confidential</div>
+          </div>
+          <div class="hdr-badge">PARENT<br/>COPY</div>
+        </div>
+        <div class="grid-top">
+          <div class="meta-box">
+            <div class="lbl">Parent / Guardian</div>
+            <div class="val">${escapeHtml(c.parentName)}</div>
+            <div class="meta-row"><strong>Login Phone:</strong> <span class="mono phone">${escapeHtml(c.phone)}</span></div>
+            <div class="meta-row"><strong>Email:</strong> ${escapeHtml(c.displayEmail ?? "Use phone number above")}</div>
+          </div>
+          <div class="pass-box">
+            <div class="lbl-blue">Temporary Password</div>
+            <div class="mono pass">${escapeHtml(c.temporaryPassword)}</div>
+            <div class="hint">Set your own password on first login.</div>
           </div>
         </div>
-        <div class="body">
-          <div class="row"><span><strong>Parent:</strong> ${escapeHtml(c.parentName)}</span><span><strong>Login URL:</strong> <span class="mono">${escapeHtml(loginUrl)}</span></span></div>
-          <div class="row"><span><strong>Phone:</strong> <span class="mono">${escapeHtml(c.phone)}</span></span><span><strong>Email:</strong> ${escapeHtml(c.displayEmail ?? "No email (phone login)")}</span></div>
-          <div class="pass-box"><span>Temporary Password:</span> <span class="mono pass">${escapeHtml(c.temporaryPassword)}</span></div>
-          <div class="children"><strong>Children:</strong> ${escapeHtml(childText || "—")}</div>
-          <div class="note">Sign in with your phone number${c.displayEmail ? " or email" : ""} and this temporary password; you will be prompted to set a new password.</div>
+        <div class="children-wrap">
+          <div class="lbl-blue">Linked Student${c.children.length > 1 ? "s" : ""} (${c.children.length})</div>
+          <table>
+            <thead><tr><th>Student Name</th><th>Admission No</th><th>Class</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
         </div>
-      </div>`;
-    })
-    .join("");
+        <div class="note">1. Visit <span class="mono">${escapeHtml(loginUrl)}</span> &bull; 2. Sign in with your phone number &amp; temporary password &bull; 3. Create your own password to access your dashboard.</div>
+        <div class="ftr"><span>CONFIDENTIAL: Destroy after changing your password.</span><span>Helpdesk: 08102301860</span></div>
+      </div>
+    </div>`;
+  };
+
+  const pages: string[] = [];
+  for (let i = 0; i < credentials.length; i += 2) {
+    const first = credentials[i];
+    const second = credentials[i + 1];
+    pages.push(`<section class="a4-sheet">
+      ${renderSlip(first)}
+      <div class="cut-line"><span>&#9986; Cut along this line (A4 &rarr; 2 &times; A5)</span></div>
+      ${second ? renderSlip(second) : `<div class="a5-slip a5-empty"></div>`}
+    </section>`);
+  }
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -78,24 +112,47 @@ function buildBulkSlipsSheetHtml(credentials: BulkCommitCredentialItem[], loginU
   <meta charset="UTF-8" />
   <title>Al-Mu'minun Parent Portal Login Slips (${credentials.length})</title>
   <style>
-    @page { size: A4 portrait; margin: 10mm; }
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; color: #0f172a; }
-    .slip { border: 1.5px dashed #64748b; border-radius: 8px; margin-bottom: 8mm; break-inside: avoid; page-break-inside: avoid; overflow: hidden; }
-    .hdr { background: #1e3a8a; color: #fff; padding: 8px 12px; display: flex; align-items: center; gap: 8px; }
-    .hdr img { width: 28px; height: 28px; background: #fff; border-radius: 5px; padding: 2px; object-fit: contain; }
-    .title { font-size: 12px; font-weight: 800; }
-    .sub { font-size: 9.5px; color: #dbeafe; }
-    .body { padding: 10px 12px; font-size: 11px; line-height: 1.45; }
-    .row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 210mm; background: #fff; color: #0f172a; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .a4-sheet { width: 210mm; height: 297mm; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; overflow: hidden; }
+    .a4-sheet:last-child { page-break-after: auto; break-after: auto; }
+    .a5-slip { width: 210mm; height: 147mm; padding: 8mm 10mm; display: flex; overflow: hidden; }
+    .a5-empty { visibility: hidden; }
+    .slip-inner { width: 100%; height: 100%; border: 1.5px solid #1e3a8a; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+    .cut-line { height: 3mm; display: flex; align-items: center; justify-content: center; position: relative; }
+    .cut-line::before { content: ""; position: absolute; left: 8mm; right: 8mm; top: 50%; border-top: 1px dashed #64748b; }
+    .cut-line span { position: relative; background: #fff; padding: 0 6px; font-size: 7.5px; color: #64748b; }
+    .hdr { background: #1e3a8a; color: #fff; padding: 7px 12px; display: flex; align-items: center; gap: 10px; }
+    .hdr img { width: 32px; height: 32px; background: #fff; border-radius: 5px; padding: 2px; object-fit: contain; }
+    .hdr-text { flex: 1; }
+    .title { font-size: 13px; font-weight: 800; }
+    .sub { font-size: 8.5px; color: #dbeafe; }
+    .hdr-badge { font-size: 7.5px; font-weight: 800; text-align: center; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); border-radius: 4px; padding: 3px 6px; }
+    .grid-top { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; padding: 8px 12px 0; }
+    .meta-box { border: 1px solid #cbd5e1; border-radius: 5px; padding: 7px 9px; background: #f8fafc; font-size: 9.5px; }
+    .lbl { font-size: 7.5px; font-weight: 700; text-transform: uppercase; color: #475569; }
+    .lbl-blue { font-size: 7.5px; font-weight: 800; text-transform: uppercase; color: #1e3a8a; margin-bottom: 2px; }
+    .val { font-size: 11.5px; font-weight: 800; margin: 1px 0 4px; }
+    .meta-row { line-height: 1.35; }
+    .phone { font-size: 11px; color: #1e3a8a; }
+    .pass-box { border: 1.5px solid #1e3a8a; border-radius: 5px; padding: 7px 9px; background: #eff6ff; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+    .pass { font-size: 18px; color: #0f172a; background: #fff; border: 1px dashed #1e3a8a; border-radius: 4px; padding: 4px 6px; margin: 4px 0 3px; letter-spacing: 1px; }
+    .hint { font-size: 7.5px; color: #334155; }
+    .children-wrap { padding: 6px 12px 0; flex: 1; min-height: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 9px; }
+    th { text-align: left; font-size: 7.5px; text-transform: uppercase; color: #475569; border-bottom: 1px solid #cbd5e1; padding: 2px 4px; background: #f1f5f9; }
+    td { padding: 3px 4px; border-bottom: 1px solid #e2e8f0; }
+    .c-name { font-weight: 700; }
+    .c-adm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1e3a8a; font-weight: 700; white-space: nowrap; }
+    .c-cls { white-space: nowrap; color: #334155; }
+    .note { margin: 6px 12px 0; padding: 5px 8px; font-size: 8.2px; color: #713f12; background: #fefce8; border: 1px solid #fde68a; border-radius: 4px; }
+    .ftr { padding: 5px 12px; border-top: 1px solid #e2e8f0; background: #f8fafc; font-size: 7.5px; color: #475569; display: flex; justify-content: space-between; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; }
-    .pass-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; }
-    .pass { font-size: 14px; color: #1e3a8a; letter-spacing: 0.8px; }
-    .children { font-size: 10.5px; margin-bottom: 4px; }
-    .note { font-size: 10px; color: #78350f; background: #fef3c7; border-radius: 4px; padding: 4px 8px; }
   </style>
 </head>
 <body>
-  ${cards}
+  ${pages.join("\n")}
   <script>window.onload = function () { window.print(); };</script>
 </body>
 </html>`;

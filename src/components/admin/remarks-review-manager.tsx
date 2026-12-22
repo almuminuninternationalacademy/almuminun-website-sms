@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { saveAdminCommentAction, reopenSubjectAssignmentAction } from "@/lib/teacher/actions";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ClassBroadsheetTable } from "@/components/reports/class-broadsheet-table";
 import type {
   BroadsheetPerformanceSummary,
@@ -100,6 +101,12 @@ export function RemarksReviewManager({
 
   const [savingStudentId, setSavingStudentId] = React.useState<string | null>(null);
   const [reopeningAssignmentId, setReopeningAssignmentId] = React.useState<string | null>(null);
+  const [reopenCandidate, setReopenCandidate] = React.useState<{
+    id: string;
+    subjectName: string;
+    teacherName: string;
+    subjectCode: string;
+  } | null>(null);
   const [showAllBandsFor, setShowAllBandsFor] = React.useState<Record<string, boolean>>({});
   const [highlightedStudentId, setHighlightedStudentId] = React.useState<string | null>(null);
 
@@ -146,20 +153,21 @@ export function RemarksReviewManager({
     }
   };
 
-  const handleReopenAssignment = async (assignmentId: string, subjectName: string) => {
-    setReopeningAssignmentId(assignmentId);
+  const handleConfirmReopenAssignment = async () => {
+    if (!reopenCandidate) return;
+    setReopeningAssignmentId(reopenCandidate.id);
 
     const res = await reopenSubjectAssignmentAction({
-      assignmentId,
+      assignmentId: reopenCandidate.id,
     });
 
     setReopeningAssignmentId(null);
-    if (res.success) {
-      toast.success(`Reopened ${subjectName} for ${className}. Subject teacher can now edit scores.`);
-      router.refresh();
-    } else {
-      toast.error(res.error ?? "Failed to reopen assignment.", { duration: 8000 });
+    if (!res.success) {
+      return { error: res.error ?? "Failed to reopen assignment." };
     }
+    toast.success(`Reopened ${reopenCandidate.subjectName} for ${className}. Subject teacher can now edit scores.`);
+    setReopenCandidate(null);
+    router.refresh();
   };
 
   const submittedCount = assignments.filter((a) => a.is_submitted).length;
@@ -249,10 +257,17 @@ export function RemarksReviewManager({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleReopenAssignment(a.id, a.subject_name)}
+                          onClick={() =>
+                            setReopenCandidate({
+                              id: a.id,
+                              subjectName: a.subject_name,
+                              teacherName: a.teacher_name,
+                              subjectCode: a.subject_code,
+                            })
+                          }
                           disabled={reopeningAssignmentId === a.id}
-                          className="h-6 px-1.5 text-[10px] font-semibold text-amber-600 hover:text-amber-700 hover:bg-amber-500/10"
-                          title="Reopen assignment for score edits"
+                          className="h-6 px-1.5 text-[10px] font-semibold text-amber-600 hover:text-amber-700 hover:bg-amber-500/10 cursor-pointer"
+                          title="Unlock / reopen subject for score edits"
                         >
                           {reopeningAssignmentId === a.id ? (
                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -449,6 +464,30 @@ export function RemarksReviewManager({
           </div>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={reopenCandidate !== null}
+        onOpenChange={(open) => {
+          if (!open) setReopenCandidate(null);
+        }}
+        title={reopenCandidate ? `Unlock ${reopenCandidate.subjectName}?` : "Unlock subject?"}
+        description={
+          reopenCandidate
+            ? `Are you sure you want to unlock ${reopenCandidate.subjectName} (${reopenCandidate.subjectCode}) for ${className}? The subject teacher (${reopenCandidate.teacherName}) will be able to edit scores again, and this subject will be excluded from official report cards until it is re-submitted.`
+            : ""
+        }
+        details={
+          reopenCandidate
+            ? [
+                { label: "Class", value: className },
+                { label: "Subject", value: `${reopenCandidate.subjectName} (${reopenCandidate.subjectCode})` },
+                { label: "Teacher", value: reopenCandidate.teacherName },
+              ]
+            : undefined
+        }
+        confirmLabel="Yes, Unlock Subject"
+        onConfirm={handleConfirmReopenAssignment}
+      />
     </div>
   );
 }

@@ -109,6 +109,7 @@ export function ParentDetailManager({
 
   // Per-child link actions
   const [unlinkingStudentId, setUnlinkingStudentId] = React.useState<string | null>(null);
+  const [unlinkCandidate, setUnlinkCandidate] = React.useState<{ studentId: string; fullName: string } | null>(null);
   const [updatingRelStudentId, setUpdatingRelStudentId] = React.useState<string | null>(null);
 
   // Link more children search
@@ -183,16 +184,17 @@ export function ParentDetailManager({
     router.refresh();
   };
 
-  const handleUnlink = async (studentId: string, studentName: string) => {
-    setUnlinkingStudentId(studentId);
-    const res = await unlinkStudentFromParentAction(parent.id, studentId);
+  const handleConfirmUnlink = async () => {
+    if (!unlinkCandidate) return;
+    setUnlinkingStudentId(unlinkCandidate.studentId);
+    const res = await unlinkStudentFromParentAction(parent.id, unlinkCandidate.studentId);
     setUnlinkingStudentId(null);
 
     if (!res.success) {
-      toast.error(res.error || "Failed to unlink student.");
-      return;
+      return { error: res.error || "Failed to unlink student." };
     }
-    toast.success(`Unlinked ${studentName} from ${parent.fullName}.`);
+    toast.success(`Unlinked ${unlinkCandidate.fullName} from ${parent.fullName}.`);
+    setUnlinkCandidate(null);
     router.refresh();
   };
 
@@ -605,7 +607,9 @@ export function ParentDetailManager({
                             size="sm"
                             variant="outline"
                             disabled={!child.canAdminManage || isUnlinking}
-                            onClick={() => void handleUnlink(child.studentId, child.fullName)}
+                            onClick={() =>
+                              setUnlinkCandidate({ studentId: child.studentId, fullName: child.fullName })
+                            }
                             title={
                               child.canAdminManage
                                 ? "Unlink child"
@@ -779,6 +783,21 @@ export function ParentDetailManager({
           }))}
         />
       )}
+      <ConfirmDialog
+        open={unlinkCandidate !== null}
+        onOpenChange={(open) => {
+          if (!open) setUnlinkCandidate(null);
+        }}
+        title="Unlink Student?"
+        description={
+          unlinkCandidate
+            ? `Are you sure you want to unlink ${unlinkCandidate.fullName} from ${parent.fullName}? The student record itself will not be deleted.`
+            : ""
+        }
+        confirmLabel="Yes, Unlink"
+        variant="destructive"
+        onConfirm={handleConfirmUnlink}
+      />
     </div>
   );
 }

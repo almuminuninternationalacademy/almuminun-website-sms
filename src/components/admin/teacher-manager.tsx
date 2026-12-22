@@ -124,6 +124,8 @@ export function TeacherManager({
   const [isAssigningST, setIsAssigningST] = React.useState(false);
   const [removingFmId, setRemovingFmId] = React.useState<string | null>(null);
   const [removingStId, setRemovingStId] = React.useState<string | null>(null);
+  const [fmRemoveCandidate, setFmRemoveCandidate] = React.useState<FormMasterItem | null>(null);
+  const [stRemoveCandidate, setStRemoveCandidate] = React.useState<SubjectTeacherItem | null>(null);
   const [stSearchQuery, setStSearchQuery] = React.useState("");
   const [expandedTeacherIds, setExpandedTeacherIds] = React.useState<Set<string>>(() => new Set());
 
@@ -687,41 +689,41 @@ export function TeacherManager({
     router.refresh();
   };
 
-  const onRemoveFM = async (fm: FormMasterItem) => {
-    setRemovingFmId(fm.id);
+  const handleConfirmRemoveFM = async () => {
+    if (!fmRemoveCandidate) return;
+    setRemovingFmId(fmRemoveCandidate.id);
     try {
-      const res = await removeFormMasterAction(fm.id);
+      const res = await removeFormMasterAction(fmRemoveCandidate.id);
       if (res.error) {
-        toast.error(res.error, { duration: 8000 });
-      } else {
-        toast.success(`Removed ${fm.teacher_name} as Form Master of ${fm.class_name}.`);
-        router.refresh();
+        return { error: res.error };
       }
+      toast.success(`Removed ${fmRemoveCandidate.teacher_name} as Form Master of ${fmRemoveCandidate.class_name}.`);
+      setFmRemoveCandidate(null);
+      router.refresh();
     } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to remove assignment",
-        { duration: 8000 }
-      );
+      return {
+        error: err instanceof Error ? err.message : "Failed to remove assignment",
+      };
     } finally {
       setRemovingFmId(null);
     }
   };
 
-  const onRemoveST = async (st: SubjectTeacherItem) => {
-    setRemovingStId(st.id);
+  const handleConfirmRemoveST = async () => {
+    if (!stRemoveCandidate) return;
+    setRemovingStId(stRemoveCandidate.id);
     try {
-      const res = await removeSubjectTeacherAction(st.id);
+      const res = await removeSubjectTeacherAction(stRemoveCandidate.id);
       if (res.error) {
-        toast.error(res.error, { duration: 8000 });
-      } else {
-        toast.success(`Removed ${st.teacher_name} from ${st.subject_name} — ${st.class_name}.`);
-        router.refresh();
+        return { error: res.error };
       }
+      toast.success(`Removed ${stRemoveCandidate.teacher_name} from ${stRemoveCandidate.subject_name} — ${stRemoveCandidate.class_name}.`);
+      setStRemoveCandidate(null);
+      router.refresh();
     } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to remove assignment",
-        { duration: 8000 }
-      );
+      return {
+        error: err instanceof Error ? err.message : "Failed to remove assignment",
+      };
     } finally {
       setRemovingStId(null);
     }
@@ -1314,7 +1316,7 @@ export function TeacherManager({
                       size="sm"
                       variant="ghost"
                       disabled={removingFmId === fm.id}
-                      onClick={() => onRemoveFM(fm)}
+                      onClick={() => setFmRemoveCandidate(fm)}
                       className="h-7 text-red-600 hover:bg-red-50 hover:text-red-700 cursor-pointer"
                     >
                       {removingFmId === fm.id ? (
@@ -1456,7 +1458,7 @@ export function TeacherManager({
                                       size="sm"
                                       variant="ghost"
                                       disabled={removingStId === st.id}
-                                      onClick={() => onRemoveST(st)}
+                                      onClick={() => setStRemoveCandidate(st)}
                                       className="h-7 text-red-600 hover:bg-red-50 hover:text-red-700 cursor-pointer shrink-0"
                                     >
                                       {removingStId === st.id ? (
@@ -1599,6 +1601,55 @@ export function TeacherManager({
           </div>
         )}
       </ConfirmDialog>
+
+      <ConfirmDialog
+        open={fmRemoveCandidate !== null}
+        onOpenChange={(open) => {
+          if (!open) setFmRemoveCandidate(null);
+        }}
+        title="Remove Form Master?"
+        description={
+          fmRemoveCandidate
+            ? `Are you sure you want to remove ${fmRemoveCandidate.teacher_name} as Form Master of ${fmRemoveCandidate.class_name}?`
+            : ""
+        }
+        details={
+          fmRemoveCandidate
+            ? [
+                { label: "Class", value: fmRemoveCandidate.class_name },
+                { label: "Form Master", value: fmRemoveCandidate.teacher_name },
+              ]
+            : undefined
+        }
+        confirmLabel="Yes, Remove"
+        variant="destructive"
+        onConfirm={handleConfirmRemoveFM}
+      />
+
+      <ConfirmDialog
+        open={stRemoveCandidate !== null}
+        onOpenChange={(open) => {
+          if (!open) setStRemoveCandidate(null);
+        }}
+        title="Remove Subject Teacher?"
+        description={
+          stRemoveCandidate
+            ? `Are you sure you want to remove ${stRemoveCandidate.teacher_name} from ${stRemoveCandidate.subject_name} (${stRemoveCandidate.class_name})?`
+            : ""
+        }
+        details={
+          stRemoveCandidate
+            ? [
+                { label: "Teacher", value: stRemoveCandidate.teacher_name },
+                { label: "Subject", value: `${stRemoveCandidate.subject_name} (${stRemoveCandidate.subject_code})` },
+                { label: "Class", value: stRemoveCandidate.class_name },
+              ]
+            : undefined
+        }
+        confirmLabel="Yes, Remove"
+        variant="destructive"
+        onConfirm={handleConfirmRemoveST}
+      />
     </div>
   );
 }

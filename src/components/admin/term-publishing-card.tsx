@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  Loader2,
   Printer,
   Calendar,
   Lock,
@@ -45,7 +44,7 @@ export function TermPublishingCard({
 }: TermPublishingCardProps) {
   const router = useRouter();
   const [isPublishConfirmOpen, setIsPublishConfirmOpen] = React.useState(false);
-  const [isUnpublishing, setIsUnpublishing] = React.useState(false);
+  const [isUnpublishConfirmOpen, setIsUnpublishConfirmOpen] = React.useState(false);
 
   const isPublished = termStatus === "published";
   const isReady = termStatus === "scores_complete";
@@ -66,21 +65,18 @@ export function TermPublishingCard({
     router.refresh();
   };
 
-  const handleUnpublish = async () => {
-    setIsUnpublishing(true);
-
+  const handleConfirmUnpublish = async () => {
     const res = await unpublishTermAction({
       classId,
       termId,
     });
 
-    setIsUnpublishing(false);
-    if (res.success) {
-      toast.success(res.message || `Unpublished ${className} (${termName} Term).`);
-      router.refresh();
-    } else {
-      toast.error(res.error || "Failed to unpublish.", { duration: 8000 });
+    if (!res.success) {
+      return { error: res.error || "Failed to unpublish." };
     }
+
+    toast.success(res.message || `Unpublished ${className} (${termName} Term).`);
+    router.refresh();
   };
 
   return (
@@ -181,15 +177,10 @@ export function TermPublishingCard({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleUnpublish}
-                disabled={isUnpublishing}
+                onClick={() => setIsUnpublishConfirmOpen(true)}
                 className="h-9 text-xs font-semibold text-amber-700 hover:text-amber-800 border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 gap-1.5 cursor-pointer"
               >
-                {isUnpublishing ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Unlock className="h-3.5 w-3.5" />
-                )}
+                <Unlock className="h-3.5 w-3.5" />
                 <span>Unpublish Term</span>
               </Button>
             ) : (
@@ -219,6 +210,20 @@ export function TermPublishingCard({
         ]}
         confirmLabel="Publish Results"
         onConfirm={handleConfirmPublish}
+      />
+
+      <ConfirmDialog
+        open={isUnpublishConfirmOpen}
+        onOpenChange={setIsUnpublishConfirmOpen}
+        title={`Unpublish ${className} results?`}
+        description={`Are you sure you want to unpublish ${className} (${sessionLabel}, ${termName} Term)? Parents will no longer see these results until they are published again.`}
+        details={[
+          { label: "Class", value: className },
+          { label: "Session & Term", value: `${sessionLabel} • ${termName} Term` },
+        ]}
+        confirmLabel="Yes, Unpublish"
+        variant="destructive"
+        onConfirm={handleConfirmUnpublish}
       />
     </Card>
   );

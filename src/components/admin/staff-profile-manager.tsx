@@ -23,6 +23,7 @@ import {
   removeSubjectTeacherAction,
 } from "@/lib/admin/actions";
 import { reopenSubjectAssignmentAction } from "@/lib/teacher/actions";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   Card,
   CardContent,
@@ -112,6 +113,9 @@ export function StaffProfileManager({
   const [removingFmId, setRemovingFmId] = React.useState<string | null>(null);
   const [removingStId, setRemovingStId] = React.useState<string | null>(null);
   const [reopeningStId, setReopeningStId] = React.useState<string | null>(null);
+  const [fmRemoveCandidate, setFmRemoveCandidate] = React.useState<{ id: string; className: string } | null>(null);
+  const [stRemoveCandidate, setStRemoveCandidate] = React.useState<{ id: string; label: string } | null>(null);
+  const [stReopenCandidate, setStReopenCandidate] = React.useState<{ id: string; label: string } | null>(null);
 
   // Filter classes & subjects strictly to admin's editable section scope
   const scopedClasses = React.useMemo(
@@ -242,52 +246,55 @@ export function StaffProfileManager({
     }
   };
 
-  const handleRemoveFormMaster = async (id: string, className: string) => {
-    setRemovingFmId(id);
+  const handleConfirmRemoveFormMaster = async () => {
+    if (!fmRemoveCandidate) return;
+    setRemovingFmId(fmRemoveCandidate.id);
     try {
-      const res = await removeFormMasterAction(id);
+      const res = await removeFormMasterAction(fmRemoveCandidate.id);
       if (res.error) {
-        toast.error(res.error);
-      } else {
-        toast.success(`Removed Form Master assignment for ${className}.`);
-        router.refresh();
+        return { error: res.error };
       }
+      toast.success(`Removed Form Master assignment for ${fmRemoveCandidate.className}.`);
+      setFmRemoveCandidate(null);
+      router.refresh();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to remove Form Master.");
+      return { error: err instanceof Error ? err.message : "Failed to remove Form Master." };
     } finally {
       setRemovingFmId(null);
     }
   };
 
-  const handleRemoveSubject = async (id: string, label: string) => {
-    setRemovingStId(id);
+  const handleConfirmRemoveSubject = async () => {
+    if (!stRemoveCandidate) return;
+    setRemovingStId(stRemoveCandidate.id);
     try {
-      const res = await removeSubjectTeacherAction(id);
+      const res = await removeSubjectTeacherAction(stRemoveCandidate.id);
       if (res.error) {
-        toast.error(res.error);
-      } else {
-        toast.success(`Removed ${label}.`);
-        router.refresh();
+        return { error: res.error };
       }
+      toast.success(`Removed ${stRemoveCandidate.label}.`);
+      setStRemoveCandidate(null);
+      router.refresh();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to remove subject assignment.");
+      return { error: err instanceof Error ? err.message : "Failed to remove subject assignment." };
     } finally {
       setRemovingStId(null);
     }
   };
 
-  const handleReopenSubject = async (id: string, label: string) => {
-    setReopeningStId(id);
+  const handleConfirmReopenSubject = async () => {
+    if (!stReopenCandidate) return;
+    setReopeningStId(stReopenCandidate.id);
     try {
-      const res = await reopenSubjectAssignmentAction({ assignmentId: id });
+      const res = await reopenSubjectAssignmentAction({ assignmentId: stReopenCandidate.id });
       if (!res.success || res.error) {
-        toast.error(res.error || "Failed to reopen subject.");
-      } else {
-        toast.success(`Reopened ${label} for editing.`);
-        router.refresh();
+        return { error: res.error || "Failed to reopen subject." };
       }
+      toast.success(`Reopened ${stReopenCandidate.label} for editing.`);
+      setStReopenCandidate(null);
+      router.refresh();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to reopen subject.");
+      return { error: err instanceof Error ? err.message : "Failed to reopen subject." };
     } finally {
       setReopeningStId(null);
     }
@@ -488,7 +495,7 @@ export function StaffProfileManager({
                             variant="ghost"
                             disabled={isRemoving}
                             onClick={() =>
-                              void handleRemoveFormMaster(item.id, item.className)
+                              setFmRemoveCandidate({ id: item.id, className: item.className })
                             }
                             className="h-7 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700 cursor-pointer"
                           >
@@ -809,7 +816,7 @@ export function StaffProfileManager({
                                       variant="ghost"
                                       disabled={isReopening || isRemoving}
                                       onClick={() =>
-                                        void handleReopenSubject(item.id, label)
+                                        setStReopenCandidate({ id: item.id, label })
                                       }
                                       className="h-7 px-2 text-[11px] text-amber-700 hover:bg-amber-50 hover:text-amber-800 cursor-pointer"
                                     >
@@ -827,7 +834,7 @@ export function StaffProfileManager({
                                     variant="ghost"
                                     disabled={isRemoving || isReopening}
                                     onClick={() =>
-                                      void handleRemoveSubject(item.id, label)
+                                      setStRemoveCandidate({ id: item.id, label })
                                     }
                                     className="h-7 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700 cursor-pointer"
                                   >
@@ -856,6 +863,53 @@ export function StaffProfileManager({
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={fmRemoveCandidate !== null}
+        onOpenChange={(open) => {
+          if (!open) setFmRemoveCandidate(null);
+        }}
+        title="Remove Form Master?"
+        description={
+          fmRemoveCandidate
+            ? `Are you sure you want to remove this Form Master assignment for ${fmRemoveCandidate.className}?`
+            : ""
+        }
+        confirmLabel="Yes, Remove"
+        variant="destructive"
+        onConfirm={handleConfirmRemoveFormMaster}
+      />
+
+      <ConfirmDialog
+        open={stReopenCandidate !== null}
+        onOpenChange={(open) => {
+          if (!open) setStReopenCandidate(null);
+        }}
+        title="Unlock / Reopen Subject?"
+        description={
+          stReopenCandidate
+            ? `Are you sure you want to unlock ${stReopenCandidate.label} for score editing? It will be excluded from official report cards until re-submitted.`
+            : ""
+        }
+        confirmLabel="Yes, Unlock"
+        onConfirm={handleConfirmReopenSubject}
+      />
+
+      <ConfirmDialog
+        open={stRemoveCandidate !== null}
+        onOpenChange={(open) => {
+          if (!open) setStRemoveCandidate(null);
+        }}
+        title="Remove Subject Assignment?"
+        description={
+          stRemoveCandidate
+            ? `Are you sure you want to remove ${stRemoveCandidate.label} from this staff member?`
+            : ""
+        }
+        confirmLabel="Yes, Remove"
+        variant="destructive"
+        onConfirm={handleConfirmRemoveSubject}
+      />
     </div>
   );
 }

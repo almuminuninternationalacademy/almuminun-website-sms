@@ -50,3 +50,6 @@ next-env.d.ts
 
 # supabase temp
 supabase/.temp/
+
+# one-time confidential parent login slip exports (never commit)
+/confidential_parent_slips/

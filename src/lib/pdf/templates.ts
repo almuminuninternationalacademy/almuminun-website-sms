@@ -1473,3 +1473,437 @@ export function generateParentPortalSlipHtml(data: ParentPortalSlipData): string
 </body>
 </html>`;
 }
+
+export interface BatchParentSlipA5Child {
+  fullName: string;
+  admissionNumber: string;
+  className: string;
+  program?: string | null;
+}
+
+export interface BatchParentSlipA5Item {
+  parentName: string;
+  phone: string;
+  displayEmail?: string | null;
+  temporaryPassword: string;
+  children: BatchParentSlipA5Child[];
+}
+
+export interface BatchParentSlipsA5Options {
+  portalUrl?: string;
+  schoolIdentity?: CanonicalSchoolIdentity;
+  issuedDate?: string;
+}
+
+/**
+ * Generates standalone printable A4 portrait HTML containing EXACTLY 2 equal
+ * A5 landscape Parent Portal Login Slips per page (`210mm x 148.5mm` each),
+ * separated by a dashed cut line so each A4 sheet splits cleanly into 2 A5 slips.
+ */
+export function generateBatchParentSlipsA5Html(
+  slips: BatchParentSlipA5Item[],
+  options: BatchParentSlipsA5Options = {}
+): string {
+  const logoDataUri = getLogoBase64();
+  const schoolName = options.schoolIdentity?.schoolNameEn ?? DEFAULT_SCHOOL_IDENTITY.schoolNameEn;
+  const portalUrl = options.portalUrl ?? "https://al-muminun.sch.ng/login/parent";
+  const issuedDate =
+    options.issuedDate ??
+    new Date().toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+
+  const renderSlip = (slip: BatchParentSlipA5Item): string => {
+    const safeParent = escapeHtml(slip.parentName);
+    const safePhone = escapeHtml(slip.phone);
+    const safeEmail = slip.displayEmail ? escapeHtml(slip.displayEmail) : null;
+    const safePass = escapeHtml(slip.temporaryPassword);
+    const safeUrl = escapeHtml(portalUrl);
+    const safeIssued = escapeHtml(issuedDate);
+    const safeSchool = escapeHtml(schoolName);
+
+    const childrenRows = slip.children
+      .slice(0, 6)
+      .map((ch) => {
+        const progLabel = ch.program
+          ? ch.program.toUpperCase() === "BOARDING"
+            ? "Boarding"
+            : ch.program.toUpperCase() === "DAY"
+              ? "Day"
+              : ch.program
+          : "";
+        return `<tr>
+          <td class="c-name">${escapeHtml(ch.fullName)}</td>
+          <td class="c-adm">${escapeHtml(ch.admissionNumber)}</td>
+          <td class="c-cls">${escapeHtml(ch.className)}</td>
+          <td class="c-prog">${escapeHtml(progLabel || "—")}</td>
+        </tr>`;
+      })
+      .join("");
+
+    const extraCount = Math.max(0, slip.children.length - 6);
+    const extraRow =
+      extraCount > 0
+        ? `<tr><td colspan="4" class="c-extra">+ ${extraCount} more linked child${extraCount > 1 ? "ren" : ""} (visible on your dashboard)</td></tr>`
+        : "";
+
+    const isCompact = slip.children.length >= 4;
+
+    return `<div class="a5-slip${isCompact ? " compact" : ""}">
+      <div class="slip-inner">
+        <div class="hdr">
+          ${logoDataUri ? `<img class="hdr-logo" src="${logoDataUri}" alt="Crest" />` : ""}
+          <div class="hdr-text">
+            <div class="hdr-title">${safeSchool.toUpperCase()}</div>
+            <div class="hdr-sub">Parent Portal Login Slip &bull; Confidential &bull; Issued ${safeIssued}</div>
+          </div>
+          <div class="hdr-badge">PARENT<br/>COPY</div>
+        </div>
+
+        <div class="grid-top">
+          <div class="meta-box">
+            <div class="meta-label">Parent / Guardian</div>
+            <div class="meta-value">${safeParent}</div>
+            <div class="meta-row">
+              <span class="meta-label-inline">Login Phone:</span>
+              <span class="mono meta-phone">${safePhone}</span>
+            </div>
+            ${
+              safeEmail
+                ? `<div class="meta-row"><span class="meta-label-inline">Email:</span> <span class="meta-email">${safeEmail}</span></div>`
+                : `<div class="meta-row"><span class="meta-label-inline">Login:</span> <span class="meta-email">Use phone number above</span></div>`
+            }
+          </div>
+
+          <div class="pass-box">
+            <div class="pass-label">Temporary Password (One-Time)</div>
+            <div class="pass-code">${safePass}</div>
+            <div class="pass-hint">You will create your own password after login.</div>
+          </div>
+        </div>
+
+        <div class="children-wrap">
+          <div class="section-label">Linked Student${slip.children.length > 1 ? "s" : ""} (${slip.children.length})</div>
+          <table class="children-table">
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Admission No</th>
+                <th>Class</th>
+                <th>Program</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${childrenRows}
+              ${extraRow}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="steps-box">
+          <strong>How to activate your portal:</strong>
+          <span>1. Visit <span class="mono">${safeUrl}</span></span>
+          <span>2. Sign in with your <strong>phone number</strong> &amp; temporary password above.</span>
+          <span>3. Set your own permanent password to view results &amp; updates.</span>
+        </div>
+
+        <div class="ftr">
+          <span>CONFIDENTIAL: Keep safe and destroy after changing your password.</span>
+          <span>Helpdesk: 08102301860</span>
+        </div>
+      </div>
+    </div>`;
+  };
+
+  // Chunk into pairs (exactly 2 A5 slips per A4 page)
+  const pages: string[] = [];
+  for (let i = 0; i < slips.length; i += 2) {
+    const first = slips[i];
+    const second = slips[i + 1];
+    pages.push(`<section class="a4-sheet">
+      ${renderSlip(first)}
+      <div class="cut-line">
+        <span class="cut-tag">&#9986; Cut along this line (A4 &rarr; 2 &times; A5)</span>
+      </div>
+      ${second ? renderSlip(second) : `<div class="a5-slip a5-empty"></div>`}
+    </section>`);
+  }
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Al-Mu'minun Parent Portal Login Slips (${slips.length})</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 210mm;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      break-after: page;
+      overflow: hidden;
+    }
+    .a4-sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .a5-slip {
+      width: 210mm;
+      height: 147mm;
+      padding: 8mm 10mm;
+      display: flex;
+      align-items: stretch;
+      overflow: hidden;
+    }
+    .a5-empty {
+      visibility: hidden;
+    }
+    .slip-inner {
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid #1e3a8a;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #ffffff;
+    }
+    .cut-line {
+      height: 3mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 0 10mm;
+    }
+    .cut-line::before {
+      content: "";
+      position: absolute;
+      left: 8mm;
+      right: 8mm;
+      top: 50%;
+      border-top: 1px dashed #64748b;
+    }
+    .cut-tag {
+      position: relative;
+      background: #ffffff;
+      padding: 0 6px;
+      font-size: 7.5px;
+      color: #64748b;
+      letter-spacing: 0.3px;
+    }
+    .hdr {
+      background: #1e3a8a;
+      color: #ffffff;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hdr-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 5px;
+      background: #ffffff;
+      padding: 2px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .hdr-text {
+      flex: 1;
+      min-width: 0;
+    }
+    .hdr-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .hdr-sub {
+      font-size: 8.5px;
+      color: #dbeafe;
+      margin-top: 1px;
+    }
+    .hdr-badge {
+      font-size: 7.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 4px;
+      padding: 3px 6px;
+      letter-spacing: 0.4px;
+    }
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 8px;
+      padding: 8px 12px 0;
+    }
+    .meta-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 7px 9px;
+      background: #f8fafc;
+    }
+    .meta-label {
+      font-size: 7.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #475569;
+    }
+    .meta-value {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 1px;
+      margin-bottom: 4px;
+    }
+    .meta-row {
+      font-size: 9.5px;
+      line-height: 1.35;
+    }
+    .meta-label-inline {
+      color: #475569;
+      font-weight: 600;
+    }
+    .meta-phone {
+      font-size: 11px;
+      color: #1e3a8a;
+    }
+    .meta-email {
+      font-size: 9px;
+      color: #334155;
+    }
+    .pass-box {
+      border: 1.5px solid #1e3a8a;
+      border-radius: 5px;
+      padding: 7px 9px;
+      background: #eff6ff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+    .pass-label {
+      font-size: 7.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #1e3a8a;
+    }
+    .pass-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1px dashed #1e3a8a;
+      border-radius: 4px;
+      padding: 4px 6px;
+      margin: 4px 0 3px;
+    }
+    .pass-hint {
+      font-size: 7.5px;
+      color: #334155;
+    }
+    .children-wrap {
+      padding: 6px 12px 0;
+      flex: 1;
+      min-height: 0;
+    }
+    .section-label {
+      font-size: 7.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #1e3a8a;
+      margin-bottom: 3px;
+    }
+    .children-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9px;
+    }
+    .children-table th {
+      text-align: left;
+      font-size: 7.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: #475569;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 2px 4px;
+      background: #f1f5f9;
+    }
+    .children-table td {
+      padding: 3px 4px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    .a5-slip.compact .children-table td {
+      padding: 2px 4px;
+      font-size: 8.2px;
+    }
+    .c-name { font-weight: 700; color: #0f172a; }
+    .c-adm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8.5px; color: #1e3a8a; font-weight: 700; white-space: nowrap; }
+    .c-cls { white-space: nowrap; color: #334155; }
+    .c-prog { white-space: nowrap; color: #475569; }
+    .c-extra { font-size: 8px; color: #64748b; font-style: italic; }
+    .steps-box {
+      margin: 6px 12px 0;
+      padding: 5px 8px;
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      border-radius: 4px;
+      font-size: 8.2px;
+      color: #713f12;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px 10px;
+      line-height: 1.3;
+    }
+    .ftr {
+      padding: 5px 12px;
+      border-top: 1px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 7.5px;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  ${pages.join("\n")}
+</body>
+</html>`;
+}
