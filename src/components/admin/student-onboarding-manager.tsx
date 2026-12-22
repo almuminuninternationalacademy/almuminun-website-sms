@@ -619,7 +619,12 @@ export function StudentOnboardingManager({
                                   </div>
                                 ) : (
                                   <>
-                                    <span className="font-bold text-foreground truncate">{s.full_name}</span>
+                                    <Link
+                                      href={`/portal/students/${s.id}`}
+                                      className="font-bold text-foreground hover:text-blue-600 hover:underline truncate transition-colors"
+                                    >
+                                      {s.full_name}
+                                    </Link>
                                     {(s.status ?? "active") !== "active" && (
                                       <Badge
                                         variant="outline"

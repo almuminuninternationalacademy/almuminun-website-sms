@@ -628,12 +628,6 @@ export function generateReportCardHtml({
             <p class="comment-title">${isPrimary ? "HEADMASTER / HEADMISTRESS'S COMMENT:" : "PRINCIPAL'S COMMENT:"}</p>
             <p class="comment-text" style="min-height: 14px;">${student.adminComment || ""}</p>
           </div>
-          ${isPrimary ? `
-            <div style="display: flex; align-items: center; gap: 8px; font-size: 9px; font-weight: 700; margin-top: 2px;">
-              <span>PROMOTED TO:</span>
-              <div style="border-bottom: 1px dotted #475569; flex: 1; height: 14px;"></div>
-            </div>
-          ` : ""}
         </div>
 
         ${(() => {

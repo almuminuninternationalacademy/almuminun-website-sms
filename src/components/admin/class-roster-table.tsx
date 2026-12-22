@@ -268,7 +268,12 @@ export function ClassRosterTable({
                                                 </div>
                                             ) : (
                                                 <div className="flex items-center gap-2 flex-wrap">
-                                                    <span>{student.full_name}</span>
+                                                    <Link
+                                                        href={`/portal/students/${student.id}`}
+                                                        className="hover:text-blue-600 hover:underline transition-colors"
+                                                    >
+                                                        {student.full_name}
+                                                    </Link>
                                                     {(student.status ?? "active") !== "active" && (
                                                         <Badge
                                                             variant="outline"

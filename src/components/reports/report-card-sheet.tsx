@@ -564,12 +564,6 @@ export function ReportCardSheet({
             </div>
 
             {/* Primary Promotion Field (if applicable) */}
-            {isPrimary && (
-              <div className="flex items-center gap-2 pt-0.5 text-[10px]">
-                <span className="font-bold text-slate-700">PROMOTED TO:</span>
-                <span className="border-b border-dotted border-slate-600 flex-1 h-4"></span>
-              </div>
-            )}
           </div>
 
           {/* Signatures, Date & Composed School Stamp (3-column equal-width grid) */}
