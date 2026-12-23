@@ -29,6 +29,7 @@ import {
   BookOpen,
   Settings,
   ShieldBan,
+  Stamp,
   User,
 } from "lucide-react";
 
@@ -43,6 +44,7 @@ const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>>
   parents: HeartHandshake,
   reports: FileCheck2,
   restrictions: ShieldBan,
+  signatures: Stamp,
   homeroom: Home,
   attendance: CalendarCheck,
   enrollments: ListChecks,
