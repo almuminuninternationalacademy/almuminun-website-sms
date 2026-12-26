@@ -9,7 +9,7 @@ import {
 } from "@/lib/reports/engine";
 import {
   formatHifzRecordDisplay,
-  formatRubAsHizbQuarters,
+  formatRubAsWholeHizb,
 } from "@/lib/daarul-quran/hifz";
 import {
   DEFAULT_SCHOOL_IDENTITY,
@@ -47,17 +47,39 @@ export function ReportCardSheet({
   student,
   pageBreakAfter = false,
   schoolIdentity = DEFAULT_SCHOOL_IDENTITY,
-  showPosition = true,
   showAttendance = true,
 }: ReportCardSheetProps) {
   const isPrimary = classInfo.academicSection === "primary";
   const isDaarulQuran = classInfo.academicSection === "daarul_quran";
   const hifz = student.hifzRecord ?? null;
   const hifzDisplay = isDaarulQuran ? formatHifzRecordDisplay(hifz) : null;
-  const endWithJuz =
-    hifz?.progressUnit === "hizb" && hifz.hifzEndRub !== null
-      ? formatRubAsHizbQuarters(hifz.hifzEndRub, true)
+  const hifzDeltaRub =
+    hifz?.progressUnit === "hizb" &&
+    hifz.hifzStartRub !== null &&
+    hifz.hifzEndRub !== null &&
+    hifz.hifzEndRub >= hifz.hifzStartRub
+      ? hifz.hifzEndRub - hifz.hifzStartRub
+      : null;
+  const hifzPrevLabel =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifz.hifzStartRub)
+      : (hifzDisplay?.startLabel ?? "");
+  const hifzThisTermLabel =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifzDeltaRub)
+      : (hifzDisplay?.thisTermLabel ?? "");
+  const hifzTotalLabel =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifz.hifzEndRub)
       : (hifzDisplay?.endLabel ?? "");
+  const hifzTargetNoQ =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifz.termTargetRub)
+      : (hifzDisplay?.targetLabel ?? "");
+  const hifzNextTargetNoQ =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifz.nextTermTargetRub)
+      : (hifzDisplay?.nextTermTargetLabel ?? "");
 
   // Title selection
   let titleArabic = "كشف الدرجات";
@@ -184,7 +206,7 @@ export function ReportCardSheet({
               </div>
               <div className="col-span-12 sm:col-span-5 px-2.5 py-1 flex items-center justify-between">
                 <span className="text-slate-600 uppercase font-bold text-[9.5px]">
-                  {isPrimary ? "CLASS:" : "GRADE:"}
+                  CLASS:
                 </span>
                 <span className="font-extrabold text-blue-950 uppercase">{classInfo.className}</span>
               </div>
@@ -211,9 +233,9 @@ export function ReportCardSheet({
               </div>
 
               <div className="col-span-6 sm:col-span-3 px-2 py-1 flex items-center justify-between bg-blue-50/60">
-                <span className="text-blue-900 uppercase font-extrabold text-[9px]">POSITION:</span>
-                <span className="font-black text-blue-950 text-xs">
-                  {showPosition ? student.positionOrdinal : ""}
+                <span className="text-blue-900 uppercase font-extrabold text-[9px]">OVERALL GRADE:</span>
+                <span className="font-black text-blue-950 text-[10.5px] uppercase">
+                  {student.enrolledSubjectCount > 0 ? student.grade.remark : ""}
                 </span>
               </div>
             </div>
@@ -394,18 +416,10 @@ export function ReportCardSheet({
               <div className="grid grid-cols-3 divide-x divide-slate-800 border-b border-slate-800 bg-slate-50/70">
                 <div className="px-2 py-1">
                   <span className="block text-[8px] font-bold uppercase text-slate-600">
-                    Memorized at Start of Term
+                    Previously Memorized
                   </span>
                   <span className="font-extrabold text-blue-950 min-h-[1rem] block border-b border-dotted border-slate-400">
-                    {hifzDisplay?.startLabel || ""}
-                  </span>
-                </div>
-                <div className="px-2 py-1">
-                  <span className="block text-[8px] font-bold uppercase text-slate-600">
-                    Memorized at End of Term
-                  </span>
-                  <span className="font-extrabold text-blue-950 min-h-[1rem] block border-b border-dotted border-slate-400">
-                    {endWithJuz || ""}
+                    {hifzPrevLabel || ""}
                   </span>
                 </div>
                 <div className="px-2 py-1 bg-blue-50/50">
@@ -413,7 +427,15 @@ export function ReportCardSheet({
                     Memorized This Term
                   </span>
                   <span className="font-black text-blue-950 min-h-[1rem] block border-b border-dotted border-slate-400">
-                    {hifzDisplay?.thisTermLabel || ""}
+                    {hifzThisTermLabel || ""}
+                  </span>
+                </div>
+                <div className="px-2 py-1">
+                  <span className="block text-[8px] font-bold uppercase text-slate-600">
+                    Total Memorization
+                  </span>
+                  <span className="font-extrabold text-blue-950 min-h-[1rem] block border-b border-dotted border-slate-400">
+                    {hifzTotalLabel || ""}
                   </span>
                 </div>
               </div>
@@ -435,8 +457,8 @@ export function ReportCardSheet({
                     Term Target vs Achieved:
                   </span>
                   <span className="font-bold text-blue-950">
-                    {hifzDisplay?.targetLabel || hifzDisplay?.thisTermLabel
-                      ? `${hifzDisplay?.targetLabel || "—"} / ${hifzDisplay?.thisTermLabel || "—"}`
+                    {hifzTargetNoQ || hifzThisTermLabel
+                      ? `${hifzTargetNoQ || "—"} / ${hifzThisTermLabel || "—"}`
                       : "______________________"}
                   </span>
                 </div>
@@ -493,7 +515,7 @@ export function ReportCardSheet({
                     Next Term Target:
                   </span>
                   <span className="font-bold text-blue-950">
-                    {hifzDisplay?.nextTermTargetLabel || "______________"}
+                    {hifzNextTargetNoQ || "______________"}
                   </span>
                 </div>
               </div>

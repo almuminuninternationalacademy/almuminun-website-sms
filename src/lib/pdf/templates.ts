@@ -7,7 +7,7 @@ import {
 } from "@/lib/reports/engine";
 import {
   formatHifzRecordDisplay,
-  formatRubAsHizbQuarters,
+  formatRubAsWholeHizb,
 } from "@/lib/daarul-quran/hifz";
 import {
   DEFAULT_SCHOOL_IDENTITY,
@@ -88,10 +88,8 @@ export function generateReportCardHtml({
   student,
   schoolIdentity = DEFAULT_SCHOOL_IDENTITY,
   audience = "staff",
-  showPosition = true,
   showAttendance = true,
 }: ReportCardTemplateProps): string {
-  const effectiveShowPosition = audience === "parent" ? false : showPosition;
   const effectiveShowAttendance = audience === "parent" ? false : showAttendance;
   const logoDataUri = getLogoBase64();
   const crestLogoDataUri = getCrestLogoBase64();
@@ -99,10 +97,33 @@ export function generateReportCardHtml({
   const isDaarulQuran = classInfo.academicSection === "daarul_quran";
   const hifz = student.hifzRecord ?? null;
   const hifzDisplay = isDaarulQuran ? formatHifzRecordDisplay(hifz) : null;
-  const hifzEndWithJuz =
-    hifz?.progressUnit === "hizb" && hifz.hifzEndRub !== null
-      ? formatRubAsHizbQuarters(hifz.hifzEndRub, true)
+  const hifzDeltaRub =
+    hifz?.progressUnit === "hizb" &&
+    hifz.hifzStartRub !== null &&
+    hifz.hifzEndRub !== null &&
+    hifz.hifzEndRub >= hifz.hifzStartRub
+      ? hifz.hifzEndRub - hifz.hifzStartRub
+      : null;
+  const hifzPrevLabel =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifz.hifzStartRub)
+      : (hifzDisplay?.startLabel ?? "");
+  const hifzThisTermLabel =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifzDeltaRub)
+      : (hifzDisplay?.thisTermLabel ?? "");
+  const hifzTotalLabel =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifz.hifzEndRub)
       : (hifzDisplay?.endLabel ?? "");
+  const hifzTargetNoQ =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifz.termTargetRub)
+      : (hifzDisplay?.targetLabel ?? "");
+  const hifzNextTargetNoQ =
+    hifz?.progressUnit === "hizb"
+      ? formatRubAsWholeHizb(hifz.nextTermTargetRub)
+      : (hifzDisplay?.nextTermTargetLabel ?? "");
 
   const hifzBlockHtml = isDaarulQuran
     ? `
@@ -113,16 +134,16 @@ export function generateReportCardHtml({
         </div>
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #0f172a; background: #f8fafc;">
           <div style="padding: 4px 6px; border-right: 1px solid #0f172a;">
-            <div style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Memorized at Start of Term</div>
-            <div style="font-weight: 800; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzDisplay?.startLabel || "")}</div>
+            <div style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Previously Memorized</div>
+            <div style="font-weight: 800; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzPrevLabel || "")}</div>
           </div>
-          <div style="padding: 4px 6px; border-right: 1px solid #0f172a;">
-            <div style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Memorized at End of Term</div>
-            <div style="font-weight: 800; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzEndWithJuz || "")}</div>
-          </div>
-          <div style="padding: 4px 6px; background: #eff6ff;">
+          <div style="padding: 4px 6px; border-right: 1px solid #0f172a; background: #eff6ff;">
             <div style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #1e3a8a;">Memorized This Term</div>
-            <div style="font-weight: 900; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzDisplay?.thisTermLabel || "")}</div>
+            <div style="font-weight: 900; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzThisTermLabel || "")}</div>
+          </div>
+          <div style="padding: 4px 6px;">
+            <div style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Total Memorization</div>
+            <div style="font-weight: 800; color: #172554; min-height: 12px; border-bottom: 1px dotted #94a3b8;">${escapePdfHtml(hifzTotalLabel || "")}</div>
           </div>
         </div>
         <div style="display: grid; grid-template-columns: 7fr 5fr; border-bottom: 1px solid #0f172a;">
@@ -135,8 +156,8 @@ export function generateReportCardHtml({
           </div>
           <div style="padding: 4px 6px;">
             <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Term Target vs Achieved:</span>
-            <span style="font-weight: 700; color: #172554; margin-left: 4px;">${hifzDisplay?.targetLabel || hifzDisplay?.thisTermLabel
-      ? `${escapePdfHtml(hifzDisplay?.targetLabel || "—")} / ${escapePdfHtml(hifzDisplay?.thisTermLabel || "—")}`
+            <span style="font-weight: 700; color: #172554; margin-left: 4px;">${hifzTargetNoQ || hifzThisTermLabel
+      ? `${escapePdfHtml(hifzTargetNoQ || "—")} / ${escapePdfHtml(hifzThisTermLabel || "—")}`
       : "____________________"
     }</span>
           </div>
@@ -167,7 +188,7 @@ export function generateReportCardHtml({
           </div>
           <div style="padding: 4px 6px;">
             <span style="font-size: 7.2px; font-weight: 700; text-transform: uppercase; color: #475569;">Next Term Target:</span>
-            <span style="font-weight: 700; color: #172554; margin-left: 4px;">${escapePdfHtml(hifzDisplay?.nextTermTargetLabel || "____________")}</span>
+            <span style="font-weight: 700; color: #172554; margin-left: 4px;">${escapePdfHtml(hifzNextTargetNoQ || "____________")}</span>
           </div>
         </div>
         <div style="padding: 4px 6px; background: #fffbeb;">
@@ -527,7 +548,7 @@ export function generateReportCardHtml({
               <span class="meta-val" style="color: #1e3a8a;">${examTitle}</span>
             </div>
             <div class="meta-col" style="flex: 5;">
-              <span class="meta-label">${isPrimary ? "CLASS:" : "GRADE:"}</span>
+              <span class="meta-label">CLASS:</span>
               <span class="meta-val">${classInfo.className.toUpperCase()}</span>
             </div>
           </div>
@@ -544,9 +565,11 @@ export function generateReportCardHtml({
               <span class="meta-val">${classInfo.totalStudentsInClass}</span>
             </div>
             <div class="meta-col" style="flex: 3; background-color: #eff6ff;">
-              <span class="meta-label" style="color: #1e3a8a;">POSITION:</span>
-              <span class="meta-val" style="color: #1e3a8a; font-size: 11px;">${
-                effectiveShowPosition ? student.positionOrdinal : "&nbsp;"
+              <span class="meta-label" style="color: #1e3a8a;">OVERALL GRADE:</span>
+              <span class="meta-val" style="color: #1e3a8a; font-size: 10px; text-transform: uppercase;">${
+                student.enrolledSubjectCount > 0
+                  ? escapePdfHtml(student.grade.remark)
+                  : "&nbsp;"
               }</span>
             </div>
           </div>
@@ -1904,6 +1927,416 @@ export function generateBatchParentSlipsA5Html(
 </head>
 <body>
   ${pages.join("\n")}
+</body>
+</html>`;
+}
+
+/**
+ * Generates a spacious, standalone SINGLE-PAGE A4 portrait Parent Portal Login
+ * Slip for ONE parent (no cut line, no second slip on the page), including a
+ * bilingual English + Arabic password-safekeeping notice.
+ */
+export function generateSingleParentSlipA4Html(
+  slip: BatchParentSlipA5Item,
+  options: BatchParentSlipsA5Options = {}
+): string {
+  const logoDataUri = getLogoBase64();
+  const schoolName = options.schoolIdentity?.schoolNameEn ?? DEFAULT_SCHOOL_IDENTITY.schoolNameEn;
+  const schoolNameAr = options.schoolIdentity?.schoolNameAr ?? DEFAULT_SCHOOL_IDENTITY.schoolNameAr;
+  const schoolAddress = options.schoolIdentity?.address ?? DEFAULT_SCHOOL_IDENTITY.address;
+  const portalUrl = options.portalUrl ?? "https://al-muminun.sch.ng/login/parent";
+  const issuedDate =
+    options.issuedDate ??
+    new Date().toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+
+  const safeParent = escapeHtml(slip.parentName);
+  const safePhone = escapeHtml(slip.phone);
+  const safeEmail = slip.displayEmail ? escapeHtml(slip.displayEmail) : null;
+  const safePass = escapeHtml(slip.temporaryPassword);
+  const safeUrl = escapeHtml(portalUrl);
+  const safeIssued = escapeHtml(issuedDate);
+  const safeSchool = escapeHtml(schoolName);
+  const safeSchoolAr = escapeHtml(schoolNameAr);
+  const safeAddress = escapeHtml(schoolAddress);
+
+  const childrenRows = slip.children
+    .map((ch) => {
+      const progLabel = ch.program
+        ? ch.program.toUpperCase() === "BOARDING"
+          ? "Boarding"
+          : ch.program.toUpperCase() === "DAY"
+            ? "Day"
+            : ch.program
+        : "—";
+      return `<tr>
+        <td class="c-name">${escapeHtml(ch.fullName)}</td>
+        <td class="c-adm">${escapeHtml(ch.admissionNumber)}</td>
+        <td class="c-cls">${escapeHtml(ch.className)}</td>
+        <td class="c-prog">${escapeHtml(progLabel)}</td>
+      </tr>`;
+    })
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Parent Portal Login Slip - ${safeParent}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page-card {
+      width: 100%;
+      min-height: 271mm;
+      border: 2px solid #1e3a8a;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #ffffff;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .top-accent {
+      height: 5px;
+      background: linear-gradient(90deg, #1e3a8a 0%, #0284c7 60%, #d97706 100%);
+    }
+    .hdr {
+      background: #1e3a8a;
+      color: #ffffff;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .hdr-logo {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 4px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .hdr-text {
+      flex: 1;
+      min-width: 0;
+    }
+    .hdr-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .hdr-ar {
+      font-family: 'Amiri', 'Traditional Arabic', serif;
+      font-size: 15px;
+      color: #fde68a;
+      margin-top: 2px;
+    }
+    .hdr-sub {
+      font-size: 11px;
+      color: #dbeafe;
+      margin-top: 4px;
+    }
+    .hdr-badge {
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.3;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 6px;
+      padding: 8px 12px;
+      letter-spacing: 0.6px;
+      flex-shrink: 0;
+    }
+    .content {
+      padding: 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .greeting {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.55;
+    }
+    .greeting strong {
+      color: #0f172a;
+    }
+    .creds-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+    .meta-box {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px 18px;
+      background: #f8fafc;
+    }
+    .box-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .parent-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+    .meta-row {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #334155;
+    }
+    .meta-phone {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    .pass-box {
+      border: 2px solid #1e3a8a;
+      border-radius: 8px;
+      padding: 16px 18px;
+      background: #eff6ff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+    .pass-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #1e3a8a;
+    }
+    .pass-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1.5px dashed #1e3a8a;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 10px 0 8px;
+    }
+    .pass-hint {
+      font-size: 10.5px;
+      color: #334155;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #1e3a8a;
+      margin-bottom: 8px;
+    }
+    .children-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .children-table th {
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+      background: #1e3a8a;
+      padding: 8px 10px;
+    }
+    .children-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    .children-table tr:last-child td {
+      border-bottom: none;
+    }
+    .children-table tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    .c-name { font-weight: 700; color: #0f172a; }
+    .c-adm { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; color: #1e3a8a; white-space: nowrap; }
+    .c-cls { color: #334155; white-space: nowrap; }
+    .c-prog { color: #475569; white-space: nowrap; }
+    .steps-box {
+      border: 1px solid #bfdbfe;
+      background: #f0f9ff;
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+    .steps-list {
+      margin-left: 18px;
+      font-size: 12.5px;
+      color: #0f172a;
+      line-height: 1.7;
+    }
+    .steps-list .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    .warning-box {
+      border: 1.5px solid #d97706;
+      border-left: 6px solid #d97706;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 16px 18px;
+      space-y: 8px;
+    }
+    .warning-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #92400e;
+      margin-bottom: 6px;
+    }
+    .warning-en {
+      font-size: 12px;
+      color: #78350f;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+    .warning-ar {
+      font-family: 'Amiri', 'Traditional Arabic', serif;
+      font-size: 14px;
+      color: #78350f;
+      line-height: 1.7;
+      padding-top: 8px;
+      border-top: 1px dashed #fcd34d;
+    }
+    .ftr {
+      padding: 12px 24px;
+      border-top: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 10px;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-card">
+    <div>
+      <div class="top-accent"></div>
+      <div class="hdr">
+        ${logoDataUri ? `<img class="hdr-logo" src="${logoDataUri}" alt="Crest" />` : ""}
+        <div class="hdr-text">
+          <div class="hdr-title">${safeSchool.toUpperCase()}</div>
+          <div dir="rtl" lang="ar" class="hdr-ar">${safeSchoolAr}</div>
+          <div class="hdr-sub">Official Parent Portal Credentials Slip &bull; Issued ${safeIssued}</div>
+        </div>
+        <div class="hdr-badge">CONFIDENTIAL<br/>PARENT COPY</div>
+      </div>
+
+      <div class="content">
+        <p class="greeting">
+          Assalamu Alaikum <strong>${safeParent}</strong>,<br/>
+          Your official <strong>Al-Mu&apos;minun Parent Portal</strong> account is ready. Use the temporary login credentials below to activate your account, set your own permanent password, and securely view your ward${slip.children.length > 1 ? "s'" : "'s"} academic records, announcements, and school updates.
+        </p>
+
+        <div class="creds-grid">
+          <div class="meta-box">
+            <div class="box-label">Parent / Guardian Details</div>
+            <div class="parent-name">${safeParent}</div>
+            <div class="meta-row"><strong>Login Phone Number:</strong><br/><span class="meta-phone">${safePhone}</span></div>
+            ${
+              safeEmail
+                ? `<div class="meta-row" style="margin-top: 6px;"><strong>Email:</strong> ${safeEmail}</div>`
+                : `<div class="meta-row" style="margin-top: 6px;"><strong>Login Method:</strong> Phone number above</div>`
+            }
+          </div>
+
+          <div class="pass-box">
+            <div class="pass-label">One-Time Temporary Password</div>
+            <div class="pass-code">${safePass}</div>
+            <div class="pass-hint">You will be asked to create your own password immediately after signing in.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">Linked Student${slip.children.length > 1 ? "s" : ""} (${slip.children.length})</div>
+          <table class="children-table">
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Admission No</th>
+                <th>Class</th>
+                <th>Program</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${childrenRows}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="steps-box">
+          <div class="section-title" style="margin-bottom: 6px;">How to Activate Your Account</div>
+          <ol class="steps-list">
+            <li>Open your phone or computer browser and visit <span class="mono">${safeUrl}</span></li>
+            <li>Enter your <strong>Login Phone Number</strong> (<span class="mono">${safePhone}</span>) and the <strong>Temporary Password</strong> shown above.</li>
+            <li>When prompted, create your own strong, private password and save it before opening your dashboard.</li>
+          </ol>
+        </div>
+
+        <div class="warning-box">
+          <div class="warning-title">&#9888; Important &mdash; Keep Your New Password Safe</div>
+          <p class="warning-en">
+            After signing in and creating your own password, please store it somewhere secure. Losing your password may result in losing access to your ward&apos;s academic records and the Parent Portal until the school office resets it for you.
+          </p>
+          <p dir="rtl" lang="ar" class="warning-ar">
+            <strong>مهم &mdash; احتفظ بكلمة المرور الجديدة في مكان آمن:</strong>
+            بعد تسجيل الدخول وإنشاء كلمة المرور الخاصة بك، يرجى حفظها في مكان آمن. قد يؤدي فقدانها إلى فقدان الوصول إلى بيانات ابنك/ابنتك الأكاديمية وبوابة أولياء الأمور حتى تقوم إدارة المدرسة بإعادة تعيينها.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ftr">
+      <span>${safeAddress}</span>
+      <span><strong>Helpdesk:</strong> 08102301860 &bull; Keep this slip confidential</span>
+    </div>
+  </div>
 </body>
 </html>`;
 }

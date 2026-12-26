@@ -48,6 +48,15 @@ export function formatRubAsHizbQuarters(
 }
 
 /**
+ * Formats rub' (quarters) as whole Hizb only (NO Quarters), e.g. "10 Hizb".
+ */
+export function formatRubAsWholeHizb(rub: number | null | undefined): string {
+  if (rub === null || rub === undefined || Number.isNaN(rub)) return "";
+  const { hizb } = rubToHizbQuarters(rub);
+  return `${hizb} Hizb`;
+}
+
+/**
  * Formats Surah count (0..114) as "N Surahs".
  */
 export function formatSurahCount(count: number | null | undefined): string {

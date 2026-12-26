@@ -309,8 +309,14 @@ test("Mixed Hizb + Surah Circle produces accurate per-student report cards and 2
 
   assert.ok(ahmadHtml.includes("QUR'AN MEMORIZATION REPORT"));
   assert.ok(ahmadHtml.includes("تقرير الحفظ"));
-  assert.ok(ahmadHtml.includes("3 Hizb 2 Quarters"));
-  assert.ok(ahmadHtml.includes("1 Hizb 2 Quarters"));
+  assert.ok(ahmadHtml.includes("Previously Memorized"));
+  assert.ok(ahmadHtml.includes("Memorized This Term"));
+  assert.ok(ahmadHtml.includes("Total Memorization"));
+  assert.equal(ahmadHtml.includes("Memorized at Start of Term"), false);
+  assert.equal(ahmadHtml.includes("Memorized at End of Term"), false);
+  assert.equal(ahmadHtml.includes("Quarter"), false);
+  assert.ok(ahmadHtml.includes("3 Hizb"));
+  assert.ok(ahmadHtml.includes("1 Hizb"));
 
   assert.ok(fatimahHtml.includes("10 Surahs"));
   assert.ok(fatimahHtml.includes("17 Surahs"));
