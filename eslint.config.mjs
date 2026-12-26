@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "mobile/**",
+    "confidential_parent_slips/**",
   ]),
 ]);
 

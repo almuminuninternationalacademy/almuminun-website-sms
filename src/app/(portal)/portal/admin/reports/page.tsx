@@ -9,6 +9,7 @@ import {
   type ClassSubjectAssignmentItem,
 } from "@/components/admin/remarks-review-manager";
 import { TermPublishingCard } from "@/components/admin/term-publishing-card";
+import { ReportsClassSwitcher } from "@/components/admin/reports-class-switcher";
 import { getClassReportCardsData } from "@/lib/reports/actions";
 import {
   buildClassBroadsheet,
@@ -105,40 +106,66 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
   // 3. Determine selected class
   const selectedClass = classes.find((c) => c.id === params.classId) || classes[0];
 
-  // 4. Query term status for this class
-  const { data: cts } = await supabase
-    .from("class_term_status")
-    .select("status, next_term_begins")
-    .eq("class_id", selectedClass.id)
-    .eq("term_id", currentTerm.id)
-    .maybeSingle();
+  // 4-7. Fetch status, assignments, active students, remarks & broadsheet in PARALLEL
+  // (Skip signature PNG downloads here — `/portal/admin/reports` never renders signatures.)
+  const includeDrafts = params.drafts === "1";
+  const [
+    { data: cts },
+    { data: rawAssignments },
+    rawStudents,
+    { data: rawRemarks },
+    broadsheetResult,
+  ] = await Promise.all([
+    supabase
+      .from("class_term_status")
+      .select("status, next_term_begins")
+      .eq("class_id", selectedClass.id)
+      .eq("term_id", currentTerm.id)
+      .maybeSingle(),
+    supabase
+      .from("teacher_subject_assignments")
+      .select(`
+        id,
+        teacher_id,
+        is_submitted,
+        submitted_at,
+        profiles:profiles!teacher_subject_assignments_teacher_id_fkey (
+          full_name
+        ),
+        section_subjects (
+          code,
+          subjects (
+            name
+          )
+        )
+      `)
+      .eq("class_id", selectedClass.id)
+      .eq("term_id", currentTerm.id),
+    fetchActiveStudentsForClass(supabase, selectedClass.id),
+    supabase
+      .from("class_term_remarks")
+      .select("student_id, form_teacher_remark, admin_comment")
+      .eq("class_id", selectedClass.id)
+      .eq("term_id", currentTerm.id),
+    getClassReportCardsData(selectedClass.id, currentTerm.id, {
+      includeDrafts,
+      includeSignatures: false,
+    })
+      .then((calc) => ({
+        data: calc ? buildClassBroadsheet(calc, { includesDrafts: includeDrafts }) : null,
+        error: null as string | null,
+      }))
+      .catch((err: unknown) => ({
+        data: null as ClassBroadsheetData | null,
+        error: err instanceof Error ? err.message : "Failed to load class broadsheet.",
+      })),
+  ]);
 
   const termStatus = cts?.status ?? "scores_pending";
   const termNextTermBegins =
     (currentTerm as { next_term_begins?: string | null }).next_term_begins ?? null;
   const nextTermBegins = termNextTermBegins ?? cts?.next_term_begins ?? null;
   const isPublished = termStatus === "published";
-
-  // 5. Query subject assignments for this class
-  const { data: rawAssignments } = await supabase
-    .from("teacher_subject_assignments")
-    .select(`
-      id,
-      teacher_id,
-      is_submitted,
-      submitted_at,
-      profiles:profiles!teacher_subject_assignments_teacher_id_fkey (
-        full_name
-      ),
-      section_subjects (
-        code,
-        subjects (
-          name
-        )
-      )
-    `)
-    .eq("class_id", selectedClass.id)
-    .eq("term_id", currentTerm.id);
 
   type RawAssignmentType = NonNullable<typeof rawAssignments>[number];
   const assignments: ClassSubjectAssignmentItem[] = (rawAssignments ?? []).map((a: RawAssignmentType) => {
@@ -154,28 +181,6 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
       submitted_at: a.submitted_at,
     };
   });
-
-  // 6. Query active students in class
-  const rawStudents = await fetchActiveStudentsForClass(supabase, selectedClass.id);
-
-  // 7. Query existing remarks & class broadsheet data (strictly submitted-only unless `?drafts=1`)
-  const includeDrafts = params.drafts === "1";
-  const [{ data: rawRemarks }, broadsheetResult] = await Promise.all([
-    supabase
-      .from("class_term_remarks")
-      .select("student_id, form_teacher_remark, admin_comment")
-      .eq("class_id", selectedClass.id)
-      .eq("term_id", currentTerm.id),
-    getClassReportCardsData(selectedClass.id, currentTerm.id, { includeDrafts })
-      .then((calc) => ({
-        data: calc ? buildClassBroadsheet(calc, { includesDrafts: includeDrafts }) : null,
-        error: null as string | null,
-      }))
-      .catch((err: unknown) => ({
-        data: null as ClassBroadsheetData | null,
-        error: err instanceof Error ? err.message : "Failed to load class broadsheet.",
-      })),
-  ]);
 
   const broadsheet = broadsheetResult.data;
   const broadsheetError = broadsheetResult.error;
@@ -256,26 +261,11 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
         </div>
       </div>
 
-      {/* Class Switcher */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        {classes.map((cls) => {
-          const isSelected = cls.id === selectedClass.id;
-          return (
-            <Link
-              key={cls.id}
-              href={`?classId=${cls.id}`}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all border flex items-center gap-1.5 ${
-                isSelected
-                  ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                  : "bg-card hover:bg-muted text-muted-foreground border-border/70"
-              }`}
-            >
-              <span>{cls.name}</span>
-              <span className="text-[10px] uppercase opacity-75 font-normal">({cls.academic_section})</span>
-            </Link>
-          );
-        })}
-      </div>
+      {/* Class Switcher with instant loading feedback */}
+      <ReportsClassSwitcher
+        classes={classes}
+        selectedClassId={selectedClass.id}
+      />
 
       {/* Non-blocking warning if term end date is still pending */}
       {!currentTerm.ends_on && (

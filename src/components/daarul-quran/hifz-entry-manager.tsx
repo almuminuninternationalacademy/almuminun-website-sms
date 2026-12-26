@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   HIFZ_RATINGS,
-  formatRubAsHizbQuarters,
+  QUARTERS_PER_HIZB,
+  formatRubAsWholeHizb,
   formatSurahCount,
   hizbQuartersToRub,
   rubToHizbQuarters,
@@ -277,7 +278,7 @@ export function HifzEntryManager({
                 <span>{selectedClass.name} — {termName.toUpperCase()} TERM ({sessionLabel})</span>
               </CardTitle>
               <CardDescription className="text-xs mt-0.5">
-                {rows.length} active student{rows.length === 1 ? "" : "s"}. Each student uses their own unit (Hizb/Quarters or Surahs).
+                {rows.length} active student{rows.length === 1 ? "" : "s"}. Each student uses their own unit (Hizb or Surahs).
               </CardDescription>
             </div>
             {allSubmitted && (
@@ -297,17 +298,23 @@ export function HifzEntryManager({
             rows.map((r, idx) => {
               const startHQ = rubToHizbQuarters(r.hifzStartRub);
               const endHQ = rubToHizbQuarters(r.hifzEndRub);
+              const termTargetHizb =
+                r.termTargetRub === null ? "" : Math.floor(r.termTargetRub / QUARTERS_PER_HIZB);
+              const nextTermTargetHizb =
+                r.nextTermTargetRub === null
+                  ? ""
+                  : Math.floor(r.nextTermTargetRub / QUARTERS_PER_HIZB);
               const thisTermLabel =
                 r.progressUnit === "hizb"
                   ? r.hifzEndRub >= r.hifzStartRub
-                    ? formatRubAsHizbQuarters(r.hifzEndRub - r.hifzStartRub)
-                    : "Invalid (End < Start)"
+                    ? formatRubAsWholeHizb(r.hifzEndRub - r.hifzStartRub)
+                    : "Invalid (Total < Previously Memorized)"
                   : r.surahEndCount >= r.surahStartCount
                     ? formatSurahCount(r.surahEndCount - r.surahStartCount)
-                    : "Invalid (End < Start)";
+                    : "Invalid (Total < Previously Memorized)";
               const totalToDateLabel =
                 r.progressUnit === "hizb"
-                  ? formatRubAsHizbQuarters(r.hifzEndRub, true)
+                  ? formatRubAsWholeHizb(r.hifzEndRub)
                   : formatSurahCount(r.surahEndCount);
 
               return (
@@ -324,10 +331,10 @@ export function HifzEntryManager({
                         {r.admissionNumber}
                       </span>
                       <Badge variant="secondary" className="text-[10px]">
-                        This term: {thisTermLabel}
+                        Memorized This Term: {thisTermLabel}
                       </Badge>
                       <Badge variant="outline" className="text-[10px] text-emerald-700 border-emerald-300">
-                        Total: {totalToDateLabel}
+                        Total Memorization: {totalToDateLabel}
                       </Badge>
                     </div>
 
@@ -343,7 +350,7 @@ export function HifzEntryManager({
                         aria-label={`Progress unit for ${r.fullName}`}
                         className="h-7 rounded-md border border-input bg-background px-2 text-[11px] font-semibold"
                       >
-                        <option value="hizb">Unit: Hizb &amp; Quarters</option>
+                        <option value="hizb">Unit: Hizb (0–60)</option>
                         <option value="surah">Unit: Surahs (0–114)</option>
                       </select>
 
@@ -364,108 +371,25 @@ export function HifzEntryManager({
                     </div>
                   </div>
 
-                  {/* Progress Controls (Unit-Aware) */}
+                  {/* Progress Controls (Unit-Aware, Whole Hizb — no Quarters) */}
                   {r.progressUnit === "hizb" ? (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="space-y-1">
                         <label className="text-[10.5px] font-semibold text-muted-foreground block">
-                          Start of Term (Hizb / Q)
-                        </label>
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="number"
-                            min={0}
-                            max={60}
-                            disabled={isLocked}
-                            value={startHQ.hizb}
-                            onChange={(e) =>
-                              updateRow(r.studentId, {
-                                hifzStartRub: hizbQuartersToRub(
-                                  Number(e.target.value || 0),
-                                  startHQ.quarters
-                                ),
-                              })
-                            }
-                            className="h-7 text-xs w-16"
-                          />
-                          <select
-                            disabled={isLocked}
-                            value={startHQ.quarters}
-                            onChange={(e) =>
-                              updateRow(r.studentId, {
-                                hifzStartRub: hizbQuartersToRub(
-                                  startHQ.hizb,
-                                  Number(e.target.value)
-                                ),
-                              })
-                            }
-                            className="h-7 rounded-md border border-input bg-background px-1.5 text-[11px]"
-                          >
-                            <option value={0}>0 Q</option>
-                            <option value={1}>1 Q</option>
-                            <option value={2}>2 Q</option>
-                            <option value={3}>3 Q</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="text-[10.5px] font-semibold text-muted-foreground block">
-                          End of Term (Hizb / Q)
-                        </label>
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="number"
-                            min={0}
-                            max={60}
-                            disabled={isLocked}
-                            value={endHQ.hizb}
-                            onChange={(e) =>
-                              updateRow(r.studentId, {
-                                hifzEndRub: hizbQuartersToRub(
-                                  Number(e.target.value || 0),
-                                  endHQ.quarters
-                                ),
-                              })
-                            }
-                            className="h-7 text-xs w-16"
-                          />
-                          <select
-                            disabled={isLocked}
-                            value={endHQ.quarters}
-                            onChange={(e) =>
-                              updateRow(r.studentId, {
-                                hifzEndRub: hizbQuartersToRub(
-                                  endHQ.hizb,
-                                  Number(e.target.value)
-                                ),
-                              })
-                            }
-                            className="h-7 rounded-md border border-input bg-background px-1.5 text-[11px]"
-                          >
-                            <option value={0}>0 Q</option>
-                            <option value={1}>1 Q</option>
-                            <option value={2}>2 Q</option>
-                            <option value={3}>3 Q</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="text-[10.5px] font-semibold text-muted-foreground block">
-                          Term Target (rub&apos;, 4=1 Hizb)
+                          Previously Memorized (Hizb)
                         </label>
                         <Input
                           type="number"
                           min={0}
-                          max={240}
+                          max={60}
                           disabled={isLocked}
-                          value={r.termTargetRub ?? ""}
-                          placeholder="e.g. 8"
+                          value={startHQ.hizb}
                           onChange={(e) =>
                             updateRow(r.studentId, {
-                              termTargetRub:
-                                e.target.value === "" ? null : Number(e.target.value),
+                              hifzStartRub: hizbQuartersToRub(
+                                Number(e.target.value || 0),
+                                0
+                              ),
                             })
                           }
                           className="h-7 text-xs"
@@ -474,19 +398,66 @@ export function HifzEntryManager({
 
                       <div className="space-y-1">
                         <label className="text-[10.5px] font-semibold text-muted-foreground block">
-                          Next Term Target (rub&apos;)
+                          Total Memorization (Hizb)
                         </label>
                         <Input
                           type="number"
                           min={0}
-                          max={240}
+                          max={60}
                           disabled={isLocked}
-                          value={r.nextTermTargetRub ?? ""}
-                          placeholder="e.g. 8"
+                          value={endHQ.hizb}
+                          onChange={(e) =>
+                            updateRow(r.studentId, {
+                              hifzEndRub: hizbQuartersToRub(
+                                Number(e.target.value || 0),
+                                0
+                              ),
+                            })
+                          }
+                          className="h-7 text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[10.5px] font-semibold text-muted-foreground block">
+                          Term Target (Hizb)
+                        </label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={60}
+                          disabled={isLocked}
+                          value={termTargetHizb}
+                          placeholder="e.g. 2"
+                          onChange={(e) =>
+                            updateRow(r.studentId, {
+                              termTargetRub:
+                                e.target.value === ""
+                                  ? null
+                                  : hizbQuartersToRub(Number(e.target.value), 0),
+                            })
+                          }
+                          className="h-7 text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[10.5px] font-semibold text-muted-foreground block">
+                          Next Term Target (Hizb)
+                        </label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={60}
+                          disabled={isLocked}
+                          value={nextTermTargetHizb}
+                          placeholder="e.g. 2"
                           onChange={(e) =>
                             updateRow(r.studentId, {
                               nextTermTargetRub:
-                                e.target.value === "" ? null : Number(e.target.value),
+                                e.target.value === ""
+                                  ? null
+                                  : hizbQuartersToRub(Number(e.target.value), 0),
                             })
                           }
                           className="h-7 text-xs"
@@ -497,7 +468,7 @@ export function HifzEntryManager({
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="space-y-1">
                         <label className="text-[10.5px] font-semibold text-muted-foreground block">
-                          Start Surahs (0–114)
+                          Previously Memorized (Surahs)
                         </label>
                         <Input
                           type="number"
@@ -515,7 +486,7 @@ export function HifzEntryManager({
                       </div>
                       <div className="space-y-1">
                         <label className="text-[10.5px] font-semibold text-muted-foreground block">
-                          End Surahs (0–114)
+                          Total Memorization (Surahs)
                         </label>
                         <Input
                           type="number"

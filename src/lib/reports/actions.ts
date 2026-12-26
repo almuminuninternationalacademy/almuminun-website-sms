@@ -149,9 +149,10 @@ export async function unpublishTermAction(input: UnpublishTermInput): Promise<Re
 export async function getClassReportCardsData(
   classId: string,
   termId: string,
-  options?: { includeDrafts?: boolean }
+  options?: { includeDrafts?: boolean; includeSignatures?: boolean }
 ): Promise<ClassReportCardsCalculation | null> {
   const includeDrafts = options?.includeDrafts === true;
+  const includeSignatures = options?.includeSignatures !== false;
   const supabase = await createClient();
 
   // 1. Fetch Class and Session
@@ -211,12 +212,14 @@ export async function getClassReportCardsData(
   const publishedAt = cts?.status === "published" ? (cts.published_at ?? null) : null;
   const isPublished = cts?.status === "published";
 
-  const signatures = await resolveReportSignaturesForClass({
-    academicSection: cls.academic_section,
-    isPublished,
-    publishedAt,
-    termEndsOn: term.ends_on ?? null,
-  });
+  const signatures = includeSignatures
+    ? await resolveReportSignaturesForClass({
+        academicSection: cls.academic_section,
+        isPublished,
+        publishedAt,
+        termEndsOn: term.ends_on ?? null,
+      })
+    : undefined;
 
   // 4. Fetch Students in Class:
   //    - For CURRENT unpublished term: active students ONLY (via active_students view).

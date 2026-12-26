@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Qur'an Memorization (Hifz) Records | Daarul-Qur'an",
   description:
-    "Enter and submit per-student Qur'an memorization progress (Hizb/Quarters or Surahs) for Daarul-Qur'an Circles.",
+    "Enter and submit per-student Qur'an memorization progress (Hizb or Surahs) for Daarul-Qur'an Circles.",
 };
 
 interface PageProps {
@@ -215,7 +215,7 @@ export default async function TeacherHifzPage({ searchParams }: PageProps) {
           Daarul-Qur&apos;an — Qur&apos;an Memorization (Hifz) Records
         </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Track each active student&apos;s memorization in their own unit (Hizb &amp; Quarters or Surahs), submit to lock, and generate Holiday Muroja&apos;ah Planners.
+          Track each active student&apos;s memorization in their own unit (Hizb or Surahs), submit to lock, and generate Holiday Muroja&apos;ah Planners.
         </p>
       </div>
 
