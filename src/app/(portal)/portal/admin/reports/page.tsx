@@ -327,6 +327,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
 
       {/* Form Master Remarks Review & Section Head Comment Card */}
       <RemarksReviewManager
+        key={`${selectedClass.id}-${currentTerm.id}`}
         classId={selectedClass.id}
         className={selectedClass.name}
         academicSection={selectedClass.academic_section}

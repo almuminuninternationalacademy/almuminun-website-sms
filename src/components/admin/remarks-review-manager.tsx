@@ -100,6 +100,7 @@ export function RemarksReviewManager({
   });
 
   const [savingStudentId, setSavingStudentId] = React.useState<string | null>(null);
+  const [isSavingAll, setIsSavingAll] = React.useState(false);
   const [reopeningAssignmentId, setReopeningAssignmentId] = React.useState<string | null>(null);
   const [reopenCandidate, setReopenCandidate] = React.useState<{
     id: string;
@@ -109,6 +110,25 @@ export function RemarksReviewManager({
   } | null>(null);
   const [showAllBandsFor, setShowAllBandsFor] = React.useState<Record<string, boolean>>({});
   const [highlightedStudentId, setHighlightedStudentId] = React.useState<string | null>(null);
+
+  const unsavedStudents = React.useMemo(
+    () =>
+      students.filter(
+        (s) => (commentsMap[s.student_id] ?? "") !== (s.admin_comment ?? "")
+      ),
+    [students, commentsMap]
+  );
+
+  // Warn before closing/reloading tab with unsaved comments
+  React.useEffect(() => {
+    if (isPublished || unsavedStudents.length === 0) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isPublished, unsavedStudents.length]);
 
   const handleCommentChange = (studentId: string, text: string) => {
     if (isPublished) return;
@@ -151,6 +171,33 @@ export function RemarksReviewManager({
     } else {
       toast.error(res.error ?? "Failed to save comment.", { duration: 8000 });
     }
+  };
+
+  const handleSaveAllUnsaved = async () => {
+    if (isPublished || unsavedStudents.length === 0) return;
+    setIsSavingAll(true);
+    let saved = 0;
+    let failed = 0;
+    for (const s of unsavedStudents) {
+      const res = await saveAdminCommentAction({
+        classId,
+        termId,
+        studentId: s.student_id,
+        comment: commentsMap[s.student_id] ?? "",
+      });
+      if (res.success) {
+        saved += 1;
+      } else {
+        failed += 1;
+      }
+    }
+    setIsSavingAll(false);
+    if (failed === 0) {
+      toast.success(`Saved all ${saved} comment${saved === 1 ? "" : "s"} for ${className}.`);
+    } else {
+      toast.error(`Saved ${saved}, failed ${failed}. Please check and retry.`, { duration: 8000 });
+    }
+    router.refresh();
   };
 
   const handleConfirmReopenAssignment = async () => {
@@ -289,9 +336,35 @@ export function RemarksReviewManager({
 
           {/* Student Reviews Table */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Student Terminal Comments ({students.length} Pupils)
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Student Terminal Comments ({students.length} Pupils)
+                </h3>
+                {!isPublished && unsavedStudents.length > 0 && (
+                  <Badge variant="outline" className="text-[10px] font-bold bg-amber-500/10 text-amber-800 border-amber-500/30">
+                    {unsavedStudents.length} Unsaved
+                  </Badge>
+                )}
+              </div>
+
+              {!isPublished && unsavedStudents.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void handleSaveAllUnsaved()}
+                  disabled={isSavingAll}
+                  className="h-7 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                >
+                  {isSavingAll ? (
+                    <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                  ) : (
+                    <Save className="h-3 w-3 mr-1" />
+                  )}
+                  Save All Unsaved ({unsavedStudents.length})
+                </Button>
+              )}
+            </div>
 
             {students.length === 0 ? (
               <div className="p-8 text-center text-xs text-muted-foreground">
@@ -300,6 +373,7 @@ export function RemarksReviewManager({
             ) : (
               students.map((student, idx) => {
                 const isSaving = savingStudentId === student.student_id;
+                const isUnsaved = (commentsMap[student.student_id] ?? "") !== (student.admin_comment ?? "");
                 const perf = student.performanceSummary;
                 const suggested = perf ? getSuggestedAdminTemplates(perf.percentage) : null;
                 const showAllBands = Boolean(showAllBandsFor[student.student_id]);
@@ -319,6 +393,11 @@ export function RemarksReviewManager({
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-semibold text-muted-foreground">#{idx + 1}</span>
                         <span className="text-xs font-bold">{student.full_name}</span>
+                        {!isPublished && isUnsaved && (
+                          <Badge variant="outline" className="text-[9.5px] font-bold bg-amber-500/10 text-amber-800 border-amber-500/30">
+                            Unsaved
+                          </Badge>
+                        )}
                         <Badge variant="outline" className="text-[10px] font-mono text-blue-600 dark:text-blue-300">
                           {student.admission_number}
                         </Badge>
