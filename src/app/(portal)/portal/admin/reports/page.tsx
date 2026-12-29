@@ -10,6 +10,10 @@ import {
 } from "@/components/admin/remarks-review-manager";
 import { TermPublishingCard } from "@/components/admin/term-publishing-card";
 import { ReportsClassSwitcher } from "@/components/admin/reports-class-switcher";
+import {
+  PublishReadinessPanel,
+  type ClassReadinessSummary,
+} from "@/components/admin/publish-readiness-panel";
 import { getClassReportCardsData } from "@/lib/reports/actions";
 import {
   buildClassBroadsheet,
@@ -106,15 +110,23 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
   // 3. Determine selected class
   const selectedClass = classes.find((c) => c.id === params.classId) || classes[0];
 
-  // 4-7. Fetch status, assignments, active students, remarks & broadsheet in PARALLEL
+  // 4-7. Fetch selected class details + batched ALL-CLASSES readiness summary in PARALLEL
   // (Skip signature PNG downloads here — `/portal/admin/reports` never renders signatures.)
   const includeDrafts = params.drafts === "1";
+  const allClassIds = classes.map((c) => c.id);
+  const dqClassIds = classes.filter((c) => c.academic_section === "daarul_quran").map((c) => c.id);
+
   const [
     { data: cts },
     { data: rawAssignments },
     rawStudents,
     { data: rawRemarks },
     broadsheetResult,
+    allCtsRes,
+    allAssignmentsRes,
+    allStudentsRes,
+    allRemarksRes,
+    allHifzRes,
   ] = await Promise.all([
     supabase
       .from("class_term_status")
@@ -159,7 +171,137 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
         data: null as ClassBroadsheetData | null,
         error: err instanceof Error ? err.message : "Failed to load class broadsheet.",
       })),
+    supabase
+      .from("class_term_status")
+      .select("class_id, status")
+      .in("class_id", allClassIds)
+      .eq("term_id", currentTerm.id),
+    supabase
+      .from("teacher_subject_assignments")
+      .select(`
+        class_id,
+        is_submitted,
+        profiles:profiles!teacher_subject_assignments_teacher_id_fkey ( full_name ),
+        section_subjects ( code, subjects ( name ) )
+      `)
+      .in("class_id", allClassIds)
+      .eq("term_id", currentTerm.id),
+    supabase
+      .from("active_students")
+      .select("id, class_id")
+      .in("class_id", allClassIds),
+    supabase
+      .from("class_term_remarks")
+      .select("class_id, student_id, form_teacher_remark, admin_comment")
+      .in("class_id", allClassIds)
+      .eq("term_id", currentTerm.id),
+    dqClassIds.length > 0
+      ? supabase
+          .from("hifz_term_records")
+          .select("student_id, submitted_at")
+          .eq("term_id", currentTerm.id)
+      : Promise.resolve({ data: [], error: null }),
   ]);
+
+  // Build compact all-classes readiness summaries (zero N+1 queries)
+  const statusByClass = new Map<string, string>();
+  for (const row of allCtsRes.data ?? []) {
+    statusByClass.set(row.class_id, row.status);
+  }
+
+  const activeStudentsByClass = new Map<string, Set<string>>();
+  const classByStudentId = new Map<string, string>();
+  for (const st of allStudentsRes.data ?? []) {
+    if (!st.class_id || !st.id) continue;
+    classByStudentId.set(st.id, st.class_id);
+    const set = activeStudentsByClass.get(st.class_id) ?? new Set<string>();
+    set.add(st.id);
+    activeStudentsByClass.set(st.class_id, set);
+  }
+
+  const assignTotalByClass = new Map<string, number>();
+  const assignDoneByClass = new Map<string, number>();
+  const pendingSubjectsByClass = new Map<
+    string,
+    Array<{ subjectCode: string; subjectName: string; teacherName: string }>
+  >();
+  for (const a of allAssignmentsRes.data ?? []) {
+    assignTotalByClass.set(a.class_id, (assignTotalByClass.get(a.class_id) ?? 0) + 1);
+    if (a.is_submitted) {
+      assignDoneByClass.set(a.class_id, (assignDoneByClass.get(a.class_id) ?? 0) + 1);
+    } else {
+      const secSub = a.section_subjects as { code: string; subjects: { name: string } | null } | null;
+      const prof = a.profiles as { full_name: string } | null;
+      const arr = pendingSubjectsByClass.get(a.class_id) ?? [];
+      arr.push({
+        subjectCode: secSub?.code ?? "",
+        subjectName: secSub?.subjects?.name ?? secSub?.code ?? "Subject",
+        teacherName: prof?.full_name ?? "Unknown Teacher",
+      });
+      pendingSubjectsByClass.set(a.class_id, arr);
+    }
+  }
+
+  const ftFilledByClass = new Map<string, number>();
+  const adminFilledByClass = new Map<string, number>();
+  for (const r of allRemarksRes.data ?? []) {
+    const activeSet = activeStudentsByClass.get(r.class_id);
+    if (!activeSet || !activeSet.has(r.student_id)) continue;
+    if (r.form_teacher_remark && r.form_teacher_remark.trim().length > 0) {
+      ftFilledByClass.set(r.class_id, (ftFilledByClass.get(r.class_id) ?? 0) + 1);
+    }
+    if (r.admin_comment && r.admin_comment.trim().length > 0) {
+      adminFilledByClass.set(r.class_id, (adminFilledByClass.get(r.class_id) ?? 0) + 1);
+    }
+  }
+
+  const hifzSubmittedByClass = new Map<string, number>();
+  for (const h of allHifzRes.data ?? []) {
+    if (!h.submitted_at) continue;
+    const cId = classByStudentId.get(h.student_id);
+    if (!cId) continue;
+    hifzSubmittedByClass.set(cId, (hifzSubmittedByClass.get(cId) ?? 0) + 1);
+  }
+
+  const readinessSummaries: ClassReadinessSummary[] = classes.map((cls) => {
+    const activeStudentCount = activeStudentsByClass.get(cls.id)?.size ?? 0;
+    const totalAssignments = assignTotalByClass.get(cls.id) ?? 0;
+    const submittedAssignments = assignDoneByClass.get(cls.id) ?? 0;
+    const pendingSubjects = pendingSubjectsByClass.get(cls.id) ?? [];
+    const formMasterRemarksFilled = ftFilledByClass.get(cls.id) ?? 0;
+    const adminCommentsFilled = adminFilledByClass.get(cls.id) ?? 0;
+    const isDaarulQuran = cls.academic_section === "daarul_quran";
+    const hifzSubmittedCount = hifzSubmittedByClass.get(cls.id) ?? 0;
+
+    const missingScores = totalAssignments - submittedAssignments;
+    const missingFt = Math.max(0, activeStudentCount - formMasterRemarksFilled);
+    const missingAdmin = Math.max(0, activeStudentCount - adminCommentsFilled);
+    const missingHifz = isDaarulQuran ? Math.max(0, activeStudentCount - hifzSubmittedCount) : 0;
+
+    const issueCount =
+      (missingScores > 0 ? 1 : 0) +
+      (totalAssignments === 0 && activeStudentCount > 0 ? 1 : 0) +
+      (missingFt > 0 ? 1 : 0) +
+      (missingAdmin > 0 ? 1 : 0) +
+      (missingHifz > 0 ? 1 : 0);
+
+    return {
+      classId: cls.id,
+      className: cls.name,
+      academicSection: cls.academic_section,
+      termStatus: statusByClass.get(cls.id) ?? "scores_pending",
+      activeStudentCount,
+      totalAssignments,
+      submittedAssignments,
+      pendingSubjects,
+      formMasterRemarksFilled,
+      adminCommentsFilled,
+      isDaarulQuran,
+      hifzSubmittedCount,
+      hasIssues: issueCount > 0,
+      issueCount,
+    };
+  });
 
   const termStatus = cts?.status ?? "scores_pending";
   const termNextTermBegins =
@@ -260,6 +402,12 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
           </Badge>
         </div>
       </div>
+
+      {/* All-Classes Publish Readiness Dropdown */}
+      <PublishReadinessPanel
+        summaries={readinessSummaries}
+        selectedClassId={selectedClass.id}
+      />
 
       {/* Class Switcher with instant loading feedback */}
       <ReportsClassSwitcher
