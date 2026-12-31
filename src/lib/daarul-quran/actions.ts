@@ -115,7 +115,11 @@ export async function saveHifzRecordsDraftAction(
     .upsert(rows, { onConflict: "student_id,term_id" });
 
   if (error) {
-    return { success: false, error: error.message };
+    const friendly =
+      /row-level security/i.test(error.message)
+        ? "These Hifz records are already submitted and locked (or outside your edit permission). Please refresh the page, or ask an administrator to reopen them if edits are needed."
+        : error.message;
+    return { success: false, error: friendly };
   }
 
   revalidateHifzViews(classId);
@@ -138,7 +142,11 @@ export async function submitClassHifzRecordsAction(input: {
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    const friendly =
+      /row-level security/i.test(error.message)
+        ? "These Hifz records are already submitted and locked (or outside your edit permission). Please refresh the page, or ask an administrator to reopen them if edits are needed."
+        : error.message;
+    return { success: false, error: friendly };
   }
 
   revalidateHifzViews(input.classId);
@@ -165,7 +173,11 @@ export async function reopenClassHifzRecordsAction(input: {
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    const friendly =
+      /row-level security/i.test(error.message)
+        ? "These Hifz records are already submitted and locked (or outside your edit permission). Please refresh the page, or ask an administrator to reopen them if edits are needed."
+        : error.message;
+    return { success: false, error: friendly };
   }
 
   revalidateHifzViews(input.classId);
