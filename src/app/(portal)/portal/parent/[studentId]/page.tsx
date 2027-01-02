@@ -188,7 +188,15 @@ export default async function ChildDetailPage({ params, searchParams }: PageProp
   // 5. Fetch report sheet ONLY when published, NOT restricted, AND not viewing current term for a non-active student
   let reportCalculation = null;
   if (isPublished && !isRestrictedForSelectedTerm && !isViewingCurrentTermAsInactive) {
-    const reportData = await getStudentReportCardData(studentId, student.class_id, selectedTerm.id);
+    // Linkage, fee restriction, and publish status are all verified above.
+    // Use the trusted server-only reader so parent RLS on
+    // `teacher_subject_assignments` does not silently return 0 subjects.
+    const reportData = await getStudentReportCardData(
+      studentId,
+      student.class_id,
+      selectedTerm.id,
+      { useServiceRole: true }
+    );
     reportCalculation = reportData?.student ?? null;
   }
 

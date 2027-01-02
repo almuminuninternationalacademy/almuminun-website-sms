@@ -155,11 +155,13 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       : request.nextUrl.searchParams.get("showAttendance") !== "0";
 
   // Separate cache keys guarantee parents NEVER receive an admin-cached PDF.
+  // `_parent_v2.pdf` supersedes any previously cached empty parent PDFs caused
+  // by parent RLS filtering `teacher_subject_assignments`.
   const isDefaultStaffFlags =
     audience === "staff" && showPosition && showAttendance;
   const cacheKey =
     audience === "parent"
-      ? `${studentId}_${termId}_parent.pdf`
+      ? `${studentId}_${termId}_parent_v2.pdf`
       : isDefaultStaffFlags
         ? `${studentId}_${termId}.pdf`
         : null;
@@ -182,7 +184,16 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   }
 
   // 6. Gather calculation data for student
-  const reportData = await getStudentReportCardData(studentId, student.class_id, termId);
+  //    For parents, all authorization gates (linkage, fee restriction, and
+  //    published status) have ALREADY been enforced above. Use the trusted
+  //    server-only reader so parent RLS on `teacher_subject_assignments` does
+  //    not silently produce "0 SUBJECTS" on published parent PDFs.
+  const reportData = await getStudentReportCardData(
+    studentId,
+    student.class_id,
+    termId,
+    { useServiceRole: audience === "parent" }
+  );
   if (!reportData) {
     return NextResponse.json({ error: "Report card data unavailable" }, { status: 404 });
   }

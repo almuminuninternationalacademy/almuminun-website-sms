@@ -31,7 +31,10 @@ import type {
   HifzRating,
   HifzTermRecordView,
 } from "@/lib/daarul-quran/hifz";
-import { resolveReportSignaturesForClass } from "@/lib/reports/signatures.server";
+import {
+  getSignatureServiceClient,
+  resolveReportSignaturesForClass,
+} from "@/lib/reports/signatures.server";
 
 export interface ReportActionResult {
   success: boolean;
@@ -80,6 +83,7 @@ export async function publishTermAction(input: PublishTermInput): Promise<Report
       classStudents.flatMap((s) => [
         invalidatePdfCache("report-cards", `${s.id}_${termId}.pdf`),
         invalidatePdfCache("report-cards", `${s.id}_${termId}_parent.pdf`),
+        invalidatePdfCache("report-cards", `${s.id}_${termId}_parent_v2.pdf`),
       ])
     );
   }
@@ -131,6 +135,7 @@ export async function unpublishTermAction(input: UnpublishTermInput): Promise<Re
       classStudents.flatMap((s) => [
         invalidatePdfCache("report-cards", `${s.id}_${termId}.pdf`),
         invalidatePdfCache("report-cards", `${s.id}_${termId}_parent.pdf`),
+        invalidatePdfCache("report-cards", `${s.id}_${termId}_parent_v2.pdf`),
       ])
     );
   }
@@ -149,11 +154,20 @@ export async function unpublishTermAction(input: UnpublishTermInput): Promise<Re
 export async function getClassReportCardsData(
   classId: string,
   termId: string,
-  options?: { includeDrafts?: boolean; includeSignatures?: boolean }
+  options?: {
+    includeDrafts?: boolean;
+    includeSignatures?: boolean;
+    useServiceRole?: boolean;
+  }
 ): Promise<ClassReportCardsCalculation | null> {
   const includeDrafts = options?.includeDrafts === true;
   const includeSignatures = options?.includeSignatures !== false;
-  const supabase = await createClient();
+  // Trusted server-only path for the PDF route AFTER it has verified linkage,
+  // fee restriction, and publication status. Prevents parent RLS on
+  // `teacher_subject_assignments` from silently returning 0 subjects.
+  const supabase = options?.useServiceRole
+    ? (getSignatureServiceClient() ?? (await createClient()))
+    : await createClient();
 
   // 1. Fetch Class and Session
   const { data: cls } = await supabase
@@ -542,9 +556,12 @@ export async function getClassReportCardsData(
 export async function getStudentReportCardData(
   studentId: string,
   classId: string,
-  termId: string
+  termId: string,
+  options?: { useServiceRole?: boolean }
 ) {
-  const classCards = await getClassReportCardsData(classId, termId);
+  const classCards = await getClassReportCardsData(classId, termId, {
+    useServiceRole: options?.useServiceRole,
+  });
   if (!classCards) return null;
 
   const student = classCards.students.find((s) => s.studentId === studentId);
